@@ -12,17 +12,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env: { ZIG_GLOBAL_CACHE_DIR: "${{ github.workspace }}/build/zig" }
     steps:
       - uses: actions/checkout@v7
-      - run: python3 -m venv zig && zig/bin/pip -q install ziglang==0.17.1
       - uses: actions/cache@v6
-        with: { path: build/zig, key: "zig-0.17.1-${{ hashFiles('engine/**', 'plugin/**', 'tests/**') }}", restore-keys: zig-0.17.1- }
+        id: built
+        with: { path: build/win, key: "win-${{ hashFiles('engine/**', 'plugin/**', 'third/**', 'tools/build-win.sh', 'tests/*.cpp', 'tests/*.c', 'tests/win-build.sh', 'VERSION', 'LICENCES.txt') }}" }
       - name: Build the plugin and the test programs
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
-          Z="$PWD/zig/bin/python -m ziglang"
+          python3 -m venv zig && zig/bin/pip -q install ziglang==0.17.1; Z="$PWD/zig/bin/python -m ziglang"
           bash tools/build-win.sh "$Z" build/win
           bash tests/win-build.sh "$Z" build/win
+      - name: Write down what the sound should be
+        run: |
           mkdir -p build/run/a build/run/b
           node tests/models.js > build/run/models.txt & node tests/kits.js 48000 build/run/a & node tests/kits.js 44100 build/run/b .8 & wait
           mkdir -p out/tests && cp -r build/win/Antinode.vst3 out/ && cp build/win/t/*.exe out/tests/ && cp -r build/run out/tests/

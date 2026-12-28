@@ -1,0 +1,61 @@
+# Makes a release when VERSION changes: builds and tests both versions, then puts Antinode-Mac.pkg and Antinode-Windows.zip where the links on the front page point.
+# The names of the two files must never change. Does nothing if that version is already out.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: release
+jobs:
+  new:
+    runs-on: ubuntu-latest
+    outputs: { version: "${{ steps.look.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(cat VERSION); if gh release list --json tagName --jq '.[].tagName' > tags; then grep -qx "v$v" tags && echo "v$v is already out" || echo "version=$v" >> "$GITHUB_OUTPUT"; else exit 1; fi
+  windows:
+    needs: new
+    if: needs.new.outputs.version
+    uses: ./.github/workflows/windows.yml
+  mac:
+    needs: new
+    if: needs.new.outputs.version
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build both plugins and the installer
+        run: bash tools/xcode.sh && bash tools/pkg.sh
+      - name: Use both plugins and their windows
+        run: bash tests/mac.sh build/mac
+      - name: Install them as a person would, and ask Apple's own test
+        run: |
+          installer -pkg build/out/Antinode-Mac.pkg -target CurrentUserHomeDirectory
+          for f in VST3/Antinode.vst3 Components/Antinode.component; do codesign --verify --strict "$HOME/Library/Audio/Plug-Ins/$f" && lipo -archs "$HOME/Library/Audio/Plug-Ins/$f/Contents/MacOS/Antinode"; done
+          ok=0; auval -v aumu drum Antn > auval.txt 2>&1 || ok=$?; tail -5 auval.txt; exit $ok
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures-mac, path: build/mac, retention-days: 14 }
+      - uses: actions/upload-artifact@v7
+        with: { name: Antinode-Mac, path: build/out/Antinode-Mac.pkg, retention-days: 14 }
+  publish:
+    needs: [new, windows, mac]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: Antinode-Mac, path: mac }
+      - uses: actions/download-artifact@v8
+        with: { name: Antinode-Windows, path: windows }
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.new.outputs.version }}" }
+        run: |
+          mkdir Antinode && cp -r windows/Antinode.vst3 Antinode/ && sed "s/VERSION/$V/" tools/windows.txt > "Antinode/How to install.txt" && zip -qr Antinode-Windows.zip Antinode
+          gh release create "v$V" mac/Antinode-Mac.pkg Antinode-Windows.zip --target "$GITHUB_SHA" --title "Antinode $V" --notes-file docs/release.md
