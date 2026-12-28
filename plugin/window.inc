@@ -723,14 +723,14 @@ const BEATS = {
     { cymbal: 'hat', r: .9, level: .42, steps: 'x.o.x...x.o.x...', places: '8-6-8---8-6-8---' },
     { cymbal: 'hat', r: .95, level: .5, sound: { open: .7 }, steps: '......x.........' },
     { cymbal: 'crash', r: .97, level: .55, steps: 'x...............' },
-    { cymbal: 'ride', r: .6, level: .5, steps: '................' } ] },
+    { cymbal: 'ride', r: .6, level: .33, steps: '................' } ] },
   swing: { name: 'Swing', bpm: 84, swing: .5, rows: [
     { drum: 'kick', r: .1, level: .8, steps: 'o...o...o...o..x' },
     { drum: 'snare', r: .45, level: .8, steps: '...o.....x.o...o', places: '---7-----4-7---2' },
     { drum: 'tom', r: .17, level: .85, sound: { size: 27 }, steps: '................' },
     { drum: 'floor', r: .17, level: .9, steps: '.......o........' },
-    { cymbal: 'ride', r: .62, level: .45, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
-    { cymbal: 'hat', r: .5, level: .4, steps: '..x...x...x...x.' },
+    { cymbal: 'ride', r: .62, level: .39, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
+    { cymbal: 'hat', r: .5, level: .25, steps: '..x...x...x...x.' },
     { cymbal: 'crash', r: .95, level: .6, sound: { size: 41, rivets: .6 }, steps: 'o...............' } ] },
   heavy: { name: 'Heavy', bpm: 76, swing: 0, rows: [
     { drum: 'kick', r: .05, level: 1.1, steps: 'X.xx..x..xX...x.' },
@@ -743,7 +743,7 @@ const BEATS = {
     { drum: 'conga', r: .55, level: .95, sound: { size: 25 }, steps: 'x.oX..xo.oX..xxo', places: '5-85--58-85--558' },
     { drum: 'conga', r: .45, level: 1, sound: { size: 34 }, steps: '....x..x....X...', places: '----4--2----4---' },
     { drum: 'frame', r: .35, level: .9, steps: 'X.....x...x.....', places: '2-----5---3-----' },
-    { drum: 'frame', r: .9, level: .9, sound: { size: 26 }, steps: '..x.o.x.o.x.o.xx', places: '--9-8-9-8-9-8-97' },
+    { drum: 'frame', r: .9, level: 1.2, sound: { size: 26 }, steps: '..x.o.x.o.x.o.xx', places: '--9-8-9-8-9-8-97' },
     { cymbal: 'ride', r: .1, level: .8, steps: 'x..x..x...x.x...' },
     { cymbal: 'splash', r: .95, level: .7, steps: '..............x.' } ] },
   timpani: { name: 'Timpani', bpm: 92, swing: 0, rows: [
@@ -775,7 +775,7 @@ Object.assign(BEATS, {
   sixties: kit('Sixties', { space: .62, walls: .4, close: 1.3, over: .9, away: .5, room: .12 }, [
     ['kick', 22, 14, .1, 1.05, { tight: .95, muffle: .5 }], ['snare', 14, 5, .2, .95, { tight: .92, muffle: .4, snares: .42 }],
     ['tom', 13, 9, .13, 1, { tight: .86, muffle: .5 }], ['floor', 16, 16, .13, 1.05, { tight: .84, muffle: .5 }],
-    ['hat', 14, null, .9, .42, {}], ['hat', 14, null, .95, .5, { open: .6 }], ['crash', 18, null, .95, .5, { thick: .9, rivets: .25 }], ['ride', 20, null, .7, .5, { thick: .95 }] ]),
+    ['hat', 14, null, .9, .42, {}], ['hat', 14, null, .95, .5, { open: .6 }], ['crash', 18, null, .95, .5, { thick: .9, rivets: .25 }], ['ride', 20, null, .7, .40, { thick: .95 }] ]),
   /* A 26 inch bass drum with nothing in it, toms a third apart, in a tall hard hall with the far mics doing the work. */
   hardrock: kit('Hard rock', { space: .6, walls: .84, ceiling: .8, close: .85, over: 1, away: 1.6, roomAt: [1, 4.2], room: .27 }, [
     ['kick', 26, 14, .16, 1.2, { tight: 1.18, force: .9 }], ['snare', 14, 6.5, .15, .95, { tight: 1.02, snares: .45, force: .9 }],
@@ -790,13 +790,13 @@ Object.assign(BEATS, {
   newwave: kit('New wave', { space: .5, walls: .7, close: 1, over: 1.1, away: 1, room: .2 }, [
     ['kick', 22, 18, .08, 1.1, { tight: 1.08, muffle: .35 }], ['snare', 14, 5, .2, .9, { tight: 1.58, snares: .28 }],
     ['tom', 10, 8, .13, .9, { tight: 1.28 }, 50], ['tom', 12, 8, .13, .92, { tight: 1.26 }, 48], ['tom', 13, 9, .13, .94, { tight: 1.2 }, 47], ['floor', 16, 16, .13, 1, { tight: 1.16 }, 43],
-    ['hat', 13, null, .88, .44, { thick: 1.05 }], ['splash', 8, null, .95, .55, {}], ['crash', 16, null, .97, .5, { thick: .88 }], ['crash', 18, null, .97, .52, { thick: .88 }], ['ride', 22, null, .3, .5, { thick: 1.15, bell: 1.3 }] ], [2, 9, 5, 6, 7, 10, 8, 4, 0, 1, 3]),
+    ['hat', 13, null, .88, .40, { thick: 1.05 }], ['splash', 8, null, .95, .55, {}], ['crash', 16, null, .97, .5, { thick: .88 }], ['crash', 18, null, .97, .52, { thick: .88 }], ['ride', 22, null, .3, .41, { thick: 1.15, bell: 1.3 }] ], [2, 9, 5, 6, 7, 10, 8, 4, 0, 1, 3]),
   /* The big one. Two short single toms, two deep ones, everything tuned open and clear. */
   prog: kit('Prog', { space: .55, walls: .55, close: 1.1, over: 1.1, away: .9, room: .2 }, [
     ['kick', 24, 14, .08, 1.05, { tight: 1.12, muffle: .35 }], ['snare', 14, 5.5, .2, .92, { tight: 1.3, snares: .34 }],
-    ['tom', 8, 5.5, .13, .9, { tight: 1.14, decay: .85 }, 60], ['tom', 10, 6.5, .13, .9, { tight: 1.12, decay: .9 },)AN~",
-R"AN~( 50], ['tom', 12, 8, .13, .92, { tight: 1.08 }, 48], ['tom', 15, 12, .13, .96, { tight: 1.06 }, 45], ['floor', 18, 16, .13, 1, { tight: 1.02 }, 41],
-    ['hat', 13, null, .9, .42, {}], ['crash', 18, null, .97, .52, {}], ['crash', 20, null, .97, .62, {}], ['ride', 22, null, .55, .42, { thick: 1.2, bell: 1.2 }], ['china', 18, null, .96, .6, {}] ], [2, 9, 4, 5, 6, 7, 10, 8, 0, 1, 3, 11]),
+    ['tom', 8, 5.5, .13, .9, { tight: 1.14, decay: .85 }, 60], ['tom', 10, 6.5, .13, .9, { tight: 1.12, decay: )AN~",
+R"AN~(.9 }, 50], ['tom', 12, 8, .13, .92, { tight: 1.08 }, 48], ['tom', 15, 12, .13, .96, { tight: 1.06 }, 45], ['floor', 18, 16, .13, 1, { tight: 1.02 }, 41],
+    ['hat', 13, null, .9, .42, {}], ['crash', 18, null, .97, .52, {}], ['crash', 20, null, .97, .62, {}], ['ride', 22, null, .55, .35, { thick: 1.2, bell: 1.2 }], ['china', 18, null, .96, .6, {}] ], [2, 9, 4, 5, 6, 7, 10, 8, 0, 1, 3, 11]),
   /* Four big drums, low and hit hard, with far mics five metres back in a room like a small gym. */
   grunge: kit('Grunge', { space: .74, walls: .62, ceiling: .52, close: .85, over: 1, away: 1.5, roomAt: [1.3, 5], room: .28 }, [
     ['kick', 24, 16, .06, 1.15, { tight: .98, muffle: .3, force: .95 }], ['snare', 14, 6.5, .12, 1, { tight: 1.06, snares: .36, force: .95 }],
@@ -812,17 +812,17 @@ R"AN~( 50], ['tom', 12, 8, .13, .92, { tight: 1.08 }, 48], ['tom', 15, 12, .13, 
   soul: kit('Soul', { space: .24, walls: .36, ceiling: .3, close: 1.22, over: .95, away: .8, room: .16 }, [
     ['kick', 20, 14, .12, 1.25, { tight: 1, muffle: .72 }], ['snare', 14, 5, .2, .98, { tight: 1.16, muffle: .34, snares: .22 }],
     ['tom', 12, 8, .14, 1, { tight: .98, muffle: .3 }], ['floor', 16, 16, .14, 1.05, { tight: .99, muffle: .3 }],
-    ['hat', 14, null, .88, .42, {}], ['hat', 14, null, .95, .48, { open: .5 }, 46], ['crash', 16, null, .95, .5, { thick: .9 }], ['ride', 20, null, .65, .5, {}] ]),
+    ['hat', 14, null, .88, .42, {}], ['hat', 14, null, .95, .48, { open: .5 }, 46], ['crash', 16, null, .95, .5, { thick: .9 }], ['ride', 20, null, .65, .39, {}] ]),
   /* Snare and small bass drum both cranked up, a blanket over the bass drum, crisp heavy hats, a dry room. */
   funk: kit('Funk', { space: .3, walls: .34, close: 1.2, over: .9, away: .6, room: .12 }, [
     ['kick', 20, 14, .1, 1.08, { tight: 1.26, muffle: .5 }], ['snare', 14, 5, .18, .95, { tight: 1.46, muffle: .12, snares: .34 }],
     ['tom', 13, 9, .14, .95, { tight: 1.14, muffle: .15 }], ['floor', 16, 16, .14, 1, { tight: 1.1, muffle: .15 }],
-    ['hat', 14, null, .86, .44, { thick: 1.2 }], ['hat', 14, null, .94, .5, { thick: 1.2, open: .5 }, 46], ['crash', 17, null, .96, .5, { thick: .92 }], ['ride', 20, null, .55, .5, { thick: 1.1, bell: 1.2 }] ]),
+    ['hat', 14, null, .86, .41, { thick: 1.2 }], ['hat', 14, null, .94, .5, { thick: 1.2, open: .5 }, 46], ['crash', 17, null, .96, .5, { thick: .92 }], ['ride', 20, null, .55, .41, { thick: 1.1, bell: 1.2 }] ]),
   /* Everything low, taped and dead in a curtained booth, so the hats do the talking. */
   disco: kit('Disco', { space: .2, walls: .06, close: 1.2, over: .75, away: .2, room: .06 }, [
     ['kick', 22, 16, .06, 1.3, { tight: .98, muffle: .74 }], ['snare', 14, 6.5, .15, 1.05, { tight: .82, muffle: .52, snares: .4 }],
     ['tom', 10, 7, .13, 1.05, { tight: .92, muffle: .44 }, 50], ['tom', 12, 8, .13, 1.05, { tight: .88, muffle: .44 }, 48], ['floor', 16, 15, .13, 1.1, { tight: .84, muffle: .44 }],
-    ['hat', 14, null, .88, .46, {}], ['hat', 14, null, .95, .54, { open: .55 }, 46], ['crash', 16, null, .96, .5, { thick: .9 }], ['ride', 20, null, .6, .5, {}] ], [1, 7, 4, 5, 8, 3, 6, 0, 2]),
+    ['hat', 14, null, .88, .46, {}], ['hat', 14, null, .95, .54, { open: .55 }, 46], ['crash', 16, null, .96, .5, { thick: .9 }], ['ride', 20, null, .6, .46, {}] ], [1, 7, 4, 5, 8, 3, 6, 0, 2]),
   /* The snare with its wires off and pulled as tight as it goes, so it rings like a timbale. Short dry toms, crashes, no ride. */
   reggae: kit('Reggae', { space: .3, walls: .25, close: 1.12, over: .8, away: .5, room: .14 }, [
     ['kick', 22, 14, .1, 1.3, { tight: .92, muffle: .62 }], ['snare', 14, 6.5, .22, 1, { tight: 1.66, snares: 0, decay: 2.6 }],
@@ -832,23 +832,23 @@ R"AN~( 50], ['tom', 12, 8, .13, .92, { tight: 1.08 }, 48], ['tom', 15, 12, .13, 
   hiphop: kit('Hip-hop', { space: .26, walls: .5, close: 1.15, over: .8, away: .8, room: .14 }, [
     ['kick', 16, 14, .08, 1.2, { tight: .74, muffle: .4 }], ['snare', 14, 5, .16, 1, { tight: 1.22, muffle: .24, snares: .4 }],
     ['tom', 10, 7, .13, 1, { tight: .92, muffle: .24 }], ['floor', 13, 13, .13, 1.05, { tight: .82, muffle: .24 }],
-    ['hat', 14, null, .88, .44, { thick: .95 }], ['hat', 14, null, .95, .5, { thick: .95, open: .5 }, 46], ['crash', 17, null, .96, .5, { thick: .88 }], ['ride', 20, null, .6, .5, { thick: .92, rivets: .15 }] ]),
+    ['hat', 14, null, .88, .44, { thick: .95 }], ['hat', 14, null, .95, .5, { thick: .95, open: .5 }, 46], ['crash', 17, null, .96, .5, { thick: .88 }], ['ride', 20, null, .6, .37, { thick: .92, rivets: .15 }] ]),
 
   /* Small drums tuned high and left to ring, two big thin rides, one with rivets, heard mostly from above. */
   bebop: kit('Bebop', { space: .42, walls: .58, close: .85, over: 1.15, away: 1, room: .2 }, [
     ['kick', 20, 14, .2, 1.25, { tight: 1.4, force: .7 }], ['snare', 14, 5.5, .35, 1.2, { tight: 1.26, snares: .34, force: .7 }],
     ['tom', 12, 8, .15, 1.15, { tight: 1.36, force: .7 }], ['floor', 14, 14, .15, 1.2, { tight: 1.3, force: .7 }],
-    ['ride', 20, null, .62, .38, { thick: .88 }], ['ride', 22, null, .7, .2, { thick: .84, rivets: .55 }], ['hat', 14, null, .5, .3, { thick: .9 }], ['crash', 18, null, .93, .5, { thick: .85 }] ], [3, 5, 4, 7, 6, 0, 2, 1]),
+    ['ride', 20, null, .62, .38, { thick: .88 }], ['ride', 22, null, .7, .13, { thick: .84, rivets: .55 }], ['hat', 14, null, .5, .26, { thick: .9 }], ['crash', 18, null, .93, .5, { thick: .85 }] ], [3, 5, 4, 7, 6, 0, 2, 1]),
   /* A big shallow bass drum, two floor toms and a hard, tight snare that has to reach the back of the hall. */
   bigband: kit('Big band', { space: .78, walls: .52, close: 1, over: 1.1, away: 1.1, room: .24 }, [
     ['kick', 24, 14, .18, 1.08, { tight: 1.26, muffle: .16 }], ['snare', 14, 5, .25, .92, { tight: 1.46, snares: .36, force: .85 }],
     ['tom', 13, 9, .15, .92, { tight: 1.26 }], ['floor', 16, 16, .15, .96, { tight: 1.22 }, 43], ['floor', 16, 16, .15, .96, { tight: 1.04 }, 41],
-    ['hat', 14, null, .86, .42, {}], ['ride', 20, null, .62, .4, {}], ['splash', 6, null, .95, .75, {}], ['crash', 18, null, .96, .52, { thick: .88 }], ['crash', 18, null, .96, .52, { thick: 1 }] ], [1, 8, 5, 6, 9, 7, 3, 4, 0, 2]),
+    ['hat', 14, null, .86, .42, {}], ['ride', 20, null, .62, .37, {}], ['splash', 6, null, .95, .75, {}], ['crash', 18, null, .96, .52, { thick: .88 }], ['crash', 18, null, .96, .52, { thick: 1 }] ], [1, 8, 5, 6, 9, 7, 3, 4, 0, 2]),
   /* Four clean toms down in even steps, lightly taped, close and tidy. */
   fusion: kit('Fusion', { space: .36, walls: .4, close: 1.1, over: 1, away: .6, room: .14 }, [
     ['kick', 22, 14, .1, 1.05, { tight: 1.05, muffle: .55 }], ['snare', 14, 5.5, .25, .92, { tight: 1.22, muffle: .12, snares: .38 }],
     ['tom', 10, 7.5, .13, .95, { tight: 1.08, muffle: .2 }, 50], ['tom', 12, 8, .13, .97, { tight: 1.04, muffle: .2 }, 48], ['floor', 14, 12, .13, 1, { tight: 1.06, muffle: .2 }, 45], ['floor', 16, 14, .13, 1.02, { tight: .98, muffle: .2 }, 41],
-    ['hat', 14, null, .88, .42, { thick: .95 }], ['hat', 14, null, .92, .48, { thick: .95, open: .4 }, 46], ['crash', 18, null, .95, .5, { thick: .85 }], ['ride', 20, null, .6, .42, { thick: .95 }] ], [5, 8, 1, 2, 6, 9, 4, 7, 0, 3])
+    ['hat', 14, null, .88, .42, { thick: .95 }], ['hat', 14, null, .92, .48, { thick: .95, open: .4 }, 46], ['crash', 18, null, .95, .5, { thick: .85 }], ['ride', 20, null, .6, .32, { thick: .95 }] ], [5, 8, 1, 2, 6, 9, 4, 7, 0, 3])
 });
 })();
 /* The order they are listed in, family by family. */
@@ -894,10 +894,10 @@ const row = () => Q.rows[Q.sel];
 const channel = w => w.id + ':' + w.sound[w.kind];               // the name the engine knows this row's drum or cymbal by
 const tuning = s => JSON.stringify(FIELDS.drum.filter(k => k !== 'force').map(k => s[k]));
 let house = RM.room({ size: S.space, walls: S.walls, ceiling: S.ceiling }), spots = RM.mics(house, S.overAt, S.roomAt);
-const drawMics = () => {}, wakeFrame = () => api.onsound?.();
+const drawMics = () => {}, wakeFrame = () => api.onso)AN~",
+R"AN~(und?.();
 
-/*)AN~",
-R"AN~( ===== same as the page, from here ===== */
+/* ===== same as the page, from here ===== */
 let ctx, port, bus, out, pour, echo, nextId = 1, heard = {};                  // heard: how strongly everything is ringing right now, cymbals band by band
 const queue = [];
 const send = () => {};      // the plugin makes the sound
@@ -1004,9 +1004,9 @@ function sound(w, id, r, a, force, o) {
   if (w.kind === 'drum') {
     if (!seated.has(ch)) placeKit(); const hit = M.strike(w.model, { r, angle: a, force });
     const root = Math.sqrt(s.decay); for (const q of hit.parts) q.alpha /= q.kind <= 1 ? s.decay : root;
-    send({ type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, w.level), release: s.release, glide: hit.glide, hold: hit.hold, main: w.model.main.f });
-)AN~",
-R"AN~(    return { id, w, force, hit };
+    send({ type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, w.level), release: s.release, glide: hit.glide, hold: hit.hold, main: w.model)AN~",
+R"AN~(.main.f });
+    return { id, w, force, hit };
   }
   if (w.sent !== w.model) sendCymbal(w);
   const hit = C.strike(w.model, { r: Math.min(r, 1), angle: a, force });
@@ -1118,9 +1118,9 @@ return api;
 
    A saved kit is one plain JSON object that needs nothing else to play:
      { format: 'antinode-kit', version: 1, name, spill, room: {...}, rows: [ {...} ] }      (the very first ones say 'nodal-drum-kit', and are the same)
-   room is every setting of the room and its mics, with `room` as the reverb knob. rows is every piece in full: kind, sound, spot, level, mute, note, seat.
-)AN~",
-R"AN~(   It is written by preset() and read by loadOwn() in engine.js. Anything that can make this sound can open the same kit, a plugin included; a plugin would only swap the store below for files.
+   room is every setting of the room and its mics, with `room` as the reverb knob. rows is every piece in full: kind, sound, spot, level, mute, )AN~",
+R"AN~(note, seat.
+   It is written by preset() and read by loadOwn() in engine.js. Anything that can make this sound can open the same kit, a plugin included; a plugin would only swap the store below for files.
 
    Here they are kept twice: in this browser, so they are there at once and without a connection, and in the player's own private part of the page's
    database, one document each, so they follow the player to other devices. The browser's copy marks what the database has not taken yet. */
@@ -1240,8 +1240,8 @@ const rings = w => 6.91 / (drum(w) ? w.model.main.alpha / w.sound.decay : w.mode
 /* Knobs. The word on a block is always a single word. Where that is short for something (close mics, room mics), the display gives the full name. The colour of a knob means the same on every page. cap a, white: what it is, and where it stands. b, red: the hit. c, black: how long and how loud. d, grey: the three that are always there, for the whole kit. */
 const SOUND = {
   depth: ['depth', 'a', exp(4, 90), v => v.toFixed(0) + ' cm'], tight: ['tension', 'a', exp(.6, 1.7), pct], muffle: ['damp', 'a', lin(0, 1), pct], snares: ['wires', 'a', lin(0, .8), v => v < .005 ? 'off' : pct(v / .8)],
-  thick: ['weight', 'a', exp)AN~",
-R"AN~((.6, 1.7), pct], bell: ['bell', 'a', lin(0, 1.8), v => v < .02 ? 'none' : pct(v)], open: ['openness', 'a', lin(0, 1), v => v < .02 ? 'closed' : v > .98 ? 'open' : pct(v)], tape: ['tape', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)], rivets: ['rivets', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)],
+  thick: ['weigh)AN~",
+R"AN~(t', 'a', exp(.6, 1.7), pct], bell: ['bell', 'a', lin(0, 1.8), v => v < .02 ? 'none' : pct(v)], open: ['openness', 'a', lin(0, 1), v => v < .02 ? 'closed' : v > .98 ? 'open' : pct(v)], tape: ['tape', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)], rivets: ['rivets', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)],
   force: ['force', 'b', lin(.08, 2), pct], glide: ['drop', 'b', pow(2.5, 1.6), pct], bloom: ['bloom', 'b', pow(2.5, 1.6), pct],
   decay: ['decay', 'c', exp(.1, 8), (v, w) => secs(rings(w))], release: ['release', 'c', null, v => v > 19.5 ? 'rings on' : secs(v)]
 };
@@ -1327,8 +1327,8 @@ const HOME = { crash: [2, 2], kick: [6, 2], ride: [10, 2], splash: [4, 2], china
 const STEP = 48; let gap = 4, gap2 = 4, row2 = STEP, dial = 1; const px = n => n * STEP - gap;
 function arrange() {
   const n = Q.rows.length, slots = SEATS[n];
-  if (Q.rows.every(w => w.seat < n) && new Set(Q.rows.map(w => w.seat)).size === n) return Q.rows.map(w => slots[w.seat]); )AN~",
-R"AN~(     // already seated: a pad that changes stays where it is
+  if (Q.rows.every(w => w.seat < n) && new Set(Q.rows.map(w => w.seat)).size === n) return Q.rows.map(w => slot)AN~",
+R"AN~(s[w.seat]);      // already seated: a pad that changes stays where it is
   const seen = {}, want = Q.rows.map(w => { const t = type(w), k = seen[t] = (seen[t] ?? -1) + 1, [x, y, dx = 1.5, dy = 1] = HOME[t]; return { x: x + k * dx, y: y + k * dy, big: TYPES[w.kind][t].d * (drum(w) ? 1 : .9) }; });
   const cost = (i, [x, y, w, h]) => Math.hypot(x + w / 2 - want[i].x, y + h / 2 - want[i].y) + Math.max(0, want[i].big * 7 - Math.min(w, h)) * .9, at = Q.rows.map((_, i) => i); let better = true;
   while (better) { better = false; for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) if (cost(i, slots[at[k]]) + cost(k, slots[at[i]]) < cost(i, slots[at[i]]) + cost(k, slots[at[k]]) - 1e-6) { [at[i], at[k]] = [at[k], at[i]]; better = true; } }
@@ -1412,8 +1412,8 @@ function paintLcd(now) {
 let lcdNext = 0;                                                  // when the red mark crossing the display moves on
 /* ---------- Knobs ---------- */
 let knobs = [];
-/* o: name, cap, map, get, set, show, base (where a double click goes), after (what to do when let go), pattern ()AN~",
-R"AN~(its number, for the disc kind) */
+/* o: name, cap, map, get, set, show, base (where a double click goes), after (what to do when let go)AN~",
+R"AN~(), pattern (its number, for the disc kind) */
 const ticks = (lit, on) => { let d = ''; for (let i = 0; i < 13; i++) if (i < lit === on) { const a = (135 + 22.5 * i) * Math.PI / 180; d += `M${(24 + 21.4 * Math.cos(a)).toFixed(1)} ${(24 + 21.4 * Math.sin(a)).toFixed(1)}h.01`; } return d || 'M0 0'; };
 function makeKnob(host, o, css) {
   const el = document.createElement('div'); el.className = 'cell knob' + (o.pattern >= 0 ? ' disc' : '') + (o.small ? ' small' : ''); el.style.cssText = css; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', o.say || o.name); el.setAttribute('aria-valuemin', 0); el.setAttribute('aria-valuemax', 100);
@@ -1486,8 +1486,8 @@ const kitName = k => BEATS[k].name.toLowerCase() + (/drums|timpani/i.test(BEATS[
 const nameNow = () => Q.own ? Q.own.name : kitName(Q.kit), stateNow = () => Q.own && !L.get(Q.own.id) ? 'not saved' : Q.edited ? 'edited' : '', safe = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 let menu = '';
 function keysOn() {
-  const w = E.row(), name = nameNow(), off = stateNow(), own = L.list(), html = (off ? `<option value="" selected>${safe(name)}, ${off}</option>` : '') + (own.length ? '<optgroup label="My kits">' + own.map(r => `<option value="own:${r.id}"${!off && r.id === Q.own?.id ? ' selected' : ''}>${safe(r.name)}</option>`).join('') + '</optgroup>' : '') + KITS.map(([family, keys]) => `<optgroup label="${family}">` + keys.map(k => `<option value="${k}"${!off && !Q.own && k === Q.kit ? ' selected' : ''}>${kitName(k)}</option>`).join('') + '</)AN~",
-R"AN~(optgroup>').join('');
+  const w = E.row(), name = nameNow(), off = stateNow(), own = L.list(), html = (off ? `<option value="" selected>${safe(name)}, ${off}</option>` : '') + (own.length ? '<optgroup label="My kits">' + own.map(r => `<option value="own:${r.id}"${!off && r.id === Q.own?.id ? ' selected' : ''}>${safe(r.name)}</option>`).join('') + '</optgroup>' : '') + KITS.map(([family, keys]) => `<optgroup label="${family}">` + keys.map(k => `<option value="${k}"${!off && !Q.own && k === Q.kit ? ' selected' : ''}>${kitName(k)}</option>`).jo)AN~",
+R"AN~(in('') + '</optgroup>').join('');
   if (html !== menu) $('kitpick').innerHTML = menu = html; else $('kitpick').value = off ? '' : Q.own ? 'own:' + Q.own.id : Q.kit;
   $('undo').disabled = !past.length; $('redo').disabled = !future.length; $('remove').disabled = Q.rows.length < 2; $('mute').setAttribute('aria-pressed', w.mute);
   $('kits').firstElementChild.textContent = name + (off ? ' *' : ''); if (naming) nameKeys(); $('remove').setAttribute('aria-label', 'Remove ' + rowName(w));
@@ -1571,8 +1571,8 @@ for (const id of ['kits', 'note']) $(id).addEventListener('change', () => showHe
 
 /* ---------- The player's own kits ----------
    The save key turns the keys under the pads into a name and what can be done with it. Everything else goes on working, so a kit can be played while it is being named.
-   Typing the kit's own name saves over it, another kit's name replaces that one, and a new name makes a new ki)AN~",
-R"AN~(t. library.js keeps them. */
+   Typing the kit's own name saves over it, another kit's name replaces that one, and a new name ma)AN~",
+R"AN~(kes a new kit. library.js keeps them. */
 const mine = () => Q.own && L.get(Q.own.id), typedName = () => L.clean(field.value);
 const NAMING = { get name() { const s = typedName(); return !s ? 'name your kit' : [...s.normalize('NFD').toUpperCase()].some(c => G57[c]) ? s : 'your kit'; }, text() { const s = typedName(), twin = L.named(s); return naming.sure ? 'delete it?' : !s ? 'then save' : !twin ? 'new kit' : twin !== mine() ? 'name is taken' : Q.edited ? 'save changes' : 'saved'; } };
 const say = (name, text, stay) => { showHeld({ name, text: () => text }, stay); $('said').textContent = `${name}, ${text}`; };
@@ -1650,8 +1650,8 @@ let micMoves = 0; mics.forEach((el, i) => {
   let drag = null; const move = (x, y, g) => { remember(g); E.moveMic(i, x, y); touched(); plan(); sync(); save(); };
   el.addEventListener('pointerdown', e => { if (e.button) return; const b = $('floor').getBoundingClientRect(), k = b.width / FW, [X, Y] = toPlan(...E.spots[i]); drag = { k, dx: (e.clientX - b.left) / k - X, dy: (e.clientY - b.top) / k - Y, x: e.clientX, y: e.clientY, on: false, g: 'mic' + ++micMoves }; try { el.setPointerCapture(e.pointerId); } catch {} });
   el.addEventListener('pointermove', e => { if (!drag || (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4)) return; drag.on = true; const b = $('floor').getBoundingClientRect(); move(...toRoom((e.clientX - b.left) / drag.k - drag.dx, (e.clientY - b.top) / drag.k - drag.dy), drag.g); });
-  el.addEventListener('pointerup', e => { const d = dra)AN~",
-R"AN~(g; drag = null; if (d?.on) audition(); else if (d) { hitAt(e); setTimeout(() => lift('p' + e.pointerId), 90); } }); el.addEventListener('pointercancel', () => { drag = null; });      // a click goes through to whatever is under the mic
+  el.addEventListener('pointerup', e => { c)AN~",
+R"AN~(onst d = drag; drag = null; if (d?.on) audition(); else if (d) { hitAt(e); setTimeout(() => lift('p' + e.pointerId), 90); } }); el.addEventListener('pointercancel', () => { drag = null; });      // a click goes through to whatever is under the mic
   el.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const s = e.shiftKey ? .5 : .1; move(E.spots[i][0] + d[0] * s, E.spots[i][1] + d[1] * s, 'mickey' + i); });
 });
 

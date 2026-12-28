@@ -9,14 +9,14 @@ const BEATS = {
     { cymbal: 'hat', r: .9, level: .42, steps: 'x.o.x...x.o.x...', places: '8-6-8---8-6-8---' },
     { cymbal: 'hat', r: .95, level: .5, sound: { open: .7 }, steps: '......x.........' },
     { cymbal: 'crash', r: .97, level: .55, steps: 'x...............' },
-    { cymbal: 'ride', r: .6, level: .5, steps: '................' } ] },
+    { cymbal: 'ride', r: .6, level: .33, steps: '................' } ] },
   swing: { name: 'Swing', bpm: 84, swing: .5, rows: [
     { drum: 'kick', r: .1, level: .8, steps: 'o...o...o...o..x' },
     { drum: 'snare', r: .45, level: .8, steps: '...o.....x.o...o', places: '---7-----4-7---2' },
     { drum: 'tom', r: .17, level: .85, sound: { size: 27 }, steps: '................' },
     { drum: 'floor', r: .17, level: .9, steps: '.......o........' },
-    { cymbal: 'ride', r: .62, level: .45, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
-    { cymbal: 'hat', r: .5, level: .4, steps: '..x...x...x...x.' },
+    { cymbal: 'ride', r: .62, level: .39, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
+    { cymbal: 'hat', r: .5, level: .25, steps: '..x...x...x...x.' },
     { cymbal: 'crash', r: .95, level: .6, sound: { size: 41, rivets: .6 }, steps: 'o...............' } ] },
   heavy: { name: 'Heavy', bpm: 76, swing: 0, rows: [
     { drum: 'kick', r: .05, level: 1.1, steps: 'X.xx..x..xX...x.' },
@@ -29,7 +29,7 @@ const BEATS = {
     { drum: 'conga', r: .55, level: .95, sound: { size: 25 }, steps: 'x.oX..xo.oX..xxo', places: '5-85--58-85--558' },
     { drum: 'conga', r: .45, level: 1, sound: { size: 34 }, steps: '....x..x....X...', places: '----4--2----4---' },
     { drum: 'frame', r: .35, level: .9, steps: 'X.....x...x.....', places: '2-----5---3-----' },
-    { drum: 'frame', r: .9, level: .9, sound: { size: 26 }, steps: '..x.o.x.o.x.o.xx', places: '--9-8-9-8-9-8-97' },
+    { drum: 'frame', r: .9, level: 1.2, sound: { size: 26 }, steps: '..x.o.x.o.x.o.xx', places: '--9-8-9-8-9-8-97' },
     { cymbal: 'ride', r: .1, level: .8, steps: 'x..x..x...x.x...' },
     { cymbal: 'splash', r: .95, level: .7, steps: '..............x.' } ] },
   timpani: { name: 'Timpani', bpm: 92, swing: 0, rows: [
