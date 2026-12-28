@@ -29,6 +29,11 @@ static std::string narrow(const TChar *s) { std::string o; for (int i = 0; s && 
 static void put(const std::string &s, String128 to) { const std::u16string w = wide(s); const size_t n = std::min<size_t>(127, w.size()); for (size_t i = 0; i < n; i++) to[i] = (TChar)w[i]; to[n] = 0; }
 
 /* ---------- The window ---------- */
+#if defined(__APPLE__)
+constexpr bool SCALED = false;                                        /* a Mac measures windows in points and sees to the dots itself. A host that says 2 here must not get a window twice the size */
+#else
+constexpr bool SCALED = true;
+#endif
 class View : public IPlugView, public IPlugViewContentScaleSupport {
   std::atomic<int> refs{ 1 }; Desk &desk; FUnknown *owner; IPlugFrame *frame = nullptr; std::unique_ptr<Pane> pane; int w = 964, h = 568; float scale = 1; bool shown = false, ready = false, told = false;
   void tick() { if (!ready) return; const std::string n = desk.news(); if (!n.empty() && pane) pane->run("window.antinode&&antinode.told(" + n + ")"); }
@@ -42,12 +47,12 @@ class View : public IPlugView, public IPlugViewContentScaleSupport {
   virtual ~View() { close(); if (frame) frame->release(); owner->release(); }
   void close() { if (!shown) return; shown = false; pane.reset(); desk.windowGone(); }
   uint32 PLUGIN_API addRef() override { return (uint32)++refs; } uint32 PLUGIN_API release() override { const int n = --refs; if (!n) delete this; return (uint32)n; }
-  tresult PLUGIN_API queryInterface(const TUID iid, void **o) override { *o = nullptr; if (IS(FUnknown) || IS(IPlugView)) *o = static_cast<IPlugView *>(this); else if (IS(IPlugViewContentScaleSupport)) *o = static_cast<IPlugViewContentScaleSupport *>(this); if (!*o) return kNoInterface; addRef(); return kResultOk; }
+  tresult PLUGIN_API queryInterface(const TUID iid, void **o) override { *o = nullptr; if (IS(FUnknown) || IS(IPlugView)) *o = static_cast<IPlugView *>(this); else if (SCALED && IS(IPlugViewContentScaleSupport)) *o = static_cast<IPlugViewContentScaleSupport *>(this); if (!*o) return kNoInterface; addRef(); return kResultOk; }
   tresult PLUGIN_API isPlatformTypeSupported(FIDString t) override { return t && *Pane::kind() && !std::strcmp(t, Pane::kind()) ? kResultTrue : kResultFalse; }
   tresult PLUGIN_API attached(void *parent, FIDString t) override {
     if (!parent || shown || isPlatformTypeSupported(t) != kResultTrue) return kResultFalse; shown = true; ready = false;      /* nothing is told to the page before it has spoken: it would be lost */
     const int a = w, b = h; if (!told) rescale(Pane::scaleOf(parent));      /* not every host says how big things are here */
-    pane = Pane::make(parent, w, h, antinode::pageWith(desk.boot()), [this](const std::string &m) { hear(m); }, [this] { tick(); }); if (pane) { pane->scale(scale); if (frame && (a != w || b != h)) { ViewRect r(0, 0, w, h); frame->resizeView(this, &r); pane->size(w, h); } return kResultOk; } shown = false; desk.windowGone(); return kResultFalse;
+    pane = Pane::make(parent, w, h, [this] { ready = false; return antinode::pageWith(desk.boot()); }, [this](const std::string &m) { hear(m); }, [this] { tick(); }); if (pane) { pane->scale(scale); if (frame && (a != w || b != h)) { ViewRect r(0, 0, w, h); frame->resizeView(this, &r); pane->size(w, h); } return kResultOk; } shown = false; desk.windowGone(); return kResultFalse;
   }
   tresult PLUGIN_API removed() override { close(); return kResultOk; }
   tresult PLUGIN_API onWheel(float) override { return kResultFalse; } tresult PLUGIN_API onKeyDown(char16, int16, int16) override { return kResultFalse; } tresult PLUGIN_API onKeyUp(char16, int16, int16) override { return kResultFalse; } tresult PLUGIN_API onFocus(TBool) override { return kResultOk; }
@@ -56,7 +61,7 @@ class View : public IPlugView, public IPlugViewContentScaleSupport {
   tresult PLUGIN_API setFrame(IPlugFrame *f) override { if (f) f->addRef(); if (frame) frame->release(); frame = f; return kResultOk; }
   tresult PLUGIN_API canResize() override { return kResultFalse; }      /* it is resized from its own corner, which asks the host */
   tresult PLUGIN_API checkSizeConstraint(ViewRect *r) override { if (!r) return kInvalidArgument; r->right = r->left + w; r->bottom = r->top + h; return kResultOk; }
-  tresult PLUGIN_API setContentScaleFactor(ScaleFactor f) override { if (!(f > 0)) return kInvalidArgument; told = true; if (f == scale) return kResultOk; rescale(f); if (pane) { pane->scale(f); ViewRect r(0, 0, w, h); if (frame) frame->resizeView(this, &r); pane->size(w, h); } return kResultOk; }
+  tresult PLUGIN_API setContentScaleFactor(ScaleFactor f) override { if (!SCALED) return kResultFalse; if (!(f > 0)) return kInvalidArgument; told = true; if (f == scale) return kResultOk; rescale(f); if (pane) { pane->scale(f); ViewRect r(0, 0, w, h); if (frame) frame->resizeView(this, &r); pane->size(w, h); } return kResultOk; }
 };
 
 /* ---------- The instrument ----------
@@ -90,7 +95,7 @@ class Antinode : public IComponent, public IAudioProcessor, public IProcessConte
   }
   /* what the desk tells the host */
   void begin(int k) override { if (handler) handler->beginEdit((ParamID)k); } void perform(int k, double x) override { if (handler) handler->performEdit((ParamID)k, x); } void end(int k) override { if (handler) handler->endEdit((ParamID)k); }
-  void renamed() override { if (!handler || telling) return; telling = true; handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; dirty(); } void dirty() override { if (handler2) handler2->setDirty(true); }
+  void renamed() override { if (!handler || telling) return; telling = true; handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; } void dirty() override { if (handler2) handler2->setDirty(true); }
 
   tresult PLUGIN_API initialize(FUnknown *) override { return kResultOk; } tresult PLUGIN_API terminate() override { desk.deactivate(); on = false; settings.setComponentHandler(nullptr); return kResultOk; }
   tresult PLUGIN_API getControllerClassId(TUID) override { return kResultFalse; } tresult PLUGIN_API setIoMode(IoMode) override { return kNotImplemented; } tresult PLUGIN_API getRoutingInfo(RoutingInfo &, RoutingInfo &) override { return kNotImplemented; }
@@ -98,7 +103,8 @@ class Antinode : public IComponent, public IAudioProcessor, public IProcessConte
   tresult PLUGIN_API getBusInfo(MediaType t, BusDirection d, int32 i, BusInfo &b) override { if (i || !getBusCount(t, d)) return kInvalidArgument; b.mediaType = t; b.direction = d; b.busType = kMain; b.flags = BusInfo::kDefaultActive; b.channelCount = t == kAudio ? 2 : 16; put(t == kAudio ? "Stereo out" : "Notes in", b.name); return kResultOk; }
   tresult PLUGIN_API activateBus(MediaType t, BusDirection d, int32 i, TBool) override { return !i && getBusCount(t, d) ? kResultOk : kInvalidArgument; }
   tresult PLUGIN_API setActive(TBool s) override { if (!!s == on) return kResultOk; on = !!s; if (on) desk.activate(rate); else desk.deactivate(); return kResultOk; }
-  tresult PLUGIN_API setState(IBStream *s) override { if (!s) return kInvalidArgument; std::string t; char b[4096]; int32 n = 0; while (s->read(b, sizeof b, &n) == kResultOk && n > 0 && t.size() < (16u << 20)) t.append(b, (size_t)n); if (!desk.load(t)) return kResultFalse; if (handler && !telling) { telling = true; handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; } return kResultOk; }
+  tresult PLUGIN_API setState(IBStream *s) override { if (!s) return kInvalidArgument; std::string t; char b[4096]; for (bool more = true; more && t.size() < (16u << 20);) { int32 n = 0; more = s->read(b, sizeof b, &n) == kResultOk && n > 0; if (n > 0) t.append(b, (size_t)std::min<int32>(n, sizeof b)); }      /* some hosts call the last piece, shorter than was asked for, a failure */
+    if (!desk.load(t)) return kResultFalse; if (handler && !telling) { telling = true; handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; } return kResultOk; }
   tresult PLUGIN_API getState(IBStream *s) override { if (!s) return kInvalidArgument; std::string t = desk.save(); int32 n = 0; return s->write(&t[0], (int32)t.size(), &n) == kResultOk && n == (int32)t.size() ? kResultOk : kResultFalse; }
 
   tresult PLUGIN_API setBusArrangements(SpeakerArrangement *, int32 in, SpeakerArrangement *o, int32 out) override { return in == 0 && out == 1 && o && o[0] == SpeakerArr::kStereo ? kResultTrue : kResultFalse; }
@@ -110,7 +116,8 @@ class Antinode : public IComponent, public IAudioProcessor, public IProcessConte
   tresult PLUGIN_API process(ProcessData &d) override {
     if (d.inputParameterChanges) for (int32 i = 0, n = d.inputParameterChanges->getParameterCount(); i < n; i++) if (IParamValueQueue *q = d.inputParameterChanges->getParameterData(i)) { int32 at; ParamValue x; const int32 c = q->getPointCount(); if (c > 0 && q->getPoint(c - 1, at, x) == kResultTrue) desk.turn((int)q->getParameterId(), std::min(1., std::max(0., x))); }
     int count = 0; if (d.inputEvents) for (int32 i = 0, n = d.inputEvents->getEventCount(); i < n && count < 1024; i++) { Event e; if (d.inputEvents->getEvent(i, e) != kResultOk) continue; antinode::Note q{ std::max(0, e.sampleOffset), 0, 0 }; if (e.type == Event::kNoteOnEvent) { q.note = e.noteOn.pitch; q.velocity = e.noteOn.velocity; } else if (e.type == Event::kNoteOffEvent) q.note = e.noteOff.pitch; else continue; int k = count++; while (k > 0 && notes[k - 1].at > q.at) { notes[k] = notes[k - 1]; k--; } notes[k] = q; }
-    if (d.numSamples <= 0 || d.numOutputs < 1 || !d.outputs || d.symbolicSampleSize != kSample32) return kResultOk; AudioBusBuffers &o = d.outputs[0]; if (o.numChannels < 2 || !o.channelBuffers32 || !o.channelBuffers32[0] || !o.channelBuffers32[1]) return kResultOk;
+    if (d.numSamples <= 0) { float none[1]; if (count) desk.play(none, none, 0, notes, count); return kResultOk; } if (d.numOutputs < 1 || !d.outputs || d.symbolicSampleSize != kSample32) return kResultOk;
+    AudioBusBuffers &o = d.outputs[0]; if (!o.channelBuffers32) return kResultOk; if (o.numChannels < 2 || !o.channelBuffers32[0] || !o.channelBuffers32[1]) { for (int32 c = 0; c < o.numChannels; c++) if (o.channelBuffers32[c]) { std::memset(o.channelBuffers32[c], 0, d.numSamples * sizeof(float)); o.silenceFlags |= 1ull << c; } return kResultOk; }      /* it was told two channels. Silence is better than whatever was there */
     const bool loud = desk.play(o.channelBuffers32[0], o.channelBuffers32[1], d.numSamples, notes, count); o.silenceFlags = loud ? 0 : 3; for (int32 c = 2; c < o.numChannels; c++) if (o.channelBuffers32[c]) { std::memset(o.channelBuffers32[c], 0, d.numSamples * sizeof(float)); o.silenceFlags |= 1ull << c; } return kResultOk;
   }
 };

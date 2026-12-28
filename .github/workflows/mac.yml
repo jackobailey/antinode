@@ -1,0 +1,29 @@
+# Builds the Mac versions and their installer, then uses them on a real Mac. By hand, or as part of a release: a Mac's minutes cost ten times a Linux one's.
+name: Mac
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build both plugins and the installer
+        run: bash tools/xcode.sh && bash tools/pkg.sh
+      - name: Use both plugins and their windows
+        run: bash tests/mac.sh build/mac
+      - name: Install them as a person would, and ask Apple's own test
+        run: |
+          installer -pkg build/out/Antinode-Mac.pkg -target CurrentUserHomeDirectory
+          for f in VST3/Antinode.vst3 Components/Antinode.component; do codesign --verify --strict "$HOME/Library/Audio/Plug-Ins/$f" && lipo -archs "$HOME/Library/Audio/Plug-Ins/$f/Contents/MacOS/Antinode"; done
+          # the Mac keeps a list of its plugins, and may take a moment to see a new one
+          from=$SECONDS; until auval -a 2>/dev/null | grep -q 'aumu drum Antn'; do if [ $((SECONDS - from)) -gt 40 ]; then echo "not seen in 40 s"; killall -9 AudioComponentRegistrar || true; sleep 2; auval -a 2>/dev/null | grep 'aumu drum Antn' && echo "seen once the list was made anew"; exit 1; fi; sleep 2; done; echo "seen after $((SECONDS - from)) s"
+          ok=0; auval -v aumu drum Antn > auval.txt 2>&1 || ok=$?; tail -5 auval.txt; exit $ok
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures-mac, path: build/mac, retention-days: 14 }
+      - uses: actions/upload-artifact@v7
+        with: { name: Antinode-Mac, path: build/out/Antinode-Mac.pkg, retention-days: 14 }

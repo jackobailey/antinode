@@ -29,7 +29,7 @@ Desk::~Desk() { deactivate(); }
 
 void Desk::apply(int k, double x) {                                   /* with the lock held */
   if (k == KIT_CHOICE) { const int i = (int)std::lround(clamp(x, 0, 1) * LAST_KIT); if (i == kit.preset()) return; kit.load(i); shifted = true; }
-  else { if (!kit.has(k) || std::fabs(kit.toTurn(k, kit.get(k)) - x) < 1e-6) return; kit.set(k, kit.toValue(k, x)); if (k >= PAD && !kit.rows[(k - PAD) / PAD_STEP].drum && kit.rows[(k - PAD) / PAD_STEP].type() == HAT && (k - PAD) % PAD_STEP == TIGHT) shifted = true; }      /* a hat is named after how open it is */
+  else { if (!kit.has(k) || std::fabs(kit.toTurn(k, kit.get(k)) - x) < 1e-6) return; const int w = (k - PAD) / PAD_STEP; const bool hat = k >= PAD && !kit.rows[w].drum && kit.rows[w].type() == HAT && (k - PAD) % PAD_STEP == TIGHT; const std::string was = hat ? kit.rowName(w) : ""; kit.set(k, kit.toValue(k, x)); if (hat && kit.rowName(w) != was) shifted = true; }      /* a hat is named after how open it is */
   version++; stale = true;
 }
 void Desk::takeTurns() { for (int j = 0; j < (int)(sizeof changed / sizeof *changed); j++) { uint32_t bits = changed[j].exchange(0, std::memory_order_acquire); for (int b = 0; bits; b++, bits >>= 1) if (bits & 1) apply(knobAt(j * 32 + b), wanted[j * 32 + b].load(std::memory_order_relaxed)); } }
@@ -41,6 +41,7 @@ double Desk::turned(int k) { std::lock_guard<std::mutex> g(lock); takeTurns(); r
 void Desk::turnFromHost(int k, double x) {
   const int i = indexOf(k); if (i < 0) return; const uint32_t t = ms(); bool tell = false; { std::lock_guard<std::mutex> g(lock); if (t - byWindow[i] >= 300 && t - bySound[i] >= 250) { apply(k, x); bell.ring(); } tell = shifted; shifted = false; } if (tell && host) host->renamed();
 }
+void Desk::choose(int i) { { std::lock_guard<std::mutex> g(lock); takeTurns(); if (!kit.load(i)) return; version++; stale = true; shifted = false; } bell.ring(); if (host) host->renamed(); }
 std::string Desk::text(int k, double x) { std::lock_guard<std::mutex> g(lock); return k == KIT_CHOICE ? presets()[(size_t)std::lround(clamp(x, 0, 1) * LAST_KIT)].name : kit.has(k) ? kit.words(k, kit.toValue(k, x)) : "–"; }
 /* What a person typed for a knob: a word it can say, or the number nearest to one. */
 bool Desk::read(int k, const std::string &s, double &x) {
@@ -71,11 +72,11 @@ void Desk::work() {
 static int timesAt(double r) { int n = 1; while (r / n >= 88200 && n < 8) n *= 2; return n; }
 int Desk::lateAt(double r) { Upsampler u; u.make(timesAt(r)); return u.late(); }
 void Desk::activate(double r) {
-  deactivate(); times = timesAt(r); rate = r / times; for (auto &u : up) u.make(times); player = std::make_unique<Player>(); player->begin(rate); player->chance((uint64_t)std::chrono::steady_clock::now().time_since_epoch().count() % 2147483646 + 1); filters.make(rate); have = at = 0; lastQuiet = true; hushed = false; held = 0; late = Hand{};
+  deactivate(); std::lock_guard<std::mutex> p(stage); times = timesAt(r); rate = r / times; for (auto &u : up) u.make(times); player = std::make_unique<Player>(); player->begin(rate); player->chance((uint64_t)std::chrono::steady_clock::now().time_since_epoch().count() % 2147483646 + 1); filters.make(rate); have = at = 0; lastQuiet = true; hushed = false; held = 0; late = Hand{};
   { std::lock_guard<std::mutex> g(lock); kit.refit(); takeTurns(); buildShot(); } echoKey.clear(); cancel = false; buildEcho(); quitting = false; worker = std::thread([this] { work(); });
 }
 void Desk::deactivate() {
-  if (worker.joinable()) { quitting = true; cancel = true; bell.ring(); worker.join(); } if (!player) return; sweep(); delete nextShot.exchange(nullptr); delete nextEcho.exchange(nullptr); Hand h; while (hands.take(h)) delete h.at; delete late.at; late = Hand{}; player.reset(); echoKey.clear();
+  std::lock_guard<std::mutex> p(stage); if (worker.joinable()) { quitting = true; cancel = true; bell.ring(); worker.join(); } if (!player) return; sweep(); delete nextShot.exchange(nullptr); delete nextEcho.exchange(nullptr); Hand h; while (hands.take(h)) delete h.at; delete late.at; late = Hand{}; player.reset(); echoKey.clear();
 }
 
 /* ---------- The sound ---------- */
@@ -98,7 +99,7 @@ void Desk::step(bool &loud) {
 }
 bool Desk::play(float *l, float *r, int n, const Note *notes, int count) {
   if (!player) { std::memset(l, 0, n * sizeof(float)); std::memset(r, 0, n * sizeof(float)); return false; } const Tiny tiny; bool loud = !lastQuiet;
-  if (bouncing) { bool room; { std::lock_guard<std::mutex> g(lock); takeTurns(); if (version != built) buildShot(); room = roomKey() != echoKey; } if (room) buildEcho(); sweep(); }      /* nobody is listening while a song is written to a file, so there is time to do everything at once and in order */
+  if (bouncing) { std::string room; { std::lock_guard<std::mutex> g(lock); takeTurns(); if (version != built) buildShot(); room = roomKey(); } bool same; { std::lock_guard<std::mutex> e(echoLock); same = room == echoKey; } if (!same) buildEcho(); sweep(); }      /* nobody is listening while a song is written to a file, so there is time to do everything at once and in order */
   pickUp(); const int whole = 64 * times; int k = 0; const auto give = [&](const Note &q) { if (q.velocity > 0) player->note(q.note, q.velocity); else player->noteOff(q.note); };
   for (int i = 0; i < n;) { if (at == have) { while (k < count && notes[k].at <= i) give(notes[k++]); step(loud); have = whole; at = 0; } const int m = std::min(n - i, have - at); std::memcpy(l + i, ready[0] + at, m * sizeof(float)); std::memcpy(r + i, ready[1] + at, m * sizeof(float)); i += m; at += m; }
   while (k < count) give(notes[k++]); return loud;
@@ -106,11 +107,13 @@ bool Desk::play(float *l, float *r, int n, const Note *notes, int count) {
 
 /* ---------- The window ---------- */
 std::string Desk::boot() {
-  Json j = Json::thing(); { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); j.put("state", kit.state()); values(kit, shown); shape = shapeOf(kit); stale = false; } kitsSeen = Store::one().changes; j.put("kits", Store::one().kits()); Struck1 s; if (player) while (player->told.take(s)) {} watched = true; toldAt = ms(); return j.text();
+  Json j = Json::thing(); { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); j.put("state", kit.state()); values(kit, shown); shape = shapeOf(kit); stale = false; } const int seen = Store::one().changes; Json own = Store::one().kits(); const bool many = own.text().size() > 500000; kitsSeen = many ? seen - 1 : seen; j.put("kits", many ? Json::array() : std::move(own));      /* Windows takes a page of no more than 2 MB. Hundreds of kits come with the first news instead */
+  { std::lock_guard<std::mutex> p(stage); Struck1 s; if (player) while (player->told.take(s)) {} } watched = true; toldAt = ms(); return j.text();
 }
 /* As layout() in window.js works it out, on a screen with two dots to a pixel. */
 void Desk::windowSize(double &w, double &h) { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); const double z = kit.view["zoom"].in(.6, 2, 1), s = std::max(1., std::floor(48 * z * 2 + .001)) / 2, p = std::max(1., std::floor(4 * z * 2 + .5)) / 2; w = std::ceil((kit.view["fold"].num ? 12 : 20) * s + p); h = std::ceil(11 * s + 10 * p); }
-void Desk::windowGone() { watched = false; if (host) for (int i : touching) host->end(knobAt(i)); touching.clear(); }
+void Desk::endTouches() { const auto l = std::move(touching); touching.clear(); if (host) for (int i : l) host->end(knobAt(i)); }
+void Desk::windowGone() { watched = gripped = false; endTouches(); }
 Desk::Wish Desk::wish() { const Wish w = want; want = Wish{}; return w; }
 void Desk::tellKnobs(const std::vector<int> &l) { for (int i : l) byWindow[i] = ms(); touchedAt = ms(); if (!host) return; for (int i : l) if (std::find(touching.begin(), touching.end(), i) == touching.end()) { touching.push_back(i); host->begin(knobAt(i)); } for (int i : l) host->perform(knobAt(i), turned(knobAt(i))); }
 /* The kit as the window has it now. The host may have turned other knobs since the window last heard, and those stay turned. */
@@ -123,25 +126,26 @@ void Desk::merge(const Json &j) {
     renamed = theirs != mine; for (int i = 0; i < KNOBS; i++) if (differ(now[i], before[i])) { if (!renamed || !i) moved.push_back(i); else byWindow[i] = ms(); } for (int i : moved) byWindow[i] = ms(); if (moved.empty() && !renamed) other = plain(kit.state()) != plain(next.state());
     kit = std::move(next); version++; if (!stale) { std::copy(now, now + KNOBS, shown); shape = theirs; } for (size_t i = 0; i < kit.rows.size() && i < j["rows"].list.size(); i++) if ((double)kit.rows[i].ch != j["rows"][(int)i]["ch"].num) stale = true;
   }
-  bell.ring(); if (renamed && host) host->renamed(); tellKnobs(moved); if (other && host) host->dirty();
+  bell.ring(); if (renamed && host) host->renamed(); tellKnobs(moved); if ((renamed || other) && host) host->dirty();
 }
 void Desk::hear(const std::string &message) {
   Json j; if (!Json::read(message, j)) return; const std::string &t = j["t"].str;
   if (t == "state") merge(j["state"]);
   else if (t == "hit") {
-    Hand h{}; h.ch = (uint64_t)j["ch"].in(1, 1e15, 0); h.token = (int)j["id"].in(0, 2e9, 0); h.r = (float)j["r"].in(0, 1.2, 0); h.a = (float)j["a"].in(-10, 10, 0); h.force = (float)j["f"].in(.02, 2, .75); h.fresh = j["fresh"].num != 0; if (!h.ch || !player) return; auto s = std::make_unique<Sitting>();
+    Hand h{}; h.ch = (uint64_t)j["ch"].in(1, 1e15, 0); h.token = (int)j["id"].in(0, 2e9, 0); h.r = (float)j["r"].in(0, 1.2, 0); h.a = (float)j["a"].in(-10, 10, 0); h.force = (float)j["f"].in(.02, 2, .75); h.fresh = j["fresh"].num != 0; if (!h.ch) return; std::lock_guard<std::mutex> p(stage); if (!player) return; auto s = std::make_unique<Sitting>();
     { std::lock_guard<std::mutex> g(lock); Row *w = nullptr; for (Row &v : kit.rows) if (v.ch == h.ch) w = &v; if (!w) return; if (w->drum) placeOn(h.r, s->drum); else { if (!w->cm) return; placeOn(h.r, *w->cm, s->cymbal); } } h.at = s.get(); if (hands.put(h)) s.release();
-  } else if (t == "up") { Hand h{}; h.token = (int)j["id"].in(0, 2e9, 0); if (player) hands.put(h); }
+  } else if (t == "up") { Hand h{}; h.token = (int)j["id"].in(0, 2e9, 0); std::lock_guard<std::mutex> p(stage); if (player) hands.put(h); }
+  else if (t == "hold") { gripped = j["on"].num != 0; if (!gripped) endTouches(); }
   else if (t == "size") { want.w = j["w"].in(100, 6000, 0); want.h = j["h"].in(100, 6000, 0); want.resize = want.w > 0 && want.h > 0; }
   else if (t == "type") want.typing = j["on"].num != 0; else if (t == "look") Store::one().keepLook(j["view"]);
   else if (t == "keep") { const bool ok = Store::one().save(j["kit"]); if (ok) kitsSeen++; Json l = Json::array(); l.add(j["kit"]["id"]).add(ok); saved.add(l); } else if (t == "drop") { if (Store::one().remove(j["id"].str)) kitsSeen++; }
 }
 std::string Desk::news() {
   Json j = Json::thing(); const uint32_t t = ms(); bool tell = false;
-  if (player) { Struck1 s; Json l = Json::array(); for (int i = 0; i < 64 && player->told.take(s); i++) { Json q = Json::array(); q.add((double)s.ch).add(std::round(s.r * 1e4) / 1e4).add(std::round(s.a * 1e4) / 1e4).add(std::round(s.force * 1e4) / 1e4); l.add(q); } if (!l.list.empty()) j.put("hits", l); }
+  { std::lock_guard<std::mutex> p(stage); Struck1 s; Json l = Json::array(); for (int i = 0; i < 64 && player && player->told.take(s); i++) { Json q = Json::array(); q.add((double)s.ch).add(std::round(s.r * 1e4) / 1e4).add(std::round(s.a * 1e4) / 1e4).add(std::round(s.force * 1e4) / 1e4); l.add(q); } if (!l.list.empty()) j.put("hits", l); }
   { std::lock_guard<std::mutex> g(lock); tell = shifted; shifted = false; if (stale && t - toldAt >= 45) { j.put("state", kit.state()); values(kit, shown); shape = shapeOf(kit); stale = false; toldAt = t; } }
   if (t - glowAt >= 45) { glowAt = t; Json l = Json::array(); bool any = false; for (int i = 0; i < MOST; i++) { const uint64_t ch = glowCh[i].load(std::memory_order_relaxed); const double v = std::round(glow[i].load(std::memory_order_relaxed) * 50) / 50; if (!ch || !(v > 0)) continue; any = true; Json q = Json::array(); q.add((double)ch).add(v); l.add(q); } if (any || glowed) j.put("glow", l); glowed = any; }
   if (Store::one().changes != kitsSeen) { kitsSeen = Store::one().changes; j.put("kits", Store::one().kits()); } if (!saved.list.empty()) { j.put("saved", saved); saved = Json::array(); }
-  if (!touching.empty() && t - touchedAt > 350) { const auto l = std::move(touching); touching.clear(); if (host) for (int i : l) host->end(knobAt(i)); } if (tell && host) host->renamed(); return j.all.empty() ? "" : j.text();
+  if (!touching.empty() && !gripped && t - touchedAt > 350) endTouches(); if (tell && host) host->renamed(); return j.all.empty() ? "" : j.text();
 }
 }

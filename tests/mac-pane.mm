@@ -14,7 +14,7 @@ int main() { @autoreleasepool {
   std::vector<std::string> heard; int ticks = 0; const auto had = [&](const std::string &s) { for (auto &h : heard) if (h == s) return true; return false; };
   check(std::string(Pane::kind()) == "NSView", "the system has what it needs"); CFTimeInterval t = CACurrentMediaTime(); __weak WKWebView *view = nil;
   @autoreleasepool {
-    auto p = Pane::make((__bridge void *)win.contentView, 400, 300, PAGE, [&](const std::string &m) { heard.push_back(m); }, [&] { ticks++; }); check(p != nullptr, "makes a view"); view = win.contentView.subviews.lastObject;
+    auto p = Pane::make((__bridge void *)win.contentView, 400, 300, [] { return std::string(PAGE); }, [&](const std::string &m) { heard.push_back(m); }, [&] { ticks++; }); check(p != nullptr, "makes a view"); view = win.contentView.subviews.lastObject;
     for (int i = 0; i < 500 && !had("ready"); i++) wait(.01); check(had("ready"), "the page speaks"); printf("    %.0f ms\n", 1000 * (CACurrentMediaTime() - t)); wait(.3); check(had("size 400x300"), "at the right size");
     p->run("got('caf\xc3\xa9 \\'x\\' \xe2\x99\xaa')"); wait(.2); check(had("got caf\xc3\xa9 'x' \xe2\x99\xaa"), "and hears, with every kind of letter"); std::string big(200000, 'a'); p->run("got('" + big + "'.length)"); wait(.2); check(had("got 200000"), "long messages too");
     ticks = 0; wait(1); check(ticks > 28 && ticks < 45, "ticks " + std::to_string(ticks) + " times a second"); ticks = 0; wait(.5, NSEventTrackingRunLoopMode); check(ticks > 12, "also while something is held");
@@ -26,6 +26,6 @@ int main() { @autoreleasepool {
     for (auto &h : heard) if (h.rfind("error", 0) == 0) check(false, h);
   }
   wait(.5); check(win.contentView.subviews.count == 0, "closed, nothing left in the window"); check(view == nil, "and nothing left in memory"); const size_t n = heard.size(); ticks = 0; wait(.3); check(heard.size() == n && !ticks, "and quiet");
-  int left = 0; for (int i = 0; i < 20; i++) { __weak NSView *v; @autoreleasepool { auto p = Pane::make((__bridge void *)win.contentView, 400, 300, PAGE, [](const std::string &) {}, [] {}); v = win.contentView.subviews.lastObject; wait(i % 3 * .05); } wait(.05); left += v != nil; } wait(1); check(win.contentView.subviews.count == 0, "twenty times open and shut, some before it had drawn"); printf("    %d still closing down just after\n", left);
+  int left = 0; for (int i = 0; i < 20; i++) { __weak NSView *v; @autoreleasepool { auto p = Pane::make((__bridge void *)win.contentView, 400, 300, [] { return std::string(PAGE); }, [](const std::string &) {}, [] {}); v = win.contentView.subviews.lastObject; wait(i % 3 * .05); } wait(.05); left += v != nil; } wait(1); check(win.contentView.subviews.count == 0, "twenty times open and shut, some before it had drawn"); printf("    %d still closing down just after\n", left);
   printf(bad ? "%d BAD\n" : "all well\n", bad); return bad != 0;
 } }

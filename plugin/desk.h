@@ -25,7 +25,7 @@ class Desk {
   Desk(); ~Desk(); Host *host = nullptr;
 
   /* ---- the sound ---- */
-  void activate(double rate); void deactivate(); bool active() const { return !!player; }
+  void activate(double rate); void deactivate(); 
   static int lateAt(double rate);                                     /* how many samples late everything is, at this rate */
   int latency() const { return up[0].late(); } double soundRate() const { return rate; }
   void turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1 */
@@ -34,7 +34,8 @@ class Desk {
 
   /* ---- knobs ---- */
   static int knobAt(int i); static int indexOf(int knob);             /* -1 if there is no such one */
-  double turned(int knob); void turnFromHost(int knob, double x); std::string text(int knob, double x); bool read(int knob, const std::string &, double &x); std::string title(int knob);
+  double turned(int knob); void turnFromHost(int knob, double x); void choose(int preset);      /* choose: puts a built-in kit on afresh, even if it is the one this began as */
+  std::string text(int knob, double x); bool read(int knob, const std::string &, double &x); std::string title(int knob);
 
   /* ---- a song's own copy ---- */
   std::string save(); bool load(const std::string &);
@@ -47,13 +48,14 @@ class Desk {
   struct Wish { double w = 0, h = 0; bool resize = false; int typing = -1; }; Wish wish();      /* what the window wants of the frame around it */
  private:
   struct Hand { uint64_t ch; int token; float r, a, force; bool fresh; const Sitting *at; };      /* a hit from the window, or, with no ch, letting go */
+  std::mutex stage;                                                   /* held while the player is made or taken away, and by the window while it uses it: a host may do both at once. Never by the sound, and never while the host is told something */
   std::mutex lock; Kit kit; uint64_t version = 1; bool stale = true, shifted = false; double shown[KNOBS]; std::string shape;      /* shown, shape: the kit as the window last knew it */
   std::unique_ptr<Player> player; Filters filters; double rate = 48000; int times = 1; Upsampler up[2]; float ready[2][512]; int have = 0, at = 0; bool lastQuiet = true;
   std::thread worker; Bell bell; std::atomic<bool> quitting{ false }, bouncing{ false }, hushed{ false }, watched{ false };
   std::atomic<const Shot *> nextShot{ nullptr }; std::atomic<const Echo *> nextEcho{ nullptr }; Chute<const Shot *, 32> oldShots; Chute<const Echo *, 8> oldEchoes; Chute<const Sitting *, 128> oldSeats; Chute<Hand, 64> hands; Hand late{}; int lateFor = 0; struct Holding { int token, id; } holding[32]; int held = 0;
   std::atomic<float> wanted[KNOBS]; std::atomic<uint32_t> changed[(KNOBS + 31) / 32]; std::atomic<uint32_t> byWindow[KNOBS], bySound[KNOBS];
   uint64_t built = 0; std::string echoKey; std::mutex echoLock, broom; std::atomic<bool> cancel{ false }; std::atomic<float> glow[MOST]; std::atomic<uint64_t> glowCh[MOST]; int sinceGlow = 0; bool glowed = false; uint32_t glowAt = 0;
-  Wish want; uint32_t toldAt = 0; int kitsSeen = 0; Json saved = Json::array(); std::vector<int> touching; uint32_t touchedAt = 0;
-  void work(); void takeTurns(); void apply(int knob, double x); void buildShot(); std::string roomKey() const; void buildEcho(); void sweep(); static void values(const Kit &, double *); static std::string shapeOf(const Kit &); void pickUp(); void takeHand(const Hand &); void step(bool &loud); void tellKnobs(const std::vector<int> &); void merge(const Json &);
+  Wish want; uint32_t toldAt = 0; int kitsSeen = 0; Json saved = Json::array(); std::vector<int> touching; uint32_t touchedAt = 0; bool gripped = false;      /* gripped: a hand is on something in the window, moving or not */
+  void work(); void takeTurns(); void apply(int knob, double x); void buildShot(); std::string roomKey() const; void buildEcho(); void sweep(); static void values(const Kit &, double *); static std::string shapeOf(const Kit &); void pickUp(); void takeHand(const Hand &); void step(bool &loud); void tellKnobs(const std::vector<int> &); void endTouches(); void merge(const Json &);
 };
 }

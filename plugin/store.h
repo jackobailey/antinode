@@ -13,6 +13,6 @@ class Store {
   Json look(); void keepLook(const Json &);
   std::atomic<int> changes{ 1 };                                      /* goes up with every change, so that every open window can tell */
  private:
-  Store(); std::string pathOf(const std::string &id, const std::string &name);
+  Store();
 };
 }

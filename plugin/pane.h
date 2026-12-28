@@ -16,5 +16,5 @@ struct Pane {
   static double scaleOf(void *) { return 1; }
 #endif
   static const char *kind();                                          /* what the host must give us: "NSView", "HWND", or "" for nothing we can use */
-  static std::unique_ptr<Pane> make(void *parent, int w, int h, const std::string &page, std::function<void(const std::string &)> heard, std::function<void()> tick);      /* tick: about 40 times a second, on the window's thread */
+  static std::unique_ptr<Pane> make(void *parent, int w, int h, std::function<std::string()> page, std::function<void(const std::string &)> heard, std::function<void()> tick);      /* page: asked for again if the page has to be put up again. tick: about 40 times a second, on the window's thread */
 };

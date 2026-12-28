@@ -24,25 +24,28 @@ struct Pool { void *p = rt().push(); ~Pool() { rt().pop(p); } };
 
 struct MacPane; std::map<id, MacPane *> &all() { static std::map<id, MacPane *> m; return m; }      /* only ever used on the main thread */
 struct MacPane : Pane {
-  id view = nullptr, ear = nullptr, timer = nullptr, words = nullptr; bool keys = false; std::function<void(const std::string &)> heard; std::function<void()> tick;
+  id view = nullptr, ear = nullptr, timer = nullptr, words = nullptr; bool keys = false; std::function<void(const std::string &)> heard; std::function<void()> tick; std::function<std::string()> page; int again = 0;
   static Yes first(id me, SEL) { const auto i = all().find(me); return i != all().end() && i->second->keys; }      /* may it take the keyboard? */
   static Yes click(id, SEL, id) { return 1; }                         /* the first click on a window behind others counts */
   static void message(id me, SEL, id, id m) { const auto i = all().find(me); if (i == all().end()) return; id body = call(m, "body"); if (!body || !call<Yes>(body, "isKindOfClass:", cls("NSString"))) return; if (const char *s = call<const char *>(body, "UTF8String")) { const std::string t = s; i->second->heard(t); } }
   static void beat(id me, SEL, id) { const auto i = all().find(me); if (i != all().end()) i->second->tick(); }
+  /* The page lives in a program of its own, which a Mac short of memory may end. It is put up again, as things are now, but not for ever. */
+  static void ended(id me, SEL, id) { const auto i = all().find(me); if (i != all().end() && i->second->again++ < 5) i->second->show(); }
+  void show() { id html = text(page()); call(view, "loadHTMLString:baseURL:", html, (id) nullptr); call<void>(html, "release"); }
   /* Two small classes of our own. Their names hold an address, as two copies of the plugin in one program may not share one. */
   static Class make(const char *base, const char *what, void (*fill)(Class)) { char name[80]; snprintf(name, sizeof name, "Antinode%s_%p", what, (void *)&all); if (Class had = cls(name)) return had; Class c = rt().pair(cls(base), name, 0); if (!c) return cls(base); fill(c); rt().enlist(c); return c; }
   static Class viewClass() { static Class c = make("WKWebView", "View", [](Class k) { rt().method(k, rt().sel("acceptsFirstResponder"), (IMP)first, "c@:"); rt().method(k, rt().sel("acceptsFirstMouse:"), (IMP)click, "c@:@"); }); return c; }
-  static Class earClass() { static Class c = make("NSObject", "Ear", [](Class k) { rt().method(k, rt().sel("userContentController:didReceiveScriptMessage:"), (IMP)message, "v@:@@"); rt().method(k, rt().sel("beat:"), (IMP)beat, "v@:@"); }); return c; }
+  static Class earClass() { static Class c = make("NSObject", "Ear", [](Class k) { rt().method(k, rt().sel("userContentController:didReceiveScriptMessage:"), (IMP)message, "v@:@@"); rt().method(k, rt().sel("beat:"), (IMP)beat, "v@:@"); rt().method(k, rt().sel("webViewWebContentProcessDidTerminate:"), (IMP)ended, "v@:@"); }); return c; }
 
-  MacPane(id parent, int w, int h, const std::string &page, std::function<void(const std::string &)> a, std::function<void()> b) : heard(std::move(a)), tick(std::move(b)) {
+  MacPane(id parent, int w, int h, std::function<std::string()> p, std::function<void(const std::string &)> a, std::function<void()> b) : heard(std::move(a)), tick(std::move(b)), page(std::move(p)) {
     const Pool pool; id how = call(call(cls("WKWebViewConfiguration"), "alloc"), "init"); call<void>(how, "setWebsiteDataStore:", call(cls("WKWebsiteDataStore"), "nonPersistentDataStore")); words = call(call(how, "userContentController"), "retain"); ear = call(call(earClass(), "alloc"), "init"); all()[ear] = this; id name = text("antinode"); call<void>(words, "addScriptMessageHandler:name:", ear, name); call<void>(name, "release");
     view = call(call(viewClass(), "alloc"), "initWithFrame:configuration:", Rect{ { 0, 0 }, { (double)w, (double)h } }, how); call<void>(how, "release"); all()[view] = this;
     if (knows(view, "_setDrawsBackground:")) call<void>(view, "_setDrawsBackground:", (Yes)0);      /* no white flash before the first picture */
-    id html = text(page); call(view, "loadHTMLString:baseURL:", html, (id) nullptr); call<void>(html, "release"); call<void>(parent, "addSubview:", view);
+    call<void>(view, "setNavigationDelegate:", ear); show(); call<void>(parent, "addSubview:", view);
     timer = call(call(cls("NSTimer"), "timerWithTimeInterval:target:selector:userInfo:repeats:", .025, ear, rt().sel("beat:"), (id) nullptr, (Yes)1), "retain"); if (knows(timer, "setTolerance:")) call<void>(timer, "setTolerance:", .008); id mode = text("kCFRunLoopCommonModes"); call<void>(call(cls("NSRunLoop"), "mainRunLoop"), "addTimer:forMode:", timer, mode); call<void>(mode, "release");      /* also while a menu is open or a knob is held */
   }
   ~MacPane() override {
-    const Pool pool; call<void>(timer, "invalidate"); call<void>(timer, "release"); id name = text("antinode"); call<void>(words, "removeScriptMessageHandlerForName:", name); call<void>(name, "release"); call<void>(words, "release"); all().erase(ear); all().erase(view); call<void>(view, "stopLoading"); typingOff(); call<void>(view, "removeFromSuperview"); call<void>(view, "release"); call<void>(ear, "release");
+    const Pool pool; call<void>(timer, "invalidate"); call<void>(timer, "release"); id name = text("antinode"); call<void>(words, "removeScriptMessageHandlerForName:", name); call<void>(name, "release"); call<void>(words, "release"); all().erase(ear); all().erase(view); call<void>(view, "setNavigationDelegate:", (id) nullptr); call<void>(view, "stopLoading"); typingOff(); call<void>(view, "removeFromSuperview"); call<void>(view, "release"); call<void>(ear, "release");
   }
   void run(const std::string &s) override { const Pool pool; id t = text(s); call<void>(view, "evaluateJavaScript:completionHandler:", t, (void *)nullptr); call<void>(t, "release"); }
   void size(int w, int h) override { call<void>(view, "setFrame:", Rect{ { 0, 0 }, { (double)w, (double)h } }); }
@@ -51,4 +54,4 @@ struct MacPane : Pane {
 };
 }
 const char *Pane::kind() { return rt().ok ? "NSView" : ""; }
-std::unique_ptr<Pane> Pane::make(void *parent, int w, int h, const std::string &page, std::function<void(const std::string &)> heard, std::function<void()> tick) { if (!rt().ok) return nullptr; auto p = std::make_unique<MacPane>((id)parent, w, h, page, std::move(heard), std::move(tick)); if (!p->view) return nullptr; return p; }
+std::unique_ptr<Pane> Pane::make(void *parent, int w, int h, std::function<std::string()> page, std::function<void(const std::string &)> heard, std::function<void()> tick) { if (!rt().ok) return nullptr; auto p = std::make_unique<MacPane>((id)parent, w, h, std::move(page), std::move(heard), std::move(tick)); if (!p->view) return nullptr; return p; }

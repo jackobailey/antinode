@@ -12,6 +12,9 @@
   const flush = () => { if (saving) keep(); };
   E.hit = (w, r, a, o = {}) => { flush(); if (!kinds.has(w) || kinds.get(w) !== type(w)) P.state(); const h = picture(w, r, a, { ...o, hold: true }); if (!h) return h; P.post({ t: 'hit', ch: w.id, r, a, f: o.force || w.sound.force, id: h.id, fresh: !!o.fresh }); if (!o.hold) setTimeout(() => E.letGo(h.id), 90); return h; };
   E.letGo = id => P.post({ t: 'up', id }); E.wake = () => {}; E.start = async () => {}; E.ringing = w => glow.get(w.id) || 0;
+  /* While a hand is on something the host is told that the touch goes on, however still the hand is. Otherwise a host that is writing down what the knob does takes it back too soon. */
+  let gripped = false; const grip = on => { if (on === gripped) return; gripped = on; flush(); P.post({ t: 'hold', on }); };
+  addEventListener('pointerdown', e => { if (!e.button && e.target.closest?.('.knob, .mic, input[type=range]')) grip(true); }, true); for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => grip(false)); addEventListener('pointermove', e => { if (gripped && !e.buttons) grip(false); });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /* Only what is different from what this side last knew is taken over, so a knob in hand does not jump. */
   function adopt(s) {

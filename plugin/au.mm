@@ -29,7 +29,7 @@ struct Unit : Desk::Host {
   struct Listener { AudioUnitPropertyID id; AudioUnitPropertyListenerProc proc; void *data; }; struct Watcher { AURenderCallback proc; void *data; };
   AudioComponentInstance me = nullptr; Desk desk; double rate = 44100; UInt32 most = 1156, bouncing = 0; bool on = false; OSStatus wrong = noErr; std::mutex lists; std::vector<Listener> listeners;
   std::atomic<const std::vector<Watcher> *> watchers{ nullptr }; std::vector<std::unique_ptr<const std::vector<Watcher>>> kept;      /* the sound may be reading an old list, so they are all kept until the end */
-  std::vector<float> own[2]; os_unfair_lock door = OS_UNFAIR_LOCK_INIT; antinode::Note waiting[1024], now[1024]; int count = 0; bool down[128] = {}; std::atomic<pthread_t> soundThread{ nullptr }; SInt32 presetAt = 0; NSString *presetName = nil; __weak AntinodeView01 *view = nil;
+  std::vector<float> own[2]; os_unfair_lock door = OS_UNFAIR_LOCK_INIT; antinode::Note waiting[1024], now[1024]; int count = 0; bool down[128] = {}; SInt32 presetAt = 0; NSString *presetName = nil; __weak AntinodeView01 *view = nil;
   Unit() { desk.host = this; named(); } ~Unit() { desk.host = nullptr; }
   void named() { presetAt = (SInt32)std::lround(desk.turned(antinode::KIT_CHOICE) * LAST_KIT_AT); presetName = @(antinode::presets()[(size_t)presetAt].name.c_str()); }
 
@@ -38,11 +38,12 @@ struct Unit : Desk::Host {
   void changed(AudioUnitPropertyID id) { std::vector<Listener> l; { std::lock_guard<std::mutex> g(lists); l = listeners; } for (auto &q : l) if (q.id == id) q.proc(q.data, me, id, kAudioUnitScope_Global, 0); }
   void begin(int k) override { event(kAudioUnitEvent_BeginParameterChangeGesture, k); } void perform(int k, double) override { event(kAudioUnitEvent_ParameterValueChange, k); } void end(int k) override { event(kAudioUnitEvent_EndParameterChangeGesture, k); }
   void everything() { changed(kAudioUnitProperty_ParameterList); changed(kAudioUnitProperty_ParameterInfo); changed(kAudioUnitProperty_PresentPreset); AudioUnitParameter any{ me, kAUParameterListener_AnyParameter, kAudioUnitScope_Global, 0 }; AUParameterListenerNotify(nullptr, nullptr, &any); }
-  void renamed() override { named(); everything(); dirty(); } void dirty() override { changed(kAudioUnitProperty_ClassInfo); }
+  void renamed() override { named(); everything(); } void dirty() override { changed(kAudioUnitProperty_ClassInfo); }
 
   /* knobs. The host sees the kit as a list, and every other knob as 0 to 1 */
   static double round(int k, double v) { return std::min(1., std::max(0., k == antinode::KIT_CHOICE ? v / LAST_KIT_AT : v)); } static double value(int k, double x) { return k == antinode::KIT_CHOICE ? std::round(x * LAST_KIT_AT) : x; }
-  OSStatus turn(AudioUnitParameterID k, AudioUnitScope s, double v) { if (s != kAudioUnitScope_Global) return kAudioUnitErr_InvalidScope; if (Desk::indexOf((int)k) < 0) return kAudioUnitErr_InvalidParameter; if (soundThread.load() == pthread_self()) desk.turn((int)k, round((int)k, v)); else desk.turnFromHost((int)k, round((int)k, v)); return noErr; }
+  /* Hosts play automation with this too, from whichever of their threads is making the sound. Only the main one is where a person turns things. */
+  OSStatus turn(AudioUnitParameterID k, AudioUnitScope s, double v) { if (s != kAudioUnitScope_Global) return kAudioUnitErr_InvalidScope; if (Desk::indexOf((int)k) < 0) return kAudioUnitErr_InvalidParameter; if (pthread_main_np()) desk.turnFromHost((int)k, round((int)k, v)); else desk.turn((int)k, round((int)k, v)); return noErr; }
 
   /* ---- a song's own copy ---- */
   CFPropertyListRef save() { const std::string s = desk.save(); return CFBridgingRetain(@{ @"version": @0, @"type": @((SInt32)TYPE), @"subtype": @((SInt32)WHICH), @"manufacturer": @((SInt32)MAKER), @"name": presetName, @"antinode": [NSData dataWithBytes:s.data() length:s.size()] }); }
@@ -102,19 +103,19 @@ struct Unit : Desk::Host {
       case kAudioUnitProperty_ClassInfo: return load(*(const CFPropertyListRef *)from);
       case kAudioUnitProperty_MaximumFramesPerSlice: { const UInt32 n = *(const UInt32 *)from; if (n == most) return noErr; if (on) return kAudioUnitErr_Initialized; if (!n || n > 1u << 20) return kAudioUnitErr_InvalidPropertyValue; most = n; changed(id); return noErr; }
       case kAudioUnitProperty_OfflineRender: bouncing = *(const UInt32 *)from; desk.offline(bouncing != 0); return noErr;
-      case kAudioUnitProperty_PresentPreset: { const AUPreset p = *(const AUPreset *)from; if (p.presetNumber > LAST_KIT_AT) return kAudioUnitErr_InvalidPropertyValue; if (p.presetNumber >= 0) { desk.turnFromHost(antinode::KIT_CHOICE, (double)p.presetNumber / LAST_KIT_AT); named(); presetAt = p.presetNumber; } else { presetAt = p.presetNumber; presetName = p.presetName ? [(__bridge NSString *)p.presetName copy] : @"Antinode"; } changed(id); return noErr; }
+      case kAudioUnitProperty_PresentPreset: { const AUPreset p = *(const AUPreset *)from; if (p.presetNumber > LAST_KIT_AT) return kAudioUnitErr_InvalidPropertyValue; if (p.presetNumber >= 0) { desk.choose((int)p.presetNumber); named(); presetAt = p.presetNumber; } else { presetAt = p.presetNumber; presetName = p.presetName ? [(__bridge NSString *)p.presetName copy] : @"Antinode"; } changed(id); return noErr; }
       default: return kAudioUnitErr_PropertyNotWritable;
     }
   }
 
   /* ---- sound ---- */
-  OSStatus start() { if (on) return noErr; for (auto &b : own) b.assign(most, 0); count = 0; std::fill(down, down + 128, false); desk.activate(rate); on = true; return noErr; } OSStatus stop() { if (on) desk.deactivate(); on = false; soundThread = nullptr; return noErr; }
+  OSStatus start() { if (on) return noErr; for (auto &b : own) b.assign(most, 0); count = 0; std::fill(down, down + 128, false); desk.activate(rate); on = true; return noErr; } OSStatus stop() { if (on) desk.deactivate(); on = false; return noErr; }
   void note(int n, double v, UInt32 at) { if (n < 0 || n > 127) return; os_unfair_lock_lock(&door); if (count < 1024) waiting[count++] = { (int)at, n, v }; down[n] = v > 0; os_unfair_lock_unlock(&door); }
   OSStatus midi(UInt32 status, UInt32 a, UInt32 b, UInt32 at) { if (!on) return kAudioUnitErr_Uninitialized; const UInt32 s = status & 0xf0; if (s == 0x90) note((int)(a & 127), (b & 127) / 127., at); else if (s == 0x80) note((int)(a & 127), 0, at); else if (s == 0xb0 && a == 120) desk.silence(); else if (s == 0xb0 && a == 123) for (int i = 0; i < 128; i++) if (down[i]) note(i, 0, at); return noErr; }
   void watch(AudioUnitRenderActionFlags f, const AudioTimeStamp *t, UInt32 n, AudioBufferList *io) { if (const auto *l = watchers.load(std::memory_order_acquire)) for (const Watcher &w : *l) { AudioUnitRenderActionFlags q = f; w.proc(w.data, &q, t, 0, n, io); } }
   OSStatus render(AudioUnitRenderActionFlags *flags, const AudioTimeStamp *t, UInt32 bus, UInt32 n, AudioBufferList *io) {
     AudioUnitRenderActionFlags none = 0; if (!flags) flags = &none; if (!t || !io) return kAudio_ParamError; if (!on) return wrong = kAudioUnitErr_Uninitialized; if (bus) return wrong = kAudioUnitErr_InvalidElement; if (n > most) return wrong = kAudioUnitErr_TooManyFramesToProcess; if (io->mNumberBuffers != 2) return wrong = kAudio_ParamError;
-    soundThread.store(pthread_self(), std::memory_order_relaxed); watch(*flags | kAudioUnitRenderAction_PreRender, t, n, io); int c; os_unfair_lock_lock(&door); c = count; for (int i = 0; i < c; i++) { antinode::Note q = waiting[i]; q.at = std::min(std::max(0, q.at), (int)n - 1); int k = i; while (k > 0 && now[k - 1].at > q.at) { now[k] = now[k - 1]; k--; } now[k] = q; } if (n) count = 0; os_unfair_lock_unlock(&door);
+    watch(*flags | kAudioUnitRenderAction_PreRender, t, n, io); int c; os_unfair_lock_lock(&door); c = count; for (int i = 0; i < c; i++) { antinode::Note q = waiting[i]; q.at = std::min(std::max(0, q.at), (int)n - 1); int k = i; while (k > 0 && now[k - 1].at > q.at) { now[k] = now[k - 1]; k--; } now[k] = q; } if (n) count = 0; os_unfair_lock_unlock(&door);
     float *to[2]; for (int i = 0; i < 2; i++) { auto &b = io->mBuffers[i]; if (!b.mData) b.mData = own[i].data(); b.mNumberChannels = 1; b.mDataByteSize = n * 4; to[i] = (float *)b.mData; } if (n) { if (desk.play(to[0], to[1], (int)n, now, c)) *flags &= ~(AudioUnitRenderActionFlags)kAudioUnitRenderAction_OutputIsSilence; else *flags |= kAudioUnitRenderAction_OutputIsSilence; } watch(*flags | kAudioUnitRenderAction_PostRender, t, n, io); return noErr;
   }
   void rewatch(void (^change)(std::vector<Watcher> &)) { std::lock_guard<std::mutex> g(lists); const auto *old = watchers.load(); std::vector<Watcher> l; if (old) l = *old; change(l); kept.push_back(std::make_unique<const std::vector<Watcher>>(std::move(l))); watchers.store(kept.back().get(), std::memory_order_release); }
@@ -123,8 +124,9 @@ struct Unit : Desk::Host {
 @implementation AntinodeView01 { Unit *unit; std::unique_ptr<Pane> pane; int w, h; bool ready; }
 - (instancetype)initWith:(Unit *)u {
   double a, b; u->desk.windowSize(a, b); if (!(self = [super initWithFrame:NSMakeRect(0, 0, (int)a, (int)b)])) return nil; unit = u; w = (int)a; h = (int)b; ready = false; __unsafe_unretained AntinodeView01 *me = self;
-  pane = Pane::make((__bridge void *)self, w, h, antinode::pageWith(u->desk.boot()), [me](const std::string &m) { [me hear:m]; }, [me] { [me tick]; }); return self;
+  pane = Pane::make((__bridge void *)self, w, h, [me] { return [me page]; }, [me](const std::string &m) { [me hear:m]; }, [me] { [me tick]; }); return self;
 }
+- (std::string)page { ready = false; return unit ? antinode::pageWith(unit->desk.boot()) : ""; }
 - (void)tick { if (!ready || !unit || !pane || !self.window) return; const std::string n = unit->desk.news(); if (!n.empty()) pane->run("window.antinode&&antinode.told(" + n + ")"); }
 - (void)hear:(const std::string &)m {
   if (!unit || !pane) return; ready = true; unit->desk.hear(m); const auto q = unit->desk.wish(); if (q.typing >= 0) pane->typing(q.typing != 0);

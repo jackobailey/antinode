@@ -81,4 +81,4 @@ struct WinPane : Pane {
 }
 const char *Pane::kind() { return "HWND"; }
 double Pane::scaleOf(void *parent) { using Ask = UINT(WINAPI *)(HWND); static const Ask ask = (Ask)(void *)GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow"); const UINT d = ask ? ask((HWND)parent) : 0; return d ? d / 96. : 1; }
-std::unique_ptr<Pane> Pane::make(void *parent, int w, int h, const std::string &page, std::function<void(const std::string &)> heard, std::function<void()> tick) { auto p = std::make_unique<WinPane>((HWND)parent, w, h, page, std::move(heard), std::move(tick)); if (!p->box) return nullptr; return p; }
+std::unique_ptr<Pane> Pane::make(void *parent, int w, int h, std::function<std::string()> page, std::function<void(const std::string &)> heard, std::function<void()> tick) { auto p = std::make_unique<WinPane>((HWND)parent, w, h, page(), std::move(heard), std::move(tick)); if (!p->box) return nullptr; return p; }

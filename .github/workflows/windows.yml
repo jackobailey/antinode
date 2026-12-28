@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: What is made from the page and the kits is up to date
+        run: node tools/kits.js > engine/kits.inc && node tools/window.js && git diff --exit-code --stat
       - uses: actions/cache@v6
         id: built
         with: { path: build/win, key: "win-${{ hashFiles('engine/**', 'plugin/**', 'third/**', 'tools/build-win.sh', 'tests/*.cpp', 'tests/*.c', 'tests/win-build.sh', 'VERSION', 'LICENCES.txt') }}" }
