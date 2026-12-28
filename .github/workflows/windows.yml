@@ -69,7 +69,7 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright-core@1.63.0 | Out-Null
           node tests/win-real.js out/tests/host.exe out/Antinode.vst3/Contents/x86_64-win/Antinode.vst3 pictures; $ok = $LASTEXITCODE
           Add-Type -AssemblyName System.Drawing
-          Get-ChildItem pictures/*.bmp | ForEach-Object { $i = [System.Drawing.Image]::FromFile($_.FullName); $i.Save(($_.FullName -replace 'bmp$','png')); $i.Dispose(); Remove-Item $_ }
+          Get-ChildItem pictures/*.bmp | ForEach-Object { $i = [System.Drawing.Image]::FromFile($_.FullName); $i.Save(($_.FullName -replace 'bmp$','png'), [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); Remove-Item $_ }
           exit $ok
       - uses: actions/upload-artifact@v7
         if: always()

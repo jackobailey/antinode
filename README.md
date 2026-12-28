@@ -39,7 +39,7 @@ There are no samples in it. Every hit is worked out from how real skins and cymb
 - **Start from twenty kits**, from rock, punk and metal to funk, reggae and bebop, each in a room of its own.
 - **Move the microphones.** The kit stands in a room whose size, walls and ceiling you can change.
 - **Make a kit your own.** Add and remove drums, turn any knob from your music program, and save kits under your own names.
-- **Use it on an old computer.** A busy beat takes 1 to 3% of one processor core on the computers it was measured on.
+- **Keep your computer free.** It's made to be light: the sound of a busy beat takes about 1.5% of one core of a 2.1 GHz processor.
 
 <br>
 
