@@ -28,7 +28,8 @@ const shelf = {
 window.claude = { use: async name => name === 'db' ? { collection: () => shelf } : { id: async () => 'me' } };
 /* The keyboard belongs to the host, except while a name is being typed. The Tab key, the arrows and the like still work for those who use the window without a mouse. */
 const typing = e => e.target?.id === 'kitname'; for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { if (!typing(e) && (e.key.length === 1 || e.metaKey || e.ctrlKey)) e.stopImmediatePropagation(); }, true);
-addEventListener('focusin', e => { if (typing(e)) post({ t: 'type', on: true }); }); addEventListener('focusout', e => { if (typing(e)) post({ t: 'type', on: false }); });
+/* On Windows the whole page can lose the keyboard for a moment, as when the plugin itself moves it here. The name still has its place in the page then, and typing is not over. */
+let named = false; const naming = on => { if (on !== named) post({ t: 'type', on: named = on }); }; addEventListener('focusin', e => { if (typing(e)) naming(true); }); addEventListener('focusout', e => { if (typing(e) && !(window.chrome?.webview && document.activeElement === e.target)) naming(false); });
 addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); }); addEventListener('dragstart', e => e.preventDefault());
 /* On Windows a click gives this window the keyboard. It is handed back as soon as the click is over, unless a list is open or a name is being typed. */
 if (window.chrome?.webview) { const rest = () => setTimeout(() => { const a = document.activeElement; if (a?.id !== 'kitname' && a?.tagName !== 'SELECT') window.chrome.webview.postMessage('rest'); }); addEventListener('pointerup', rest, true); addEventListener('change', e => { if (e.target.tagName === 'SELECT') { e.target.blur(); rest(); } }); }

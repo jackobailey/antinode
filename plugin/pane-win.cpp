@@ -75,7 +75,7 @@ struct WinPane : Pane {
   void run(const std::string &s) override { if (web) web->ExecuteScript(wide(s).c_str(), nullptr); }
   void size(int a, int b) override { w = a; h = b; if (box) SetWindowPos(box, nullptr, 0, 0, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE); fit(); }
   void scale(double z) override { zoom = z; fit(); }
-  void typing(bool on) override { keys = on; if (!on) rest(); else if (frame_) frame_->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); }
+  void typing(bool on) override { keys = on; const HWND f = GetFocus(); if (!on) rest(); else if (frame_ && box && !IsChild(box, f)) frame_->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); }      /* a click has already brought it here, and moving it again makes the page lose it for a moment */
   void *frame() override { return box; }
 };
 }
