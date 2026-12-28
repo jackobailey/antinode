@@ -1,6 +1,6 @@
-/* What the browser's models say, written down as plain numbers for tests/models.cpp to check the plugin's against.
-   node tests/models.js <folder of the browser version> > models.txt */
-const D = require('path').resolve(process.argv[2]) + '/', M = require(D + 'drum-model.js'), C = require(D + 'cymbal-model.js'), R = require(D + 'room-model.js'), { BEATS } = (() => { const vm = require('vm'), fs = require('fs'), box = {}; vm.createContext(box); vm.runInContext(fs.readFileSync(D + 'beats.js', 'utf8') + ';' + fs.readFileSync(D + 'kits.js', 'utf8') + ';this.BEATS=BEATS', box); return box; })();
+/* What the window's models say, written down as plain numbers for tests/models.cpp to check the sound's against: the window draws with these, and the sound is made with the others.
+   node tests/models.js > models.txt */
+const D = require('path').join(__dirname, '../plugin/window/page') + '/', M = require(D + 'drum-model.js'), C = require(D + 'cymbal-model.js'), R = require(D + 'room-model.js'), { BEATS } = (() => { const vm = require('vm'), fs = require('fs'), box = {}; vm.createContext(box); vm.runInContext(fs.readFileSync(D + 'beats.js', 'utf8') + ';' + fs.readFileSync(D + 'kits.js', 'utf8') + ';this.BEATS=BEATS', box); return box; })();
 const out = [], say = (tag, ...l) => out.push(tag + ' ' + l.flat(9).map(v => typeof v === 'boolean' ? +v : v).join(' ')), ones = n => Array(n).fill(1), drums = Object.keys(M.DRUMS), cyms = Object.keys(C.CYMBALS);
 say('zeros', M.ZEROS.length, M.ZEROS.map(z => [z.m, z.n, z.j, z.slope, z.axis, z.split, z.sign]));
 let k = 0; const drumCase = (drum, s, hits) => {

@@ -1,0 +1,13 @@
+Antinode VERSION, a VST3 instrument for Windows 10 and 11 (64-bit)
+
+1. Unpack the zip, then copy the whole Antinode.vst3 folder into
+   C:\Program Files\Common Files\VST3
+   Windows asks for permission. Keep the folder as it is: the files inside belong together.
+2. Start your music program, and let it look for new plugins if it does not do so by itself.
+   In Ableton Live 10.1 or later: Preferences (Settings) > Plug-Ins, turn on Use VST3 Plug-In System Folders, then Rescan.
+3. Put Antinode on a MIDI track. It follows the usual drum map: bass drum on note 36 (C1 in Live), snare on 38 (D1), closed hi-hat on 42 (F#1).
+
+The window uses Microsoft's WebView2, which Windows 11 and nearly every Windows 10 have already. If yours does not, the plugin still plays and its window says where to get it, free.
+
+It is not signed, so Windows may warn about it. To remove it, delete the Antinode.vst3 folder.
+Your own kits are kept in  %APPDATA%\Antinode\Kits

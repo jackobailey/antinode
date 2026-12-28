@@ -1,33 +1,140 @@
-# Antinode
+<div align="center">
 
-A drum and cymbal synthesizer. The drums are nothing but sine waves, worked out from how skins vibrate. This folder makes the plugin (VST3 for Mac and Windows, Audio Unit for Mac) out of the browser version, and makes the same sound.
+<br>
 
-- `engine/` the synthesizer (`fast-bank.c`, the same file the browser version is built from), the drums, cymbals and room (moved over from the browser's `drum-model.js`, `cymbal-model.js` and `room-model.js` line by line), the kit, and `player`, which plays it. Nothing here knows about plugins.
-- `plugin/` `desk` ties the kit, the sound, the host and the window together. `vst.cpp` is what a VST3 host sees, `au.mm` what an Audio Unit host such as GarageBand or Logic sees. `pane-mac.cpp` shows the window on a Mac, `pane-win.cpp` on Windows, with Microsoft's WebView2. `store` keeps people's own kits.
-- `plugin/window/` what is added to the browser version's window to live in a plugin.
-- `tools/` `kits.js` and `window.js` make `engine/kits.inc` and `plugin/window.inc` out of the browser version. `xcode.sh` makes the VST3 and the Audio Unit for both kinds of Mac, into `build/out` (`bash tools/xcode.sh`). `build-mac.sh` makes the VST3 alone, on any computer, with zig. `build-win.sh` does the same for Windows: `bash tools/build-win.sh zig build/win` (made with zig 0.17.1).
-- `tests/` see below.
-- `browser/` the browser version all this is made from.
-- `third/` Steinberg's VST 3 kit, version 3.8.1. Only `pluginterfaces` goes into the plugin. To fetch it again: https://github.com/steinbergmedia/vst3sdk, tag v3.8.1_build_84, with the submodules base, cmake, pluginterfaces and public.sdk. Also three files from Microsoft's WebView2 kit, version 1.0.4443.33 (https://www.nuget.org/packages/Microsoft.Web.WebView2), and a small header of our own that it needs. `WebView2Loader.dll` goes into the Windows plugin.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/antinode-dark.svg">
+  <img src="docs/images/antinode-light.svg" alt="Antinode" width="468">
+</picture>
 
-After a change to the browser version: run both tools, then the tests.
+<br><br>
 
-## Tests
-- `models.js` and `models.cpp`: every number the models give, against the browser's.
-- `kits.js` and `kits.cpp`: every kit played through both, and one taken from the other.
-- `desk.cpp`: notes, automation, saving, damaged songs, many threads at once, no memory asked for on the sound's thread. Also run with the thread and address checkers.
-- `host.cpp` and `window.js`: the window used as a person would, with the real plugin behind it.
-- `cost.cpp`, `peaks.cpp`: processor and memory.
-- `mac-host.cpp` (VST3), `mac-au.mm` (Audio Unit) and `mac-pane.mm` (the window alone): small hosts for a Mac, which play the plugin and use its window without installing it. Set `ANTINODE_FOLDER` to a new folder for each first, so that they leave a person's kits alone.
-- `win-real.js`: the Windows version on real Windows, with Microsoft's own web view: `win-host.cpp`, a small host, opens the plugin, and a real mouse pointer and keyboard use it. GitHub does this after every push (`.github/workflows/windows.yml`), and keeps the pictures and the finished plugin with each run.
-- `win.sh`: the Windows version without Windows, under Wine: the sound tests as Windows programs, and the same small host with `win-page.c` standing in for Microsoft's web view. `win-keys.js`: the page's part in handing the keyboard back.
-- Steinberg's own validator, which comes with their kit (`win-validator.sh` makes it for Windows), and Apple's: `auval -v aumu drum Antn` once the Audio Unit is installed.
+**A drum and cymbal synthesizer for Mac and Windows.**<br>
+There are no samples in it. Every hit is worked out from how real skins and cymbals vibrate.
 
-## How it differs from the browser
-- Notes start on the next step of 64 samples, so up to 1.4 ms late.
-- Songs at 88.2 kHz and up run the synthesizer at a half or a quarter of that, and fill in. The plugin tells the host how late that makes it (under 0.6 ms).
-- A key at velocity 100 is exactly as hard as the force knob says.
-- People's own kits are files in `~/Library/Application Support/Antinode/Kits` (`%APPDATA%\Antinode\Kits` on Windows), one each, in the same form as the browser's.
+<a href="https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Mac.pkg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-dark.svg"><img src="docs/images/mac-light.svg" alt="Download for Mac"></picture></a>
+&nbsp;
+<a href="https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-dark.svg"><img src="docs/images/windows-light.svg" alt="Download for Windows"></picture></a>
 
-## Never to change
-The VST3's number in `vst.cpp`, the Audio Unit's three codes in `au.mm`, and the knobs' numbers in `engine/kit.h`. Songs find the plugin and its knobs by them.
+<sub>Mac: VST3 and Audio Unit, macOS 10.15 or later<br>Windows: VST3, Windows 10 or 11, 64-bit</sub>
+
+[![Downloads](https://img.shields.io/github/downloads/jackobailey/antinode/total?style=flat-square&label=downloads&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases)
+[![Version](https://img.shields.io/github/v/release/jackobailey/antinode?style=flat-square&label=version&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases/latest)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/sound-dark.png">
+  <img src="docs/images/sound-light.png" alt="Antinode's window: eight drums and cymbals on the left, a display and twelve knobs on the right, and one row of buttons along the bottom" width="964">
+</picture>
+
+</div>
+
+<br>
+
+## What you can do with it
+
+- **Hit a drum anywhere.** The middle and the edge of a real drum sound different, and they do here too. Click where you want the stick to land.
+- **Change its size.** The pitch follows, as it would if you built a bigger drum.
+- **Start from twenty kits**, from rock, punk and metal to funk, reggae and bebop, each in a room of its own.
+- **Move the microphones.** The kit stands in a room whose size, walls and ceiling you can change.
+- **Make a kit your own.** Add and remove drums, turn any knob from your music program, and save kits under your own names.
+- **Use it on an old computer.** A busy beat takes 1 to 3% of one processor core on the computers it was measured on.
+
+<br>
+
+<table>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nodes-dark.png"><img src="docs/images/nodes-light.png" alt="The nodes page: twelve small drumheads, each showing one way the skin vibrates and its pitch"></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.png"><img src="docs/images/room-light.png" alt="The room page: a floor plan with the kit and four microphones"></picture></td>
+</tr>
+<tr>
+<td><b>Nodes.</b> A skin rings in many patterns at once. See each one, and turn it up or down.</td>
+<td><b>Room.</b> Drag the microphones around the floor, and make the room bigger or its walls harder.</td>
+</tr>
+</table>
+
+## Install
+
+### Mac
+
+1. Download [Antinode-Mac.pkg](https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Mac.pkg) and open it.
+2. Your Mac will say it can't check it, because Antinode isn't registered with Apple. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+3. Go through the installer, then start your music program again. It doesn't need your password.
+
+In GarageBand, make a software instrument track and pick Antinode from **AU Instruments** in the track's plug-ins.
+
+### Windows
+
+1. Download [Antinode-Windows.zip](https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Windows.zip) and unpack it.
+2. Copy the whole `Antinode.vst3` folder into `C:\Program Files\Common Files\VST3`.
+3. Start your music program and let it look for new plugins. In Ableton Live, turn on **Use VST3 Plug-In System Folders** in the Plug-Ins settings.
+
+Antinode isn't signed, so Windows may warn you about it.
+
+## Play it
+
+Antinode follows the usual drum map, so drum pads and drum clips work as they are. How hard you play is how hard it hits.
+
+| Note | Drum | Note | Drum |
+| :--- | :--- | :--- | :--- |
+| C1 (36) | Bass drum | F♯1 (42) | Closed hi-hat |
+| D1 (38) | Snare | A♯1 (46) | Open hi-hat |
+| G1 (43) | Floor tom | C♯2 (49) | Crash |
+| C2 (48) | Rack tom | D♯2 (51) | Ride |
+
+These are the notes of the rock kit. The button with a note on it shows, and changes, the note of the drum you have picked. Some programs call note 36 C2 rather than C1.
+
+## Where it works
+
+It has been played in **GarageBand**, and it passes Steinberg's and Apple's own plugin checks. It should work in any 64-bit program that loads VST3 or Audio Units, such as Logic, Reaper, Cubase and Ableton Live 10.1 or later. If it doesn't work in yours, please [say so](https://github.com/jackobailey/antinode/issues).
+
+## How it works
+
+A drumhead can only vibrate in certain patterns. Some parts of it move the most, the *antinodes*, and some stay still, the *nodes*. Each pattern has its own pitch, which depends on the size and tension of the skin, the air inside the drum and the head on the other side. Where you hit decides how loud each one is.
+
+Antinode works out those patterns for each drum and plays every one as a sine wave. The drums are made of nothing else. The cymbals, which ring in far too many ways to count, use a mix of methods. Then the whole kit is heard the way a studio would record it: with microphones close to the drums, over them, and out in the room.
+
+## Good to know
+
+<details>
+<summary><b>Where are my kits?</b></summary>
+<br>
+
+Each one is a small file, so you can copy it to another computer or give it to a friend.
+
+- Mac: `~/Library/Application Support/Antinode/Kits`
+- Windows: `%APPDATA%\Antinode\Kits`
+
+</details>
+
+<details>
+<summary><b>On Windows it plays, but the window asks for WebView2</b></summary>
+<br>
+
+The window needs Microsoft's WebView2, which comes with Windows 11 and is already on most Windows 10 computers. If yours doesn't have it, the window has a link to it. It's free.
+
+</details>
+
+<details>
+<summary><b>How do I remove it?</b></summary>
+<br>
+
+Delete `Antinode.vst3`, and on a Mac `Antinode.component` too, from the folder it's in:
+
+- Mac: `~/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/Components`. In Finder, choose **Go > Go to Folder** and paste one in.
+- Windows: `C:\Program Files\Common Files\VST3`
+
+</details>
+
+<details>
+<summary><b>Can I build it myself?</b></summary>
+<br>
+
+Yes. See [how it is built and tested](docs/building.md).
+
+</details>
+
+## Credits
+
+The plugin is built on Steinberg's VST 3 interfaces and, on Windows, Microsoft's WebView2. The typeface is Host Grotesk. Their licences are in [LICENCES.txt](LICENCES.txt). VST is a registered trademark of Steinberg Media Technologies GmbH.

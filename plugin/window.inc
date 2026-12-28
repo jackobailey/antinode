@@ -1,4 +1,4 @@
-/* Made by tools/window.js out of the browser version. Do not edit. */
+/* Made by tools/window.js out of plugin/window. Do not edit. */
 R"AN~(<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -149,8 +149,8 @@ body{display:block;min-height:0}
 <p id="tips"></p>
 <p class="sr" id="said" role="status"></p>
 <script>
-/* Runs before anything else in the window. In a browser the window makes its own sound and keeps kits in the browser. In the plugin both are done by the plugin, through what is here.
-   Nothing in the browser version's own files has to know: tools/window.js puts this in front of them. */
+/* Runs before anything else in the window. By itself in a browser the page would make its own sound and keep kits in the browser. In the plugin both are done by the plugin, through what is here.
+   Nothing in the page's own files has to know: tools/window.js puts this in front of them. */
 window.antinode = (() => {
 'use strict';
 const boot = )AN~",

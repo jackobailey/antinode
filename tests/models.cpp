@@ -1,4 +1,4 @@
-/* Is every number from the plugin's models the same as the browser's? Reads what tests/models.js wrote. */
+/* Is every number from the plugin's models the same as the window's? Reads what tests/models.js wrote. */
 #include "../engine/cymbal-model.h"
 #include "../engine/drum-model.h"
 #include "../engine/room-model.h"

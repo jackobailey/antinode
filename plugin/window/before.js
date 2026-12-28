@@ -1,5 +1,5 @@
-/* Runs before anything else in the window. In a browser the window makes its own sound and keeps kits in the browser. In the plugin both are done by the plugin, through what is here.
-   Nothing in the browser version's own files has to know: tools/window.js puts this in front of them. */
+/* Runs before anything else in the window. By itself in a browser the page would make its own sound and keep kits in the browser. In the plugin both are done by the plugin, through what is here.
+   Nothing in the page's own files has to know: tools/window.js puts this in front of them. */
 window.antinode = (() => {
 'use strict';
 const boot = BOOT, page = window.webkit?.messageHandlers?.antinode || window.chrome?.webview || window.__plugin, post = o => { try { page.postMessage(JSON.stringify(o)); } catch {} };

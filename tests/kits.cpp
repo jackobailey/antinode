@@ -1,4 +1,4 @@
-/* The same hits through the plugin's engine: does it make the same sound as the browser? kits <folder from tests/kits.js> */
+/* The same hits through the plugin's engine: does it make the same sound as the first one? kits <folder from tests/kits.js> */
 #include "../engine/player.h"
 #include <cstdio>
 #include <fstream>
