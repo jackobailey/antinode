@@ -1,0 +1,40 @@
+/* The sound's own side. Everything here runs on the thread that makes the sound, so nothing waits, locks or asks for memory.
+   Does what sound() and the messages in engine.js do, straight to the synthesizer. */
+#pragma once
+#include "bank.h"
+#include "kit.h"
+#include <atomic>
+#include <memory>
+namespace antinode {
+/* A row of slots between two threads: one puts in, the other takes out. */
+template <class T, int N> class Chute {
+  T slot[N]; std::atomic<unsigned> in{ 0 }, out{ 0 };
+ public:
+  bool put(const T &v) { const unsigned i = in.load(std::memory_order_relaxed); if (i - out.load(std::memory_order_acquire) >= (unsigned)N) return false; slot[i % N] = v; in.store(i + 1, std::memory_order_release); return true; }
+  bool full() const { return in.load(std::memory_order_relaxed) - out.load(std::memory_order_acquire) >= (unsigned)N; }
+  bool take(T &v) { const unsigned o = out.load(std::memory_order_relaxed); if (o == in.load(std::memory_order_acquire)) return false; v = slot[o % N]; out.store(o + 1, std::memory_order_release); return true; }
+};
+struct Struck1 { uint64_t ch; int row, id; float force, r, a; };     /* a hit, told to the window */
+class Player {
+ public:
+  Player(); ~Player();
+  void begin(double rate);                                           /* not while playing. Everything is forgotten */
+  /* Takes over the shot or echo it is given and hands back the one it is done with, if any. */
+  const Shot *wear(const Shot *); const Echo *hang(const Echo *); const Echo *finished() { const Echo *e = done; done = nullptr; return e; }
+  int hit(int row, double r, double a, double force, const Sitting *at = nullptr, bool fresh = false, bool tell = true);      /* returns the hit's number, or 0 if nothing sounds */
+  void letGo(int id); void note(int note, double velocity); void noteOff(int note); void silence();
+  void step(); const float *left() const { return L; } const float *right() const { return R; }      /* 64 samples */
+  int glow(uint64_t *ch, float *how);                                /* how strongly each piece is ringing, 0 to 1 */
+  bool resting() const { return quiet > restAfter; }
+  void chance(uint64_t seed) { luck.s = seed; }
+  Bank &synth() { return *bank; } const Shot *shot() const { return now; }
+  Chute<Struck1, 256> told;                                          /* hits, for the window to show */
+  bool master = true;                                                /* off for the tests, which listen before the last volume */
+ private:
+  struct Live { uint64_t ch; int slot; uint32_t model, plate, hum; float paths[PATHS * 4]; double main, crowd; int type; };
+  struct Down { int id, note, blocks; bool off; };
+  std::unique_ptr<Bank> bank; double rate = 48000; const Shot *now = nullptr; Live live[MOST]; int lives = 0; Down down[64]; int downs = 0; int next = 1; Luck luck{ 1 }; std::vector<Part> parts; std::vector<double> amps, stirs; double gain = 0; float L[64], R[64]; long quiet = 0, restAfter = 0; bool started = false;
+  const Echo *coming = nullptr, *walls = nullptr; int wallAt = 0, wallB = 0; const Echo *done = nullptr;
+  Live *find(uint64_t ch); void put(const double *p, int n, int at = 0); void sendPlate(Live &, const Seen &); void sendHum(Live &, const Seen &); void build();
+};
+}

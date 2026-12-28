@@ -1,0 +1,62 @@
+/* The kit: what is on the pads and how it is set. This is the part of engine.js that has nothing to do with the sound's own thread.
+   A Kit is changed by one thread at a time (see antinode.cpp). What it hands to the sound is a Shot: a picture of everything needed, which never changes once it is made. */
+#pragma once
+#include "cymbal-model.h"
+#include "drum-model.h"
+#include "json.h"
+#include "room-model.h"
+#include <memory>
+#include <string>
+#include <vector>
+namespace antinode {
+constexpr int MOST = 12;                                             /* pieces in a kit */
+/* The band-pass filters of the cymbals' combs. The same for every cymbal, and only the sample rate matters. */
+struct Filters { double rate = 0, co[(NB - COMBED) * 20], K[NB], mid[NB]; void make(double rate); };
+
+struct Sitting { DrumPlace drum; CymbalPlace cymbal; };              /* what a hit in one place needs worked out ahead */
+struct Humming { std::vector<Answer> list; std::vector<double> box; };
+struct Seen {                                                        /* one piece, as the sound sees it */
+  uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
+  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;
+  float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1;
+  double main() const { return drum ? dm->mainF() : cm->main; }
+};
+struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; };      /* keys: for each different drum in the kit, the piece that hums for it */
+struct Echo { std::vector<float> l, r; };
+
+/* ---------- What can be turned ----------
+   Numbered once and for all: a song saved today must find the same knobs tomorrow. */
+enum { VOLUME, REVERB, SPILL, CLOSE, OVERHEADS, ROOM, SPACE, WALLS, CEILING, OVER_DISTANCE, OVER_SPREAD, ROOM_DISTANCE, ROOM_SPREAD, GLOBALS };
+enum { LEVEL, SIZE, BODY, TIGHT, WIRES, DAMP, FORCE, DROP, DECAY, LETGO, MUTE, PAD_KNOBS };      /* for a cymbal: weight, bell or openness, rivets, tape, bloom */
+constexpr int PAD = 100, PAD_STEP = 20;                              /* the first knob of the first pad, and how many numbers each pad has kept for it */
+inline int padKnob(int pad, int knob) { return PAD + pad * PAD_STEP + knob; }
+
+struct Row {
+  uint64_t ch = 0; bool drum = true; DrumSound d, d0; CymbalSound c, c0; double r = 0, a = .7, level = .9, level0 = .9; bool mute = false; int note = -1, seat = -1;      /* d0, c0, level0: what Reset goes back to */
+  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; uint32_t model = 0; bool stale = true; std::shared_ptr<const Sitting> at; uint32_t atModel = 0; double atR = -1; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; double humLevel = -1; uint32_t humModel = 0, plateModel = 0;
+  int type() const { return drum ? d.type : c.type; } const char *typeId() const { return drum ? drumBase(d.type).id : cymbalBase(c.type).id; }
+};
+struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; };
+struct Preset { std::string id, name, family; Json json; };
+const std::vector<Preset> &presets();
+
+class Kit {
+ public:
+  Kit();
+  Settings S; std::vector<Row> rows; std::string kit = "rock"; Json own, view; bool edited = false; int sel = 0;
+  bool load(int preset);                                             /* one of the built-in ones, in its own room. Volume and spill are left alone */
+  bool restore(const Json &, bool keep);                             /* keep: this is the same kit a little changed, so what has not changed rings on */
+  Json state() const;
+  int preset() const;
+  /* knobs, by number: v is what the knob is about (centimetres, seconds, times), x is how far round it is, 0 to 1 */
+  bool has(int knob) const; double get(int knob) const; void set(int knob, double v); double toValue(int knob, double x) const; double toTurn(int knob, double v) const;
+  std::string words(int knob, double v) const; std::string name(int knob) const;
+  void setPart(int row, int i, double v);
+  std::string rowName(int row) const;
+  House house() const { return houseOf(S.space, S.walls, S.ceiling); }
+  std::shared_ptr<Shot> shot(const Filters &);                       /* rebuilds what has changed */
+  void refit() { for (Row &w : rows) w.plateModel = 0; }            /* after the sample rate has changed */
+ private:
+  uint64_t next = 1; uint32_t models = 0; Row make(bool drum, int type); int freeNote(const Row &, const std::vector<Row> &) const; void notes(std::vector<Row> &) const;
+};
+}

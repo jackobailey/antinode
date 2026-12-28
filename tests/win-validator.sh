@@ -1,0 +1,7 @@
+#!/bin/bash
+# Makes Steinberg's own validator for Windows, on any computer: bash tests/win-validator.sh "<zig command>" <folder for it>     It fetches the rest of their kit, which the plugin itself does not need.
+set -e; ZIG="$1"; mkdir -p "$2/o"; O=$(cd "$2" && pwd); K="$O/kit"; [ -d "$K" ] || { git clone -q --depth 1 -b v3.8.1_build_84 https://github.com/steinbergmedia/vst3sdk "$K"; git -C "$K" submodule -q update --init --depth 1 base pluginterfaces public.sdk; }
+P="$K/public.sdk"; F="-target x86_64-windows.win10-gnu -std=c++17 -O1 -w -g0 -fno-sanitize=all -DRELEASE=1 -DNDEBUG -DUNICODE -D_UNICODE -DSMTG_VST3_VALIDATOR=1 -I$K"
+{ find "$P/source/vst/testsuite" "$P/source/vst/hosting" "$P/samples/vst-hosting/validator/source" "$K/base/source" "$K/base/thread/source" "$K/pluginterfaces/base" -name '*.cpp' | grep -v -e linux -e hostdataexchange; for f in common/memorystream common/commonstringconvert common/readfile vst/moduleinfo/moduleinfoparser vst/utility/stringconvert vst/utility/testing main/moduleinit vst/vstinitiids common/commoniids vst/vstpresetfile common/threadchecker_win32; do echo "$P/source/$f.cpp"; done; } > "$O/list"
+xargs -P "$(nproc)" -I{} sh -c 'o="$2/o/$(echo "$1" | cksum | cut -d" " -f1).o"; '"$ZIG c++ $F"' -c "$1" -o "$o"' _ {} "$O" < "$O/list"
+$ZIG c++ -target x86_64-windows.win10-gnu -municode -s -o "$O/validator.exe" "$O"/o/*.o -lole32 -lshell32 -luser32 -luuid; ls -la "$O/validator.exe"

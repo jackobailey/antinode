@@ -1,0 +1,36 @@
+/* ---------- In the plugin ----------
+   Runs at the end of window.js, inside it. The kit here is a picture of the plugin's kit: every change made here is sent there, and every change made there, by the host or by automation, is put in here. */
+{
+  const P = window.antinode, picture = E.hit, glow = new Map(), copyOf = v => JSON.parse(JSON.stringify(v)), kinds = new WeakMap(); let known = P.boot.state, size = '', kept = '';
+  /* Each piece has a number that both sides know it by. One that has been turned into something else is a new piece. */
+  const number = (rows, l) => rows.forEach((w, i) => { w.id = l[i].ch; E.sawId(w.id); kinds.set(w, type(w)); }), renumber = () => { for (const w of Q.rows) { if (kinds.has(w) && kinds.get(w) !== type(w)) w.id = E.newId(); kinds.set(w, type(w)); } };
+  number(Q.rows, known.rows); E.reseat();
+  P.state = () => {
+    renumber(); const s = copyOf(all()); s.rows.forEach((r, i) => { r.ch = Q.rows[i].id; }); known = s; P.post({ t: 'state', state: s });
+    const v = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold }); if (kept && v !== kept) P.post({ t: 'look', view: JSON.parse(v) }); kept = v;      // the next new Antinode opens looking like this one
+  };
+  const flush = () => { if (saving) keep(); };
+  E.hit = (w, r, a, o = {}) => { flush(); if (!kinds.has(w) || kinds.get(w) !== type(w)) P.state(); const h = picture(w, r, a, { ...o, hold: true }); if (!h) return h; P.post({ t: 'hit', ch: w.id, r, a, f: o.force || w.sound.force, id: h.id, fresh: !!o.fresh }); if (!o.hold) setTimeout(() => E.letGo(h.id), 90); return h; };
+  E.letGo = id => P.post({ t: 'up', id }); E.wake = () => {}; E.start = async () => {}; E.ringing = w => glow.get(w.id) || 0;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /* Only what is different from what this side last knew is taken over, so a knob in hand does not jump. */
+  function adopt(s) {
+    const was = known; known = s; const alike = s.rows.length === Q.rows.length && s.rows.every((r, i) => r.ch === Q.rows[i].id && r.sound[r.kind] === type(Q.rows[i]));
+    if (!alike) { E.restore(s); number(Q.rows, s.rows); E.reseat(); mend(); past = []; future = []; letHeld(); draw(); return; }
+    s.rows.forEach((r, i) => {
+      const w = Q.rows[i], k = was.rows.find(q => q.ch === r.ch) || {}, keys = Object.keys(r.sound).filter(f => !same(r.sound[f], k.sound?.[f])); for (const f of keys) w.sound[f] = copyOf(r.sound[f]);
+      const built = keys.filter(f => f !== 'force'); if (built.length) { const f = ['size', 'thick'].find(q => built.includes(q)) || built[0]; E.set(w, f, w.sound[f]); visOf(w).dirty = true; } for (const f of ['level', 'mute', 'note']) if (r[f] !== k[f]) w[f] = r[f]; if (keys.length || r.mute !== k.mute) syncPad(i);
+    });
+    let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; }
+    Q.edited = s.edited; if (JSON.stringify(E.spots) && room) plan(); sync(); wake();
+  }
+  P.onnews = m => {
+    if (m.state) adopt(m.state);
+    if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
+    if (m.glow) { glow.clear(); for (const [ch, v] of m.glow) glow.set(ch, v); E.onsound?.(); }
+  };
+  /* The plugin's window is as big as this one, and changes with it. */
+  const fitted = () => { const w = $('win'), key = Math.ceil(w.offsetWidth - .01) + 'x' + Math.ceil(w.offsetHeight - .01); if (key === size) return; size = key; const [a, b] = key.split('x').map(Number); P.post({ t: 'size', w: a, h: b }); };
+  new ResizeObserver(fitted).observe($('win')); fitted(); keepNow = () => { if (saving) keep(); };
+  kept = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold });
+}

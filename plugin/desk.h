@@ -1,0 +1,59 @@
+/* Everything the plugin does that has nothing to do with VST: who may touch the kit, how changes reach the sound, what the window and the host are told, and what is kept on disk.
+
+   Three threads:
+     the sound's     calls turn, note and play, and never waits for anything
+     a worker        builds what the sound needs after a change, and throws away what it is done with
+     the window's    calls everything else (on a Mac this is the program's main thread) */
+#pragma once
+#include "../engine/player.h"
+#include "bell.h"
+#include "store.h"
+#include "upsample.h"
+#include <atomic>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+namespace antinode {
+constexpr int KIT_CHOICE = 90;                                        /* the number of the knob that chooses a kit */
+constexpr int KNOBS = GLOBALS + 1 + MOST * PAD_KNOBS;
+struct Note { int at, note; double velocity; };                       /* at: sample in this block. velocity 0 lets go */
+
+class Desk {
+ public:
+  struct Host { virtual ~Host() {} virtual void begin(int knob) = 0; virtual void perform(int knob, double x) = 0; virtual void end(int knob) = 0; virtual void renamed() = 0; virtual void dirty() = 0; };      /* what the plugin tells the host, from the window's thread */
+  Desk(); ~Desk(); Host *host = nullptr;
+
+  /* ---- the sound ---- */
+  void activate(double rate); void deactivate(); bool active() const { return !!player; }
+  static int lateAt(double rate);                                     /* how many samples late everything is, at this rate */
+  int latency() const { return up[0].late(); } double soundRate() const { return rate; }
+  void turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1 */
+  bool play(float *left, float *right, int n, const Note *, int notes);      /* returns false if there was nothing but silence */
+  void silence() { hushed = true; } void offline(bool on) { bouncing = on; }
+
+  /* ---- knobs ---- */
+  static int knobAt(int i); static int indexOf(int knob);             /* -1 if there is no such one */
+  double turned(int knob); void turnFromHost(int knob, double x); std::string text(int knob, double x); bool read(int knob, const std::string &, double &x); std::string title(int knob);
+
+  /* ---- a song's own copy ---- */
+  std::string save(); bool load(const std::string &);
+
+  /* ---- the window. Everything said is JSON ---- */
+  std::string boot();                                                 /* what a new window needs to know before it draws */
+  void hear(const std::string &message); std::string news();          /* news: what there is to tell it, or "" */
+  void windowGone(); void windowSize(double &w, double &h);           /* before the window has had a chance to say */
+  double kit_size(int row) { std::lock_guard<std::mutex> g(lock); const Row &w = kit.rows[row]; return w.drum ? w.d.size : w.c.size; }      /* for the tests */
+  struct Wish { double w = 0, h = 0; bool resize = false; int typing = -1; }; Wish wish();      /* what the window wants of the frame around it */
+ private:
+  struct Hand { uint64_t ch; int token; float r, a, force; bool fresh; const Sitting *at; };      /* a hit from the window, or, with no ch, letting go */
+  std::mutex lock; Kit kit; uint64_t version = 1; bool stale = true, shifted = false; double shown[KNOBS]; std::string shape;      /* shown, shape: the kit as the window last knew it */
+  std::unique_ptr<Player> player; Filters filters; double rate = 48000; int times = 1; Upsampler up[2]; float ready[2][512]; int have = 0, at = 0; bool lastQuiet = true;
+  std::thread worker; Bell bell; std::atomic<bool> quitting{ false }, bouncing{ false }, hushed{ false }, watched{ false };
+  std::atomic<const Shot *> nextShot{ nullptr }; std::atomic<const Echo *> nextEcho{ nullptr }; Chute<const Shot *, 32> oldShots; Chute<const Echo *, 8> oldEchoes; Chute<const Sitting *, 128> oldSeats; Chute<Hand, 64> hands; Hand late{}; int lateFor = 0; struct Holding { int token, id; } holding[32]; int held = 0;
+  std::atomic<float> wanted[KNOBS]; std::atomic<uint32_t> changed[(KNOBS + 31) / 32]; std::atomic<uint32_t> byWindow[KNOBS], bySound[KNOBS];
+  uint64_t built = 0; std::string echoKey; std::mutex echoLock, broom; std::atomic<bool> cancel{ false }; std::atomic<float> glow[MOST]; std::atomic<uint64_t> glowCh[MOST]; int sinceGlow = 0; bool glowed = false; uint32_t glowAt = 0;
+  Wish want; uint32_t toldAt = 0; int kitsSeen = 0; Json saved = Json::array(); std::vector<int> touching; uint32_t touchedAt = 0;
+  void work(); void takeTurns(); void apply(int knob, double x); void buildShot(); std::string roomKey() const; void buildEcho(); void sweep(); static void values(const Kit &, double *); static std::string shapeOf(const Kit &); void pickUp(); void takeHand(const Hand &); void step(bool &loud); void tellKnobs(const std::vector<int> &); void merge(const Json &);
+};
+}

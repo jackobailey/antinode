@@ -1,0 +1,63 @@
+# Builds the Windows version, then uses it on real Windows, old and new. The pictures and the finished plugin are kept with each run.
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths: ['engine/**', 'plugin/**', 'third/**', 'tools/**', 'tests/**', 'VERSION', 'LICENCES.txt', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m venv zig && zig/bin/pip -q install ziglang==0.17.1
+      - uses: actions/cache@v6
+        id: validator
+        with: { path: build/validator/validator.exe, key: "validator-${{ hashFiles('tests/win-validator.sh') }}" }
+      - name: Build the plugin and the test programs
+        run: |
+          Z="$PWD/zig/bin/python -m ziglang"
+          bash tools/build-win.sh "$Z" build/win
+          bash tests/win-build.sh "$Z" build/win
+          mkdir -p build/run/a build/run/b
+          node tests/models.js browser > build/run/models.txt & node tests/kits.js browser 48000 build/run/a & node tests/kits.js browser 44100 build/run/b .8 & wait
+          mkdir -p out/tests && cp -r build/win/Antinode.vst3 out/ && cp build/win/t/*.exe out/tests/ && cp -r build/run out/tests/
+      - name: Build Steinberg's validator
+        if: steps.validator.outputs.cache-hit != 'true'
+        run: bash tests/win-validator.sh "$PWD/zig/bin/python -m ziglang" build/validator
+      - run: cp build/validator/validator.exe out/tests/
+      - uses: actions/upload-artifact@v7
+        with: { name: Antinode-Windows, path: out, retention-days: 14 }
+  test:
+    needs: build
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: Antinode-Windows, path: out }
+      - name: The sound, and Steinberg's validator
+        shell: bash
+        run: |
+          cd out/tests; bad=0
+          for t in "models run/models.txt" "kits run/a" "kits run/b" "desk "; do ./${t%% *}.exe ${t#* } > said.txt 2>&1 || { bad=1; grep BAD said.txt | head -5; }; echo "$t: $(tail -1 said.txt)"; done
+          ./validator.exe -e "$(cygpath -w ../Antinode.vst3)" > validator.txt 2>&1 || bad=1; grep Result validator.txt; grep -i -B2 '\[failed' validator.txt | head; exit $bad
+      - name: The window
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null } catch { "the screen stays as it is" }
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $have = (Get-ItemProperty $key -ErrorAction SilentlyContinue).pv; "WebView2 on this computer: $have"
+          if (-not $have) { Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile setup.exe; Start-Process .\setup.exe '/silent /install' -Wait; "installed: " + (Get-ItemProperty $key).pv }
+          npm install --no-save --no-audit --no-fund playwright-core@1.63.0 | Out-Null
+          node tests/win-real.js out/tests/host.exe out/Antinode.vst3/Contents/x86_64-win/Antinode.vst3 pictures; $ok = $LASTEXITCODE
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem pictures/*.bmp | ForEach-Object { $i = [System.Drawing.Image]::FromFile($_.FullName); $i.Save(($_.FullName -replace 'bmp$','png')); $i.Dispose(); Remove-Item $_ }
+          exit $ok
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "pictures-${{ matrix.os }}", path: pictures, retention-days: 14 }

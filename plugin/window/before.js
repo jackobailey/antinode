@@ -1,0 +1,36 @@
+/* Runs before anything else in the window. In a browser the window makes its own sound and keeps kits in the browser. In the plugin both are done by the plugin, through what is here.
+   Nothing in the browser version's own files has to know: tools/window.js puts this in front of them. */
+window.antinode = (() => {
+'use strict';
+const boot = BOOT, page = window.webkit?.messageHandlers?.antinode || window.chrome?.webview || window.__plugin, post = o => { try { page.postMessage(JSON.stringify(o)); } catch {} };
+let kits = boot.kits.map(k => ({ ...k, sent: true })), seen = null; const waiting = new Map(), WINDOW = 'nodal-drum-window', KITS_ = 'nodal-drum-kits';
+const antinode = {
+  boot, post, state: null, onnews: () => {},      // state: called when the window has something to save
+  /* What stands in for the browser's own storage. */
+  store: {
+    getItem: k => k === WINDOW ? JSON.stringify(boot.state) : k === KITS_ ? JSON.stringify({ kits, gone: [] }) : null,
+    setItem: (k, v) => { if (k === WINDOW) antinode.state?.(); else if (k === KITS_) throw 0; }      // kits are kept by the plugin, or not at all: library.js then says so
+  },
+  told(m) {
+    if (m.saved) for (const [id, ok] of m.saved) { const w = waiting.get(id); waiting.delete(id); w?.(ok); }
+    if (m.kits) { kits = m.kits.map(k => ({ ...k, sent: true })); seen?.(snapshot()); } antinode.onnews(m);
+  }
+};
+/* library.js knows how to keep kits in a database that others can change too. The plugin's folder of kits is made to look like one. */
+const snapshot = () => ({ metadata: { fromCache: false }, docs: kits.map(k => ({ id: k.id, data: () => k })) });
+const shelf = {
+  onSnapshot(f) { seen = f; f(snapshot()); },
+  doc: id => ({
+    set: r => new Promise((yes, no) => { waiting.set(id, ok => { if (!ok) return no(); kits = [...kits.filter(k => k.id !== id), { ...r, id, sent: true }]; yes(); }); post({ t: 'keep', kit: { ...r, id } }); setTimeout(() => { if (waiting.delete(id)) no(); }, 4000); }),
+    delete: async () => { kits = kits.filter(k => k.id !== id); post({ t: 'drop', id }); }
+  })
+};
+window.claude = { use: async name => name === 'db' ? { collection: () => shelf } : { id: async () => 'me' } };
+/* The keyboard belongs to the host, except while a name is being typed. The Tab key, the arrows and the like still work for those who use the window without a mouse. */
+const typing = e => e.target?.id === 'kitname'; for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { if (!typing(e) && (e.key.length === 1 || e.metaKey || e.ctrlKey)) e.stopImmediatePropagation(); }, true);
+addEventListener('focusin', e => { if (typing(e)) post({ t: 'type', on: true }); }); addEventListener('focusout', e => { if (typing(e)) post({ t: 'type', on: false }); });
+addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); }); addEventListener('dragstart', e => e.preventDefault());
+/* On Windows a click gives this window the keyboard. It is handed back as soon as the click is over, unless a list is open or a name is being typed. */
+if (window.chrome?.webview) { const rest = () => setTimeout(() => { const a = document.activeElement; if (a?.id !== 'kitname' && a?.tagName !== 'SELECT') window.chrome.webview.postMessage('rest'); }); addEventListener('pointerup', rest, true); addEventListener('change', e => { if (e.target.tagName === 'SELECT') { e.target.blur(); rest(); } }); }
+return antinode;
+})();
