@@ -17,7 +17,7 @@ const BEATS = {
     { drum: 'floor', r: .17, level: .9, steps: '.......o........' },
     { cymbal: 'ride', r: .62, level: .39, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
     { cymbal: 'hat', r: .5, level: .25, steps: '..x...x...x...x.' },
-    { cymbal: 'crash', r: .95, level: .6, sound: { size: 41, rivets: .6 }, steps: 'o...............' } ] },
+    { cymbal: 'crash', r: .95, level: .34, sound: { size: 41, rivets: .6 }, steps: 'o...............' } ] },
   heavy: { name: 'Heavy', bpm: 76, swing: 0, rows: [
     { drum: 'kick', r: .05, level: 1.1, steps: 'X.xx..x..xX...x.' },
     { drum: 'snare', r: .12, level: 1, sound: { size: 38 }, steps: '........X......o' },

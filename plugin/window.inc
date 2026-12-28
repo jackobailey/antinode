@@ -731,7 +731,7 @@ const BEATS = {
     { drum: 'floor', r: .17, level: .9, steps: '.......o........' },
     { cymbal: 'ride', r: .62, level: .39, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
     { cymbal: 'hat', r: .5, level: .25, steps: '..x...x...x...x.' },
-    { cymbal: 'crash', r: .95, level: .6, sound: { size: 41, rivets: .6 }, steps: 'o...............' } ] },
+    { cymbal: 'crash', r: .95, level: .34, sound: { size: 41, rivets: .6 }, steps: 'o...............' } ] },
   heavy: { name: 'Heavy', bpm: 76, swing: 0, rows: [
     { drum: 'kick', r: .05, level: 1.1, steps: 'X.xx..x..xX...x.' },
     { drum: 'snare', r: .12, level: 1, sound: { size: 38 }, steps: '........X......o' },
@@ -794,8 +794,8 @@ Object.assign(BEATS, {
   /* The big one. Two short single toms, two deep ones, everything tuned open and clear. */
   prog: kit('Prog', { space: .55, walls: .55, close: 1.1, over: 1.1, away: .9, room: .2 }, [
     ['kick', 24, 14, .08, 1.05, { tight: 1.12, muffle: .35 }], ['snare', 14, 5.5, .2, .92, { tight: 1.3, snares: .34 }],
-    ['tom', 8, 5.5, .13, .9, { tight: 1.14, decay: .85 }, 60], ['tom', 10, 6.5, .13, .9, { tight: 1.12, decay: )AN~",
-R"AN~(.9 }, 50], ['tom', 12, 8, .13, .92, { tight: 1.08 }, 48], ['tom', 15, 12, .13, .96, { tight: 1.06 }, 45], ['floor', 18, 16, .13, 1, { tight: 1.02 }, 41],
+    ['tom', 8, 5.5, .13, .9, { tight: 1.14, decay: .85 }, 60], ['tom', 10, 6.5, .13, .9, { tight: 1.12, decay:)AN~",
+R"AN~( .9 }, 50], ['tom', 12, 8, .13, .92, { tight: 1.08 }, 48], ['tom', 15, 12, .13, .96, { tight: 1.06 }, 45], ['floor', 18, 16, .13, 1, { tight: 1.02 }, 41],
     ['hat', 13, null, .9, .42, {}], ['crash', 18, null, .97, .52, {}], ['crash', 20, null, .97, .62, {}], ['ride', 22, null, .55, .35, { thick: 1.2, bell: 1.2 }], ['china', 18, null, .96, .6, {}] ], [2, 9, 4, 5, 6, 7, 10, 8, 0, 1, 3, 11]),
   /* Four big drums, low and hit hard, with far mics five metres back in a room like a small gym. */
   grunge: kit('Grunge', { space: .74, walls: .62, ceiling: .52, close: .85, over: 1, away: 1.5, roomAt: [1.3, 5], room: .28 }, [
@@ -894,8 +894,8 @@ const row = () => Q.rows[Q.sel];
 const channel = w => w.id + ':' + w.sound[w.kind];               // the name the engine knows this row's drum or cymbal by
 const tuning = s => JSON.stringify(FIELDS.drum.filter(k => k !== 'force').map(k => s[k]));
 let house = RM.room({ size: S.space, walls: S.walls, ceiling: S.ceiling }), spots = RM.mics(house, S.overAt, S.roomAt);
-const drawMics = () => {}, wakeFrame = () => api.onso)AN~",
-R"AN~(und?.();
+const drawMics = () => {}, wakeFrame = () => api.ons)AN~",
+R"AN~(ound?.();
 
 /* ===== same as the page, from here ===== */
 let ctx, port, bus, out, pour, echo, nextId = 1, heard = {};                  // heard: how strongly everything is ringing right now, cymbals band by band
@@ -1004,8 +1004,8 @@ function sound(w, id, r, a, force, o) {
   if (w.kind === 'drum') {
     if (!seated.has(ch)) placeKit(); const hit = M.strike(w.model, { r, angle: a, force });
     const root = Math.sqrt(s.decay); for (const q of hit.parts) q.alpha /= q.kind <= 1 ? s.decay : root;
-    send({ type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, w.level), release: s.release, glide: hit.glide, hold: hit.hold, main: w.model)AN~",
-R"AN~(.main.f });
+    send({ type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, w.level), release: s.release, glide: hit.glide, hold: hit.hold, main: w.mode)AN~",
+R"AN~(l.main.f });
     return { id, w, force, hit };
   }
   if (w.sent !== w.model) sendCymbal(w);
@@ -1118,8 +1118,8 @@ return api;
 
    A saved kit is one plain JSON object that needs nothing else to play:
      { format: 'antinode-kit', version: 1, name, spill, room: {...}, rows: [ {...} ] }      (the very first ones say 'nodal-drum-kit', and are the same)
-   room is every setting of the room and its mics, with `room` as the reverb knob. rows is every piece in full: kind, sound, spot, level, mute, )AN~",
-R"AN~(note, seat.
+   room is every setting of the room and its mics, with `room` as the reverb knob. rows is every piece in full: kind, sound, spot, level, mute,)AN~",
+R"AN~( note, seat.
    It is written by preset() and read by loadOwn() in engine.js. Anything that can make this sound can open the same kit, a plugin included; a plugin would only swap the store below for files.
 
    Here they are kept twice: in this browser, so they are there at once and without a connection, and in the player's own private part of the page's
@@ -1240,8 +1240,8 @@ const rings = w => 6.91 / (drum(w) ? w.model.main.alpha / w.sound.decay : w.mode
 /* Knobs. The word on a block is always a single word. Where that is short for something (close mics, room mics), the display gives the full name. The colour of a knob means the same on every page. cap a, white: what it is, and where it stands. b, red: the hit. c, black: how long and how loud. d, grey: the three that are always there, for the whole kit. */
 const SOUND = {
   depth: ['depth', 'a', exp(4, 90), v => v.toFixed(0) + ' cm'], tight: ['tension', 'a', exp(.6, 1.7), pct], muffle: ['damp', 'a', lin(0, 1), pct], snares: ['wires', 'a', lin(0, .8), v => v < .005 ? 'off' : pct(v / .8)],
-  thick: ['weigh)AN~",
-R"AN~(t', 'a', exp(.6, 1.7), pct], bell: ['bell', 'a', lin(0, 1.8), v => v < .02 ? 'none' : pct(v)], open: ['openness', 'a', lin(0, 1), v => v < .02 ? 'closed' : v > .98 ? 'open' : pct(v)], tape: ['tape', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)], rivets: ['rivets', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)],
+  thick: ['weig)AN~",
+R"AN~(ht', 'a', exp(.6, 1.7), pct], bell: ['bell', 'a', lin(0, 1.8), v => v < .02 ? 'none' : pct(v)], open: ['openness', 'a', lin(0, 1), v => v < .02 ? 'closed' : v > .98 ? 'open' : pct(v)], tape: ['tape', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)], rivets: ['rivets', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)],
   force: ['force', 'b', lin(.08, 2), pct], glide: ['drop', 'b', pow(2.5, 1.6), pct], bloom: ['bloom', 'b', pow(2.5, 1.6), pct],
   decay: ['decay', 'c', exp(.1, 8), (v, w) => secs(rings(w))], release: ['release', 'c', null, v => v > 19.5 ? 'rings on' : secs(v)]
 };
@@ -1327,8 +1327,8 @@ const HOME = { crash: [2, 2], kick: [6, 2], ride: [10, 2], splash: [4, 2], china
 const STEP = 48; let gap = 4, gap2 = 4, row2 = STEP, dial = 1; const px = n => n * STEP - gap;
 function arrange() {
   const n = Q.rows.length, slots = SEATS[n];
-  if (Q.rows.every(w => w.seat < n) && new Set(Q.rows.map(w => w.seat)).size === n) return Q.rows.map(w => slot)AN~",
-R"AN~(s[w.seat]);      // already seated: a pad that changes stays where it is
+  if (Q.rows.every(w => w.seat < n) && new Set(Q.rows.map(w => w.seat)).size === n) return Q.rows.map(w => slo)AN~",
+R"AN~(ts[w.seat]);      // already seated: a pad that changes stays where it is
   const seen = {}, want = Q.rows.map(w => { const t = type(w), k = seen[t] = (seen[t] ?? -1) + 1, [x, y, dx = 1.5, dy = 1] = HOME[t]; return { x: x + k * dx, y: y + k * dy, big: TYPES[w.kind][t].d * (drum(w) ? 1 : .9) }; });
   const cost = (i, [x, y, w, h]) => Math.hypot(x + w / 2 - want[i].x, y + h / 2 - want[i].y) + Math.max(0, want[i].big * 7 - Math.min(w, h)) * .9, at = Q.rows.map((_, i) => i); let better = true;
   while (better) { better = false; for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) if (cost(i, slots[at[k]]) + cost(k, slots[at[i]]) < cost(i, slots[at[i]]) + cost(k, slots[at[k]]) - 1e-6) { [at[i], at[k]] = [at[k], at[i]]; better = true; } }
@@ -1412,8 +1412,8 @@ function paintLcd(now) {
 let lcdNext = 0;                                                  // when the red mark crossing the display moves on
 /* ---------- Knobs ---------- */
 let knobs = [];
-/* o: name, cap, map, get, set, show, base (where a double click goes), after (what to do when let go)AN~",
-R"AN~(), pattern (its number, for the disc kind) */
+/* o: name, cap, map, get, set, show, base (where a double click goes), after (what to do when let g)AN~",
+R"AN~(o), pattern (its number, for the disc kind) */
 const ticks = (lit, on) => { let d = ''; for (let i = 0; i < 13; i++) if (i < lit === on) { const a = (135 + 22.5 * i) * Math.PI / 180; d += `M${(24 + 21.4 * Math.cos(a)).toFixed(1)} ${(24 + 21.4 * Math.sin(a)).toFixed(1)}h.01`; } return d || 'M0 0'; };
 let turns = 0;      // every touch of any knob has a number of its own, so that no two are undone as one
 function makeKnob(host, o, css) {
@@ -1487,8 +1487,8 @@ const kitName = k => BEATS[k].name.toLowerCase() + (/drums|timpani/i.test(BEATS[
 const nameNow = () => Q.own ? Q.own.name : kitName(Q.kit), stateNow = () => Q.own && !L.get(Q.own.id) ? 'not saved' : Q.edited ? 'edited' : '', safe = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 let menu = '';
 function keysOn() {
-  const w = E.row(), name = nameNow(), off = stateNow(), own = L.list(), html = (off ? `<option value="" selected>${safe(name)}, ${off}</option>` : '') + (own.length ? '<optgroup label="My kits">' + own.map(r => `<option value="own:${r.id}"${!off && r.id === Q.own?.id ? ' selected' : ''}>${safe(r.name)}</option>`).join('') + '</optgroup>' : '') + KITS.map(([family, keys]) => )AN~",
-R"AN~(`<optgroup label="${family}">` + keys.map(k => `<option value="${k}"${!off && !Q.own && k === Q.kit ? ' selected' : ''}>${kitName(k)}</option>`).join('') + '</optgroup>').join('');
+  const w = E.row(), name = nameNow(), off = stateNow(), own = L.list(), html = (off ? `<option value="" selected>${safe(name)}, ${off}</option>` : '') + (own.length ? '<optgroup label="My kits">' + own.map(r => `<option value="own:${r.id}"${!off && r.id === Q.own?.id ? ' selected' : ''}>${safe(r.name)}</option>`).join('') + '</optgroup>' : '') + KITS.map(([family, keys]) =>)AN~",
+R"AN~( `<optgroup label="${family}">` + keys.map(k => `<option value="${k}"${!off && !Q.own && k === Q.kit ? ' selected' : ''}>${kitName(k)}</option>`).join('') + '</optgroup>').join('');
   if (html !== menu) $('kitpick').innerHTML = menu = html; else $('kitpick').value = off ? '' : Q.own ? 'own:' + Q.own.id : Q.kit;
   $('undo').disabled = !past.length; $('redo').disabled = !future.length; $('remove').disabled = Q.rows.length < 2; $('mute').setAttribute('aria-pressed', w.mute);
   $('kits').firstElementChild.textContent = name + (off ? ' *' : ''); if (naming) nameKeys(); $('remove').setAttribute('aria-label', 'Remove ' + rowName(w));
@@ -1571,8 +1571,8 @@ $('win').addEventListener('click', e => { const key = keyOf(e); if (['mute', 're
 for (const id of ['kits', 'note']) $(id).addEventListener('change', () => showHeld(sayer(id)));
 
 /* ---------- The player's own kits ----------
-   The save key turns the keys under the pads into a name and what can be done with it. Everything else goes on working, )AN~",
-R"AN~(so a kit can be played while it is being named.
+   The save key turns the keys under the pads into a name and what can be done with it. Everything else goes on working,)AN~",
+R"AN~( so a kit can be played while it is being named.
    Typing the kit's own name saves over it, another kit's name replaces that one, and a new name makes a new kit. library.js keeps them. */
 const mine = () => Q.own && L.get(Q.own.id), typedName = () => L.clean(field.value);
 const NAMING = { get name() { const s = typedName(); return !s ? 'name your kit' : [...s.normalize('NFD').toUpperCase()].some(c => G57[c]) ? s : 'your kit'; }, text() { const s = typedName(), twin = L.named(s); return naming.sure ? 'delete it?' : !s ? 'then save' : !twin ? 'new kit' : twin !== mine() ? 'name is taken' : Q.edited ? 'save changes' : 'saved'; } };
@@ -1650,8 +1650,8 @@ $('floor').addEventListener('pointerdown', e => { if (!e.button && !e.target.clo
 let micMoves = 0; mics.forEach((el, i) => {
   let drag = null, keyed = 0, wait = 0; const move = (x, y, g) => { remember(g); E.moveMic(i, x, y); touched(); plan(); sync(); save(); };
   el.addEventListener('pointerdown', e => { if (e.button) return; const b = $('floor').getBoundingClientRect(), k = b.width / FW, [X, Y] = toPlan(...E.spots[i]); drag = { k, dx: (e.clientX - b.left) / k - X, dy: (e.clientY - b.top) / k - Y, x: e.clientX, y: e.clientY, on: false, g: 'mic' + ++micMoves }; try { el.setPointerCapture(e.pointerId); } catch {} });
-  el.addEventListener('pointermove', e => { if (!drag || (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4)) return; drag.on = true; const b = $('floor').getBoundin)AN~",
-R"AN~(gClientRect(); move(...toRoom((e.clientX - b.left) / drag.k - drag.dx, (e.clientY - b.top) / drag.k - drag.dy), drag.g); });
+  el.addEventListener('pointermove', e => { if (!drag || (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4)) return; drag.on = true; const b = $('floor').getBoundi)AN~",
+R"AN~(ngClientRect(); move(...toRoom((e.clientX - b.left) / drag.k - drag.dx, (e.clientY - b.top) / drag.k - drag.dy), drag.g); });
   el.addEventListener('pointerup', e => { const d = drag; drag = null; if (d?.on) audition(); else if (d) { hitAt(e); setTimeout(() => lift('p' + e.pointerId), 90); } }); el.addEventListener('pointercancel', () => { drag = null; });      // a click goes through to whatever is under the mic
   el.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const s = e.shiftKey ? .5 : .1; move(E.spots[i][0] + d[0] * s, E.spots[i][1] + d[1] * s, 'mickey' + (keyed ||= ++micMoves)); clearTimeout(wait); wait = setTimeout(() => { keyed = 0; }, 350); });
 });
@@ -1737,8 +1737,8 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
   P.onnews = m => {
     if (m.state) adopt(m.state);
     if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
-    if (m.glow) { glow.clear(); for (const [ch, v] )AN~",
-R"AN~(of m.glow) glow.set(ch, v); E.onsound?.(); }
+    if (m.glow) { glow.clear(); for (const [ch, v])AN~",
+R"AN~( of m.glow) glow.set(ch, v); E.onsound?.(); }
   };
   /* The plugin's window is as big as this one, and changes with it. */
   const fitted = () => { const w = $('win'), key = Math.ceil(w.offsetWidth - .01) + 'x' + Math.ceil(w.offsetHeight - .01); if (key === size) return; size = key; const [a, b] = key.split('x').map(Number); P.post({ t: 'size', w: a, h: b }); };
