@@ -58,6 +58,7 @@ std::shared_ptr<const Cymbal> buildCymbal(const CymbalSound &p) {
   const auto add = [&](int m, int n, double f, bool twin) { Pattern q{}; q.m = m; q.n = n; q.f = f; q.twin = twin; modes.push_back(q); };
   for (int n = 0; n < 60; n++) for (int m = n ? 0 : 2; m < 400; m++) { const double f = pitch(C.law, m + RING * n); if (f > top) break; add(m, n, f, false); if (m) add(m, n, f, true); }
   std::stable_sort(modes.begin(), modes.end(), [](const Pattern &a, const Pattern &b) { return a.f != b.f ? a.f < b.f : a.m != b.m ? a.m < b.m : a.twin < b.twin; });
+  if (modes.size() > (size_t)MOST_MODES) modes.resize(MOST_MODES);
   const size_t n = modes.size(); C.fades.resize(n); C.gl.resize(n); C.gr.resize(n); double hear[2][NB] = { { 0 } }, many[NB] = { 0 };
   const auto bell = [&] { const double a = std::sqrt(-2 * std::log(rnd() + 1e-9)); return a * std::cos(TAU * rnd()); };
   const auto fade = [&](double x) { return curve(fit.a, x - slide) / std::sqrt(p.thick) / p.decay * dies; }; const auto taped = [&](double x) { return p.tape * (3 + 26 * p.tape) * (1 + std::max(0., x + 1) * .6); };

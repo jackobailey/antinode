@@ -6,9 +6,9 @@ Player::~Player() { delete now; delete coming; delete walls; delete done; }
 void Player::begin(double r) {
   rate = r; bank = Bank::make(); Filters f; f.make(r); std::memcpy(bank->box, f.co, sizeof f.co); bank->begin(r); delete now; delete coming; delete walls; delete done; now = nullptr; coming = walls = done = nullptr; lives = downs = 0; quiet = 0; restAfter = (long)(6 * r / 64); started = false; zeros(); height(2, 0, .5);      /* the tables are made here, not at the first hit */
 }
-void Player::put(const double *p, int n, int at) { std::memcpy(bank->box + at, p, n * sizeof(double)); }
+void Player::put(const double *p, int n, int at) { if (n) std::memcpy(bank->box + at, p, n * sizeof(double)); }
 Player::Live *Player::find(uint64_t ch) { for (int i = 0; i < lives; i++) if (live[i].ch == ch) return live + i; return nullptr; }
-void Player::sendPlate(Live &v, const Seen &w) { put(w.plate->data(), (int)w.plate->size()); bank->plate(v.slot, (int)w.cm->modes.size(), v.plate && v.type == w.type && v.crowd == w.cm->crowd); v.plate = w.model; v.crowd = w.cm->crowd; v.type = w.type; }
+void Player::sendPlate(Live &v, const Seen &w) { put(w.plate->data(), (int)w.plate->size()); bank->plate(v.slot, (int)w.cm->modes.size(), (v.plate && v.type == w.type && v.crowd == w.cm->crowd ? 1 : 0) | (v.plate && v.type == w.type && v.open != w.open ? 2 : 0)); v.open = w.open; v.plate = w.model; v.crowd = w.cm->crowd; v.type = w.type; }
 void Player::sendHum(Live &v, const Seen &w) { const int n = (int)w.hum->list.size(); put(w.hum->box.data(), 6 * n); bank->hum(v.slot, n); }
 
 const Shot *Player::wear(const Shot *s) {
@@ -30,13 +30,13 @@ void Player::build() {
   const int at = wallAt += wallB, n = (int)walls->l.size(); float *to = (float *)bank->box; std::memset(to, 0, 2 * wallB * sizeof(float)); const int k = std::max(0, std::min(wallB, n - at)); if (k) { std::memcpy(to, walls->l.data() + at, k * 4); std::memcpy(to + wallB, walls->r.data() + at, k * 4); } if (!bank->wall()) { done = walls; walls = nullptr; }
 }
 int Player::hit(int i, double r, double a, double force, const Sitting *at, bool fresh, bool tell) {
-  if (!now || i < 0 || i >= (int)now->rows.size()) return 0; const Seen &w = now->rows[i]; force = clamp(force * (.96 + .08 * luck()), .02, std::max(1., force)); if (w.mute) return 0; Live *v = find(w.ch); if (!v) return 0; const int id = next++; quiet = 0; if (!at) at = w.at->at;
+  if (!now || i < 0 || i >= (int)now->rows.size()) return 0; const Seen &w = now->rows[i]; force = clamp(force * (.96 + .08 * luck()), .02, std::max(1., force)); if (w.mute) return 0; Live *v = find(w.ch); if (!v) return 0; const int id = next++; quiet = 0; if (!at || (w.drum ? at->drum.by.empty() : at->cymbal.h.size() != w.cm->modes.size())) at = w.at->at;      /* a place worked out for the cymbal as it was a moment ago is no use */
   if (w.drum) {
     const Struck h = strike(*w.dm, { r, a, force, (uint32_t)(luck() * 1e9) }, at->drum, parts); const double root = std::sqrt(w.decay); for (Part &q : parts) q.alpha /= q.kind <= 1 ? w.decay : root;
     int own = v->slot, stirred[MOST], many[MOST], n = 0;
     if (now->ring > 0) {                                             /* what this hit adds to every other drum's hum */
       const double how = std::min(1., w.level / .9); for (size_t k = 0; k < now->keys.size(); k++) { const Seen &q = now->rows[now->keys[k]]; Live *u = find(q.ch); if (!u) continue; if ((int)k == w.key) { own = u->slot; continue; } if (q.mute || !(q.level > 0)) continue;
-        const uint32_t mark = (uint32_t)((uintptr_t)q.hum.get() >> 4) | 1; if (u->hum != mark) { sendHum(*u, q); u->hum = mark; } const int c = std::min(256, (int)q.hum->list.size()); double *to = stirs.data() + n * 256; answer(*w.dm, parts, *q.dm, q.hum->list, to); for (int y = 0; y < c; y++) to[y] = (float)(to[y] * how); stirred[n] = u->slot; many[n++] = c; }
+        const uint32_t mark = q.hum->id; if (u->hum != mark) { sendHum(*u, q); u->hum = mark; } const int c = std::min(256, (int)q.hum->list.size()); double *to = stirs.data() + n * 256; answer(*w.dm, parts, *q.dm, q.hum->list, to); for (int y = 0; y < c; y++) to[y] = (float)(to[y] * how); stirred[n] = u->slot; many[n++] = c; }
     }
     bank->hush(own); for (int k = 0; k < n; k++) { put(stirs.data() + k * 256, many[k]); bank->stir(stirred[k], many[k]); } bank->hold(v->slot, h.hold);
     const int c = pack(parts, w.level, bank->box); bank->hit(v->slot, v->slot, c, id, 0, w.release, h.glide, w.main());

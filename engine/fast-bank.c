@@ -32,6 +32,7 @@ typedef v128_t v4;                                                   /* four flo
 #define FROM 7                                                       /* first band the comb filters look after */
 #define PIECES 96
 #define MAX_VOICES 20
+#define LEAVING 6                                                    /* room for those that have to make way, while they fade */
 #define TAU 6.283185307179586476925286766559
 #define FLOOR 2e-5
 #define ADD wasm_f32x4_add
@@ -200,7 +201,7 @@ typedef struct { int id, n[4], dead, wires, bytes; Piece *seat, *drum; double t,
 typedef struct { double x, y, c, s, a; float L, R; int wait; } Tick;
 typedef struct { int n, dead, bytes; double fade; Piece *seat; Tick *P; } Tap;
 
-static Piece piece[PIECES]; static int order[PIECES], pieces, LONG, WRAP, mixed; static Voice voice[MAX_VOICES + 1], *voices[MAX_VOICES + 1]; static int nv; static Tap tap[MAX_VOICES + 1], *taps[MAX_VOICES + 1]; static int nt;
+static Piece piece[PIECES]; static int order[PIECES], pieces, LONG, WRAP, mixed; static Voice voice[MAX_VOICES + LEAVING + 1], *voices[MAX_VOICES + LEAVING + 1]; static int nv; static Tap tap[MAX_VOICES + 1], *taps[MAX_VOICES + 1]; static int nt;
 static double level = 1, ring, ringTo, ringWas, SWELL, fader[5] = { 1 }, faderTo[5] = { 1 }, cut[8], thin; static float co[4][4][3][4];
 static double box[8192]; static float outL[STEP], outR[STEP], outT[STEP], heard[PIECES][NB]; static uint8_t what[PIECES];
 OUT(box) double *get_box(void) { return box; }
@@ -222,7 +223,10 @@ static void endVoice(int), endTap(int);
 #endif
 static void freeHum(Hum *h) { if (h) { give(h->all, h->bytes); give(h, sizeof(Hum)); } }
 /* A piece that was taken out of the kit gives back its place. at: where it stands in order. */
-static void leave(int at) { Piece *s = piece + order[at]; give(s->a, (LONG + STEP) * 4); give(s->b, (LONG + STEP) * 4); freeHum(s->hum); s->used = 0; for (int k = at; k < pieces - 1; k++) order[k] = order[k + 1]; pieces--; }
+#ifndef NATIVE
+static void freePlate(Plate *p);
+#endif
+static void leave(int at) { Piece *s = piece + order[at]; freePlate(s->plate); s->plate = 0; give(s->a, (LONG + STEP) * 4); give(s->b, (LONG + STEP) * 4); freeHum(s->hum); s->used = 0; for (int k = at; k < pieces - 1; k++) order[k] = order[k + 1]; pieces--; }
 OUT(piece) int get_piece(void) {
   int i = 0; while (i < PIECES && piece[i].used) i++;
   if (i == PIECES) {                                                 /* every place taken, by kits still ringing after they were swapped: the one that went first is cut short */
@@ -238,7 +242,7 @@ static void asleep(Plate *p);
 #endif
 static void freePlate(Plate *p) { if (p) { give(p->all, p->bytes); if (p->buf) give(p->buf, p->tot * 4); give(p, sizeof(Plate)); } }
 OUT(drop) void drop(int i) {
-  Piece *s = piece + i; if (s->hum) for (int k = 0; k < s->hum->n; k++) s->hum->aim[k] = 0; freePlate(s->plate); s->plate = 0; s->gone = 1; if (!s->seated) { freeHum(s->hum); s->used = 0; return; }
+  Piece *s = piece + i; if (s->hum) for (int k = 0; k < s->hum->n; k++) s->hum->aim[k] = 0; s->gone = 1; if (s->plate) { if (s->seated && s->plate->on) { s->plate->quiet = 25; s->plate->held = 0; } else { freePlate(s->plate); s->plate = 0; } } if (!s->seated) { freeHum(s->hum); s->used = 0; return; }      /* a cymbal still ringing is caught by hand: gone in a third of a second */
   int k = 0; while (order[k] != i) k++; for (; k < pieces - 1; k++) order[k] = order[k + 1]; order[pieces - 1] = i;      /* those taken out come last, in the order they went */
 }
 OUT(place) void place(int i, int n, double left, double right, double near, double carry) {
@@ -302,7 +306,8 @@ OUT(hush) void hush(int i) { Hum *h = piece[i].hum; if (h) for (int k = 0; k < h
 static ONCE void endVoice(int i) { give(voices[i]->P, voices[i]->bytes); voices[i]->P = 0; for (int k = i + 1; k < nv; k++) voices[k - 1] = voices[k]; nv--; }
 static void endTap(int i) { give(taps[i]->P, taps[i]->bytes); taps[i]->P = 0; for (int k = i + 1; k < nt; k++) taps[k - 1] = taps[k]; nt--; }
 OUT(hit) void hit(int seat, int drum, int n, int id, double gate, double release, double glide, double main) {      /* box: eleven numbers for each sine */
-  if (nv >= MAX_VOICES) { int a = 0; for (int i = 1; i < nv; i++) if (voices[i]->loud < voices[a]->loud) a = i; endVoice(a); }      /* drop the quietest */
+  int staying = 0, quietest = -1; for (int i = 0; i < nv; i++) if (voices[i]->choke > 0) { staying++; if (quietest < 0 || voices[i]->loud < voices[quietest]->loud) quietest = i; } if (staying >= MAX_VOICES) voices[quietest]->choke = 0;      /* too many: the quietest fades out */
+  if (nv >= MAX_VOICES + LEAVING) { int a = 0; for (int i = 1; i < nv; i++) if (voices[i]->loud < voices[a]->loud) a = i; endVoice(a); }
   Voice *v = voice; while (v->P) v++; int bytes = (n + 1) * sizeof(Part); sit(piece + seat); *v = (Voice){ .id = id, .bytes = bytes, .seat = piece + seat, .drum = piece + drum, .off = gate > 0 ? gate : -1, .release = release, .glide = glide, .energy = 1, .choke = 1, .choked = 1, .loud = 1, .tune = 1, .tuneTo = 1, .main = main }; v->P = take(bytes); voices[nv++] = v;
   /* Sorted by what they need: 0 the skin's own patterns, 1 the crowded top, which bends with it, 2 those with a fixed pitch, 3 the wires. */
   Part *q = v->P; static const uint8_t sort[5] = { 0, 1, 2, 2, 3 };
@@ -367,8 +372,11 @@ OUT(plate) void set_plate(int i, int n, int keep) {
       double many[NB] = { 0 }; for (int k = 0; k < n; k++) many[p->band[k]]++;
       for (int k = 0; k < n; k++) { int b = p->band[k]; double e = root(old->E[b] / many[b]), h = TAU * rnd(); p->x[k] = e * m_cos(h); p->y[k] = e * m_sin(h); p->u[k] = 1; }
     }
+    if (keep & 2) {                                                  /* a hi-hat opened or closed. The same swing is heard more or less well in its new state, but what is ringing cannot jump: only how fast it dies changes */
+      double q[NB]; for (int b = 0; b < NB; b++) { q[b] = p->W[b] > 1e-9 ? least(8, old->W[b] / p->W[b]) : 0; p->E[b] *= q[b] * q[b]; } for (int k = 0; k < n; k++) { p->x[k] *= q[p->band[k]]; p->y[k] *= q[p->band[k]]; }
+    }
   }
-  if (keep && old) { p->buf = old->buf; old->buf = 0; p->jump = old->jump; for (int c = 0; c < COMBS; c++) { p->at[c] = old->at[c]; p->lp[c] = old->lp[c]; } for (int b = 0; b < NB; b++) { p->P[b] = old->P[b]; p->G1[b] = old->G1[b]; } for (int a = 0; a < 4; a++) for (int b = 0; b < 8; b++) for (int c = 0; c < 4; c++) p->z[a][b][c] = old->z[a][b][c]; }
+  if ((keep & 1) && old) { p->buf = old->buf; old->buf = 0; p->jump = old->jump; for (int c = 0; c < COMBS; c++) { p->at[c] = old->at[c]; p->lp[c] = old->lp[c]; } for (int b = 0; b < NB; b++) { p->P[b] = old->P[b]; p->G1[b] = old->G1[b]; } for (int a = 0; a < 4; a++) for (int b = 0; b < 8; b++) for (int c = 0; c < 4; c++) p->z[a][b][c] = old->z[a][b][c]; }
   else { p->buf = take(p->tot * 4); if (old) { for (int b = 0; b < NB; b++) p->P[b] = 1; for (int k = 0; k < p->tot; k++) p->buf[k] = 3.4641 * (rnd() - .5); } else blank(p->buf, p->tot * 4); }
   freePlate(old); s->plate = p;
 }
@@ -383,7 +391,8 @@ static void strikeWash(Plate *p, double keep, const double *E) {
 OUT(strike) void strike(int i, int n, int id, double gate, double keep, double lev) {      /* box: E, then how far each sine is to swing */
   Plate *p = piece[i].plate; if (!p) return; const double *E = box, *amp = box + NB; if (p->live >= 0) asleep(p);
   if (n == p->n) for (int k = 0; k < n; k += 2) { double h0 = TAU * rnd(), h1 = k + 1 < n ? TAU * rnd() : 0; v4 c, s, a = TWO(amp[k], k + 1 < n ? amp[k + 1] : 0), q = ALL2(keep); turn2(TWO(h0, h1), &c, &s); SAVE(p->x + k, ADD2(MUL2(LOAD(p->x + k), q), MUL2(a, c))); SAVE(p->y + k, ADD2(MUL2(LOAD(p->y + k), q), MUL2(a, s))); }
-  p->levelTo = lev; p->quiet = 0; if (p->held == 8) { for (int k = 1; k < 8; k++) p->hold[k - 1] = p->hold[k]; p->held = 7; } p->hold[p->held++] = (Held){ id, gate > 0 ? gate : 1e300 };
+  /* A new level is slid to only while what still rings is louder than the stroke. Otherwise the stroke would start at the old one. */
+  double rung = 0, fresh = 0; for (int b = 0; b < NB; b++) { const double w = p->W[b] * p->W[b]; rung += p->E[b] * w; fresh += E[b] * w; } p->levelTo = lev; if (!p->on || rung * p->level * p->level <= fresh * lev * lev) p->level = lev; p->quiet = 0; if (p->held == 8) { for (int k = 1; k < 8; k++) p->hold[k - 1] = p->hold[k]; p->held = 7; } p->hold[p->held++] = (Held){ id, gate > 0 ? gate : 1e300 };
   strikeWash(p, keep, E); for (int b = 0; b < FROM; b++) p->E[b] = 0; for (int k = 0; k < p->n; k++) p->E[p->band[k]] += p->x[k] * p->x[k] + p->y[k] * p->y[k]; p->on = 1;
 }
 OUT(damp) void damp(int i, double q) { Plate *p = piece[i].plate; if (p) p->quiet = q; }
@@ -675,7 +684,7 @@ static int kit(void) {
   ringWas = ring; ring = mag(ringTo - ring) < 1e-4 ? ringTo : ring + (ringTo - ring) * .12;
   for (int i = 0; i < pieces; i++) active |= play(piece + order[i]);
   for (int i = pieces - 1; i >= 0; i--) {
-    Piece *s = piece + order[i]; if (!s->gone) break; int busy = s->idle < LONG; for (int k = 0; k < nv; k++) busy |= voices[k]->seat == s; for (int k = 0; k < nt; k++) busy |= taps[k]->seat == s; if (busy) continue;
+    Piece *s = piece + order[i]; if (!s->gone) break; int busy = s->idle < LONG || (s->plate && s->plate->on); for (int k = 0; k < nv; k++) busy |= voices[k]->seat == s; for (int k = 0; k < nt; k++) busy |= taps[k]->seat == s; if (busy) continue;
     box[gone++] = order[i]; leave(i);
   }
   for (int i = nv - 1; i >= 0; i--) if (voices[i]->dead) endVoice(i);

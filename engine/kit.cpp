@@ -1,7 +1,9 @@
 #include "kit.h"
+#include <atomic>
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <type_traits>
 namespace antinode {
 /* ---------- The built-in kits ---------- */
 const std::vector<Preset> &presets() {
@@ -50,9 +52,10 @@ template <class T> struct Field { const char *name; double T::*at; };
 static const Field<DrumSound> DRUM_FIELDS[] = { { "size", &DrumSound::size }, { "depth", &DrumSound::depth }, { "tight", &DrumSound::tight }, { "muffle", &DrumSound::muffle }, { "snares", &DrumSound::snares }, { "glide", &DrumSound::glide }, { "force", &DrumSound::force }, { "decay", &DrumSound::decay }, { "release", &DrumSound::release } };
 static const Field<CymbalSound> CYMBAL_FIELDS[] = { { "size", &CymbalSound::size }, { "thick", &CymbalSound::thick }, { "bell", &CymbalSound::bell }, { "open", &CymbalSound::open }, { "rivets", &CymbalSound::rivets }, { "tape", &CymbalSound::tape }, { "bloom", &CymbalSound::bloom }, { "force", &CymbalSound::force }, { "decay", &CymbalSound::decay }, { "release", &CymbalSound::release } };
 /* What a number may be. A file can say anything; the sums behind the sound cannot take everything. */
-static double sane(const char *f, double v) { const auto is = [&](const char *n) { return !std::strcmp(f, n); }; return is("size") ? clamp(v, 5, 200) : is("depth") ? clamp(v, 1, 200) : is("tight") || is("thick") ? clamp(v, .2, 4) : is("decay") ? clamp(v, .02, 20) : is("release") ? clamp(v, .01, 60) : is("force") ? clamp(v, .02, 2) : is("open") || is("muffle") || is("rivets") || is("tape") ? clamp(v, 0, 1) : clamp(v, 0, 4); }
+static double sane(const char *f, double v, bool drum) { const auto is = [&](const char *n) { return !std::strcmp(f, n); }; if (!drum && is("size")) return clamp(v, 15, 61); if (is("thick")) return clamp(v, .6, 1.7);      /* a bigger or thinner cymbal has more patterns than there is room for */
+  return is("size") ? clamp(v, 5, 200) : is("depth") ? clamp(v, 1, 200) : is("tight") ? clamp(v, .2, 4) : is("decay") ? clamp(v, .02, 20) : is("release") ? clamp(v, .01, 60) : is("force") ? clamp(v, .02, 2) : is("open") || is("muffle") || is("rivets") || is("tape") ? clamp(v, 0, 1) : clamp(v, 0, 4); }
 template <class T, size_t N> static void readSound(const Json &j, T &s, const Field<T> (&fields)[N], double *list, int n, const char *listName) {
-  for (const auto &f : fields) { const Json &v = j[f.name]; if (v.is(Json::NUMBER) && std::isfinite(v.num)) s.*f.at = sane(f.name, v.num); } const Json &l = j[listName]; if ((int)l.list.size() != n) return; for (const Json &v : l.list) if (!v.is(Json::NUMBER) || !std::isfinite(v.num)) return; for (int i = 0; i < n; i++) list[i] = clamp(l.list[i].num, 0, 8);
+  for (const auto &f : fields) { const Json &v = j[f.name]; if (v.is(Json::NUMBER) && std::isfinite(v.num)) s.*f.at = sane(f.name, v.num, std::is_same<T, DrumSound>::value); } const Json &l = j[listName]; if ((int)l.list.size() != n) return; for (const Json &v : l.list) if (!v.is(Json::NUMBER) || !std::isfinite(v.num)) return; for (int i = 0; i < n; i++) list[i] = clamp(l.list[i].num, 0, 8);
 }
 static void readSound(const Json &j, Row &w, bool first) { if (w.drum) { DrumSound &s = first ? w.d0 : w.d; readSound(j, s, DRUM_FIELDS, s.levels, KEYS, "levels"); } else { CymbalSound &s = first ? w.c0 : w.c; readSound(j, s, CYMBAL_FIELDS, s.bands, OCTAVES, "bands"); } }
 static Json writeSound(const Row &w, bool first) {
@@ -158,7 +161,7 @@ std::shared_ptr<Shot> Kit::shot(const Filters &F) {
     if (!w.drum) { if (!w.plate || w.plateModel != w.model) { w.plate = std::make_shared<std::vector<double>>(packPlate(F, *w.cm, w.level, w.c.release)); w.plateModel = w.model; } q.plate = w.plate; }
     else {
       int k = 0; for (; k < (int)o.keys.size(); k++) if (first[o.keys[k]] == first[i]) break; if (k == (int)o.keys.size()) o.keys.push_back((int)i); else if (rows[o.keys[k]].mute && !w.mute) o.keys[k] = (int)i; q.key = k;
-      if (!w.hum || w.humModel != w.model || w.humLevel != w.level) { auto h = std::make_shared<Humming>(); const double quick = std::max(0., 6.91 / w.d.release - 6.91 / 6); h->list = w.dm->answers; for (Answer &y : h->list) y.alpha = y.alpha / w.d.decay + quick; for (int c = 0; c < 6; c++) for (const Answer &y : h->list) h->box.push_back(c == 0 ? y.f : c == 1 ? y.alpha : (c == 2 ? y.L : c == 3 ? y.R : c == 4 ? y.up : y.round) * w.level); w.hum = h; w.humModel = w.model; w.humLevel = w.level; } q.hum = w.hum;
+      if (!w.hum || w.humModel != w.model || w.humLevel != w.level) { auto h = std::make_shared<Humming>(); static std::atomic<uint32_t> count{ 0 }; h->id = ++count; const double quick = std::max(0., 6.91 / w.d.release - 6.91 / 6); h->list = w.dm->answers; for (Answer &y : h->list) y.alpha = y.alpha / w.d.decay + quick; for (int c = 0; c < 6; c++) for (const Answer &y : h->list) h->box.push_back(c == 0 ? y.f : c == 1 ? y.alpha : (c == 2 ? y.L : c == 3 ? y.R : c == 4 ? y.up : y.round) * w.level); w.hum = h; w.humModel = w.model; w.humLevel = w.level; } q.hum = w.hum;
     }
     o.rows.push_back(std::move(q));
   }

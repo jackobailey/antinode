@@ -31,7 +31,7 @@ class Player {
   Chute<Struck1, 256> told;                                          /* hits, for the window to show */
   bool master = true;                                                /* off for the tests, which listen before the last volume */
  private:
-  struct Live { uint64_t ch; int slot; uint32_t model, plate, hum; float paths[PATHS * 4]; double main, crowd; int type; };
+  struct Live { uint64_t ch; int slot; uint32_t model, plate, hum; float paths[PATHS * 4]; double main, crowd; int type; double open; };
   struct Down { int id, note, blocks; bool off; };
   std::unique_ptr<Bank> bank; double rate = 48000; const Shot *now = nullptr; Live live[MOST]; int lives = 0; Down down[64]; int downs = 0; int next = 1; Luck luck{ 1 }; std::vector<Part> parts; std::vector<double> amps, stirs; double gain = 0; float L[64], R[64]; long quiet = 0, restAfter = 0; bool started = false;
   const Echo *coming = nullptr, *walls = nullptr; int wallAt = 0, wallB = 0; const Echo *done = nullptr;

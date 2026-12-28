@@ -16,7 +16,7 @@ struct Filters { double rate = 0, co[(NB - COMBED) * 20], K[NB], mid[NB]; void m
 struct Sitting { DrumPlace drum; CymbalPlace cymbal; };              /* what a hit in one place needs worked out ahead */
 /* Nobody hits the very same spot twice. A key pressed again and again lands on these in no order, a couple of centimetres apart: a drum always hit in one place sounds like a recording of itself. */
 constexpr int ABOUT = 5; constexpr double SCATTER[ABOUT] = { 0, -.035, .035, -.07, .07 }; struct Around { double r[ABOUT]; Sitting at[ABOUT]; };
-struct Humming { std::vector<Answer> list; std::vector<double> box; };
+struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id = 0; };      /* id: no two are ever the same */
 struct Seen {                                                        /* one piece, as the sound sees it */
   uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Around> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;

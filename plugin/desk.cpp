@@ -133,7 +133,8 @@ void Desk::hear(const std::string &message) {
   if (t == "state") merge(j["state"]);
   else if (t == "hit") {
     Hand h{}; h.ch = (uint64_t)j["ch"].in(1, 1e15, 0); h.token = (int)j["id"].in(0, 2e9, 0); h.r = (float)j["r"].in(0, 1.2, 0); h.a = (float)j["a"].in(-10, 10, 0); h.force = (float)j["f"].in(.02, 2, .75); h.fresh = j["fresh"].num != 0; if (!h.ch) return; std::lock_guard<std::mutex> p(stage); if (!player) return; auto s = std::make_unique<Sitting>();
-    { std::lock_guard<std::mutex> g(lock); Row *w = nullptr; for (Row &v : kit.rows) if (v.ch == h.ch) w = &v; if (!w) return; if (w->drum) placeOn(h.r, s->drum); else { if (!w->cm) return; placeOn(h.r, *w->cm, s->cymbal); } } h.at = s.get(); if (hands.put(h)) s.release();
+    { std::lock_guard<std::mutex> g(lock); Row *w = nullptr; for (Row &v : kit.rows) if (v.ch == h.ch) w = &v; if (!w) return; if (w->drum) placeOn(h.r, s->drum); else if (w->cm) placeOn(h.r, *w->cm, s->cymbal); else s.reset(); } h.at = s.get();      /* changed this very moment and not worked out yet: it sounds where it is usually hit */
+    if (hands.put(h)) s.release();
   } else if (t == "up") { Hand h{}; h.token = (int)j["id"].in(0, 2e9, 0); std::lock_guard<std::mutex> p(stage); if (player) hands.put(h); }
   else if (t == "hold") { gripped = j["on"].num != 0; if (!gripped) endTouches(); }
   else if (t == "size") { want.w = j["w"].in(100, 6000, 0); want.h = j["h"].in(100, 6000, 0); want.resize = want.w > 0 && want.h > 0; }
