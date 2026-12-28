@@ -12,7 +12,7 @@ const CymbalModel = (() => {
   /* law: [c1, k1, c2, k2], the lower of c1 M^k1 and c2 M^k2, in Hz at the stock size. hit: where it is usually struck.
      fit: what was matched to recordings of real cymbals. W: how loudly each half-octave band is heard, in dB. a: how fast it
      dies, per second. k, p, g: energy passes upward at k E^p 2^(g x) per second, x octaves above 1 kHz, and s is
-     the share that skips on past each band. til: extra brightness of hard hits. The hi-hat has three fits: closed, half
+     the share that skips on past each band. The ride is a little splashier than what was matched: its top is stronger, fed sooner and slower to die. til: extra brightness of hard hits. The hi-hat has three fits: closed, half
      open and open. */
   const CYMBALS = {
     hat: { name: 'Hi-hat', d: .356, law: [20.6, 1.47, 20.6, 1.47], hit: .8, split: .016, fit: [
@@ -20,8 +20,8 @@ const CymbalModel = (() => {
       { W: [-50.1, -38.5, -17.3, 4, -6.8, -11.5, -11.7, -10.8, -7.9, -1.4, 3.6, 6.6, 4.2, .1], a: [.69, 2.13, 6.58, 20.4, 15.8, 7.71, 3.77, 2.64, 2.65, 2.66, 3.08, 5.47, 9.72, 17.3], k: .34, p: .1, g: -.59, til: -.91, s: .61 },
       { W: [-53.2, -41.4, -31.5, -4.1, -8.4, -15.4, -13.8, -14.4, -10.6, -2, 2.4, 4.6, 3.5, -3.4], a: [.36, 1.12, 3.49, 10.8, 8.3, 3.97, 1.9, 1.45, 1.74, 2.1, 2.66, 3.92, 5.78, 8.52], k: .14, p: .1, g: -.58, til: .35, s: .31 }] },
     crash: { name: 'Crash', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .96, split: .016, fit: [{ W: [-28, -24.3, -11.6, -6.4, -7, -15.4, -18.4, -14.1, -2.7, 2.4, 2.7, 2.2, -1.3, -5], a: [.2, .84, 3.52, 14.8, 9.48, 3.26, 1.12, .89, 1.65, 3.06, 5.89, 12.8, 27.7, 60], k: 10.8, p: .71, g: .16, til: .74, s: .39 }] },
-    ride: { name: 'Ride', d: .508, law: [11.6, 1.67, 16, 1.46], hit: .6, split: .012, fit: [{ W: [-34.9, -27.5, -17.5, -12.9, -14.8, -15.1, -9.6, -4.2, 2.7, 4.9, 5.4, 3.8, -.5, -13.8], a: [.32, .56, .97, 1.7, 1.66, 1.33, 1.07, 1.18, 1.81, 2.79, 4.1, 5.32, 6.91, 8.96], k: .32, p: .19, g: 1, til: .16, s: .23 }],
-      zones: { bow: [-16.6, 8.1, .7, -3.8, -1.2, -4.6, -4.5, -1.6, -2.7, .2, 4.2, 5.2, 5.9, 10.5], bell: [-17, 2.5, -1.2, .8, -5.4, -1.6, -1.2, -3.8, -2.2, -2.9, 5.7, 8.2, 6.4, 11.8], lift: [2.9, -5.3] } },
+    ride: { name: 'Ride', d: .508, law: [11.6, 1.67, 16, 1.46], hit: .6, split: .012, fit: [{ W: [-35.5, -28.1, -18.1, -14, -16.4, -16.7, -11.2, -5.3, 2.1, 5, 6.2, 5.2, 1.3, -12], a: [.32, .56, .97, 1.7, 1.66, 1.33, 1.07, 1.18, 1.76, 2.57, 3.57, 4.36, 5.53, 7.17], k: .51, p: .19, g: 1, til: .16, s: .23 }],
+      zones: { bow: [-16.6, 8.1, .7, -3.8, -1.2, -4.6, -4.5, -1.6, -2.7, -.3, 3, 3.7, 4.4, 8.5], bell: [-17, 2.5, -1.2, .8, -5.4, -1.6, -1.2, -3.8, -2.2, -2.9, 5.7, 8.2, 6.4, 11.8], lift: [2.9, -5.3] } },
     splash: { name: 'Splash', d: .254, law: [30, 1.75, 41, 1.56], hit: .95, split: .02, fit: [{ W: [-42.6, -35.7, -31.4, -12.5, -3.9, -7.7, -8.9, -10.6, -1.6, 5.9, 5.3, 5.8, 2.9, -3.8], a: [.2, .84, 3.5, 14.6, 12.1, 5.78, 2.77, 2.64, 4.96, 9.34, 16.1, 21.1, 27.7, 36.3], k: 12.9, p: .5, g: .25, til: .15, s: .26 }] },
     china: { name: 'China', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .95, split: .024, fit: [{ W: [-35.1, -33.9, -30.3, -32.9, -21.6, -14.8, -6.9, -3.7, 3.2, 6.9, 7.7, 4, .6, -8.6], a: [1.38, 1.2, 1.05, .91, 1.15, 1.64, 2.35, 2.95, 3.23, 3.55, 3.9, 4.33, 4.81, 5.34], k: .14, p: .1, g: .32, til: 1, s: .13 }] }
   };
