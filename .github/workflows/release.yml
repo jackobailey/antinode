@@ -38,6 +38,8 @@ jobs:
         run: |
           installer -pkg build/out/Antinode-Mac.pkg -target CurrentUserHomeDirectory
           for f in VST3/Antinode.vst3 Components/Antinode.component; do codesign --verify --strict "$HOME/Library/Audio/Plug-Ins/$f" && lipo -archs "$HOME/Library/Audio/Plug-Ins/$f/Contents/MacOS/Antinode"; done
+          # the Mac keeps a list of its plugins, and may take a moment to see a new one
+          from=$SECONDS; until auval -a 2>/dev/null | grep -q 'aumu drum Antn'; do if [ $((SECONDS - from)) -gt 40 ]; then echo "not seen in 40 s"; killall -9 AudioComponentRegistrar || true; sleep 2; auval -a 2>/dev/null | grep 'aumu drum Antn' && echo "seen once the list was made anew"; exit 1; fi; sleep 2; done; echo "seen after $((SECONDS - from)) s"
           ok=0; auval -v aumu drum Antn > auval.txt 2>&1 || ok=$?; tail -5 auval.txt; exit $ok
       - uses: actions/upload-artifact@v7
         if: always()
