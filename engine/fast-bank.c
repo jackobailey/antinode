@@ -195,7 +195,7 @@ typedef struct {
   float *buf, g[COMBS], lp[COMBS], z[4][8][4]; double pole, P[NB], K[NB], G1[NB], W[NB], A[NB], loss[NB];
 } Plate;
 typedef struct { int from, mic, late; float g; } Path;
-typedef struct { int used, seated, gone, at, idle, np, no, drum; double turn, left, right, near, carry; float *a, *b; Path P[32], O[32]; Plate *plate; Hum *hum; } Piece;
+typedef struct { int used, seated, gone, at, idle, np, no, drum; double taut, turn, left, right, near, carry; float *a, *b; Path P[32], O[32]; Plate *plate; Hum *hum; } Piece;
 typedef struct { double x, y, c, s, w0, a, d, e, g, delay, onset, w, f, big; float L, R, up, round; int begun, low; } Part;
 typedef struct { int id, n[4], dead, wires, bytes; Piece *seat, *drum; double t, off, release, glide, energy, choke, choked, loud, size, tune, tuneTo, main; Part *P; } Voice;
 typedef struct { double x, y, c, s, a; float L, R; int wait; } Tick;
@@ -319,8 +319,13 @@ OUT(hit) void hit(int seat, int drum, int n, int id, double gate, double release
   }
   v->wires = v->n[3] > 0;
 }
+/* A skin has one tension at a time. All the hits still ringing on a drum are bent by the one that pulls hardest, so that an old one moves with a new one and the two never beat against each other. */
+static void tighten(void) {
+  for (int i = 0; i < nv; i++) voices[i]->drum->taut = 0;
+  for (int i = 0; i < nv; i++) { const Voice *v = voices[i]; const double pull = v->glide * m_pow(v->energy * v->choked * v->choked, .6); if (pull > v->drum->taut) v->drum->taut = pull; }
+}
 static void stepHit(Voice *v) {
-  double t1 = v->t + dt, bend = root(1 + v->glide * m_pow(v->energy, .6)); v->tune += (v->tuneTo - v->tune) * .08; double c0 = v->choked; v->choked += (v->choke - v->choked) * .25; double c1 = v->choked;
+  double t1 = v->t + dt, bend = root(1 + v->drum->taut); v->tune += (v->tuneTo - v->tune) * .08; double c0 = v->choked; v->choked += (v->choke - v->choked) * .25; double c1 = v->choked;
   double rel = v->off >= 0 && t1 > v->off ? rise(-6.91 * (t1 - v->off) / v->release) : 1, energy = 0, loud = 0, size = 0, g0[2], g1[2], w[2]; int any = 0, lost = 0, wires = 0, start = 0; float l[2], r[2], u[2], o[2]; Part *few[8]; double h0[8], h1[8], fw[8]; float fl[8], fr[8], fu[8], fo[8];
   if (v->wires) blank(low, sizeof low);
   for (int g = 0; g < 4; start += v->n[g++]) {
@@ -682,7 +687,7 @@ static void echo(void) {
 static int kit(void) {
   int active = 0, gone = 0; blank(sumL, sizeof sumL); blank(sumR, sizeof sumR); blank(wash, sizeof wash); blank(far, sizeof far);
   ringWas = ring; ring = mag(ringTo - ring) < 1e-4 ? ringTo : ring + (ringTo - ring) * .12;
-  for (int i = 0; i < pieces; i++) active |= play(piece + order[i]);
+  tighten(); for (int i = 0; i < pieces; i++) active |= play(piece + order[i]);
   for (int i = pieces - 1; i >= 0; i--) {
     Piece *s = piece + order[i]; if (!s->gone) break; int busy = s->idle < LONG || (s->plate && s->plate->on); for (int k = 0; k < nv; k++) busy |= voices[k]->seat == s; for (int k = 0; k < nt; k++) busy |= taps[k]->seat == s; if (busy) continue;
     box[gone++] = order[i]; leave(i);

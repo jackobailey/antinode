@@ -101,8 +101,11 @@ function sineBank(rate) {
     if (v.off >= 0 && t > v.off) g *= Math.exp(-6.91 * (t - v.off) / v.release);
     return g;
   }
+  /* A skin has one tension at a time: all the hits still ringing on a drum are bent by the one that pulls hardest, so an old one and a new one never beat against each other. */
+  let taut = new Map();
+  function tighten() { taut = new Map(); for (const v of voices) taut.set(v.drum, Math.max(taut.get(v.drum) || 0, v.glide * Math.pow(v.energy * v.choked * v.choked, .6))); }
   function stepHit(v, n) {
-    const t1 = v.t + n / rate, bend = Math.sqrt(1 + v.glide * Math.pow(v.energy, .6));
+    const t1 = v.t + n / rate, bend = Math.sqrt(1 + taut.get(v.drum));
     v.tune += (v.tuneTo - v.tune) * .08; const c0 = v.choked; v.choked += (v.choke - v.choked) * .25;
     let any = false, wires = false, energy = 0, loud = 0, size = 0; low.fill(0);
     for (let i = 0; i < v.P.length; i++) {
@@ -303,7 +306,7 @@ function sineBank(rate) {
   function step(L, R, at, n, T) {
     sumL.fill(0); sumR.fill(0); wash.fill(0); for (const m of far) m.fill(0);
     ringWas = ring; ring = Math.abs(ringTo - ring) < 1e-4 ? ringTo : ring + (ringTo - ring) * .12;
-    for (const [ch, s] of seats) play(s, plates.get(ch), n, hums.get(ch));
+    tighten(); for (const [ch, s] of seats) play(s, plates.get(ch), n, hums.get(ch));
     if (leaving.length) { for (const s of leaving) play(s, null, n, s.hum); leaving = leaving.filter(s => s.idle < LONG || voices.some(v => v.seat === s) || taps.some(v => v.seat === s)); }      // taken out of the kit, but still ringing
     if (voices.some(v => v.dead)) voices = voices.filter(v => !v.dead); if (taps.some(v => v.dead)) taps = taps.filter(v => !v.dead);
     lowCut(far[0], 0, n); lowCut(far[1], 2, n); lowCut(far[4], 4, n); lowCut(far[5], 6, n);

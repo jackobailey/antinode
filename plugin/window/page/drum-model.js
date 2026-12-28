@@ -65,9 +65,9 @@ const ZEROS = (() => {
 const DRUMS = {
   snare:  { name: 'Snare', beater: 'stick',      d: .356, depth: .14, sigma: .36, c: 104, heads: 2, sigma2: .16, c2: 1.42, b0: 6.5, b1: .011, low: [1, 1], glide: .28, snares: .32, hit: .2, lift: 1.27, feel: 1, note: 190, desk: [-5.3, -4, -3.8, -17, -4.5, -5.5, -.8, 2, -.8],
             shell: [[611, .5, .12], [835, .6, .11], [1064, .5, .1], [1710, .7, .08], [2480, .7, .07], [3650, .5, .05]] },
-  tom:    { name: 'Rack tom', beater: 'stick',   d: .305, depth: .23, sigma: .36, c: 63,  heads: 2, sigma2: .30, c2: 1.06, b0: 2.6, b1: .0085, low: [-1.6, 2], glide: .72, snares: 0, hit: .13, feel: .62, note: 120, desk: [-4.6, 6, -20, -19.7, -4.8, -4, 1, .8, -2],
+  tom:    { name: 'Rack tom', beater: 'stick',   d: .305, depth: .23, sigma: .36, c: 55,  heads: 2, sigma2: .30, c2: 1.06, b0: 3, b1: .0085, low: [-1.6, 9], glide: .72, snares: 0, hit: .13, feel: .62, note: 90, desk: [-6, -6, -7, -9, -7, -5, 1, 4, 3],
             shell: [[540, .6, .1], [790, .6, .09], [1180, .5, .08], [1830, .6, .06], [2900, .4, .05]] },
-  floor:  { name: 'Floor tom', beater: 'stick',  d: .406, depth: .40, sigma: .40, c: 57,  heads: 2, sigma2: .33, c2: 1.08, b0: 2.7, b1: .0085, low: [-1.5, 2.2], glide: .8, snares: 0, hit: .13, feel: .62, note: 80, desk: [-15.6, -5.6, -3.6, -11.7, -12, -2.3, -1.1, 5, 4.6],
+  floor:  { name: 'Floor tom', beater: 'stick',  d: .406, depth: .40, sigma: .40, c: 49.5, heads: 2, sigma2: .33, c2: 1.08, b0: 3, b1: .0085, low: [-1.5, 9], glide: .8, snares: 0, hit: .13, feel: .62, note: 90, desk: [-5.5, -5.5, -4, -10.5, -7.5, -4.5, 2, 3.5, 2.5],
             shell: [[390, .6, .12], [580, .6, .1], [920, .5, .09], [1500, .6, .07], [2500, .4, .05]] },
   kick:   { name: 'Bass drum', beater: 'pedal',  d: .56,  depth: .45, sigma: .46, c: 57,  heads: 2, sigma2: .36, c2: .9, b0: 13, b1: .016, low: [-4, 5], glide: .62, snares: 0, hit: .12, lift: 1.18, feel: .3, note: 52, desk: [-5.2, 8, -.7, -12.8, -2.9, 3.1, 3.4, .6, 3.1],
             shell: [[260, .5, .1], [410, .5, .09], [680, .4, .08], [1300, .4, .05]] },
