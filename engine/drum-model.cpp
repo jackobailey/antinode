@@ -8,16 +8,16 @@ const int MODE_KEYS[KEYS][2] = { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 0, 2 }, { 3, 1 
 int keyOf(int m, int n) { for (int i = 0; i < KEYS; i++) if (MODE_KEYS[i][0] == m && MODE_KEYS[i][1] == n) return i; return -1; }
 enum { STICK, FELT, HAND, PEDAL };
 const Beater BEATERS[] = {
-  { 3.6, 1.4, .004, 1, 500, 11000, .022, 1, .04, 0, { { 1130, .10, .035 }, { 2870, .13, .025 }, { 4900, .10, .02 } } },
-  { 7, 1.9, .017, .10, 200, 1500, .03, 2, .06, 0, {} },
-  { 6, 1.6, .032, .3, 300, 7000, .02, 1.9, .55, .003, {} },
-  { 8, 2, .02, .5, 700, 5200, .012, 2.5, .3, 0, {} }
+  { 3.6, 1.4, .004, 1, .4, 500, 11000, .022, 1, .04, 0, { { 1130, .10, .035 }, { 2870, .13, .025 }, { 4900, .10, .02 } } },
+  { 7, 1.9, .017, .10, 1, 200, 1500, .03, 2, .06, 0, {} },
+  { 6, 1.6, .032, .3, 1, 300, 7000, .02, 1.9, .55, .003, {} },
+  { 8, 2, .02, .5, .28, 700, 5200, .012, 2.5, .3, 0, {} }
 };
 const DrumBase BASES[] = {
-  { "snare", "Snare", STICK, .356, .14, .36, 104, 2, .16, 1.42, 's', 12, .011, { 14, 6 }, .28, .32, .2, { { 611, .5, .12 }, { 835, .6, .11 }, { 1064, .5, .1 }, { 1710, .7, .08 }, { 2480, .7, .07 }, { 3650, .5, .05 } }, { 0, 0 }, .7 },
-  { "tom", "Rack tom", STICK, .305, .23, .36, 77, 2, .30, 1.06, 's', 8, .0085, { -4.2, 5 }, .72, 0, .3, { { 540, .6, .1 }, { 790, .6, .09 }, { 1180, .5, .08 }, { 1830, .6, .06 }, { 2900, .4, .05 } }, { .1, .45 }, 1 },
-  { "floor", "Floor tom", STICK, .406, .40, .40, 72, 2, .33, 1.08, 's', 7.5, .0085, { -4, 5 }, .8, 0, .32, { { 390, .6, .12 }, { 580, .6, .1 }, { 920, .5, .09 }, { 1500, .6, .07 }, { 2500, .4, .05 } }, { .62, .05 }, 1 },
-  { "kick", "Bass drum", PEDAL, .56, .45, .46, 68, 2, .36, .9, 's', 19, .016, { -3, 6 }, .62, 0, .12, { { 260, .5, .1 }, { 410, .5, .09 }, { 680, .4, .08 }, { 1300, .4, .05 } }, { .32, .42 }, .45 },
+  { "snare", "Snare", STICK, .356, .14, .36, 104, 2, .16, 1.42, 's', 12, .011, { 14, 6 }, .28, .32, .2, { { 611, .5, .12 }, { 835, .6, .11 }, { 1064, .5, .1 }, { 1710, .7, .08 }, { 2480, .7, .07 }, { 3650, .5, .05 } }, { 0, 0 }, .7, 1.2 },
+  { "tom", "Rack tom", STICK, .305, .23, .36, 77, 2, .30, 1.06, 's', 8, .0085, { -4.2, 5 }, .72, 0, .13, { { 540, .6, .1 }, { 790, .6, .09 }, { 1180, .5, .08 }, { 1830, .6, .06 }, { 2900, .4, .05 } }, { .1, .45 }, 1 },
+  { "floor", "Floor tom", STICK, .406, .40, .40, 72, 2, .33, 1.08, 's', 7.5, .0085, { -4, 5 }, .8, 0, .13, { { 390, .6, .12 }, { 580, .6, .1 }, { 920, .5, .09 }, { 1500, .6, .07 }, { 2500, .4, .05 } }, { .62, .05 }, 1 },
+  { "kick", "Bass drum", PEDAL, .56, .45, .46, 68, 2, .36, .9, 's', 19, .016, { -3, 6 }, .62, 0, .12, { { 260, .5, .1 }, { 410, .5, .09 }, { 680, .4, .08 }, { 1300, .4, .05 } }, { .32, .42 }, .45, 1.08 },
   { "timp", "Timpani", FELT, .656, .41, .262, 122, 1, 0, 0, 'c', .7, .0026, { 4, 0 }, .03, 0, .74, { { 330, .2, .3 }, { 720, .2, .25 }, { 1240, .15, .2 } }, { -.3, .95 }, 1 },
   { "conga", "Conga", HAND, .28, .70, 1.15, 142, 1, 0, 0, 'o', 5, .012, { 0, 2 }, .07, 0, .5, { { 470, .5, .1 }, { 880, .5, .07 }, { 1420, .4, .05 } }, { -.75, .1 }, 1 },
   { "frame", "Frame drum", HAND, .46, .07, .55, 78, 1, 0, 0, 'o', 5, .012, { -1, 1 }, .3, 0, .55, { { 360, .4, .08 }, { 640, .4, .06 }, { 1190, .4, .05 } }, { -.6, .5 }, 1 }
@@ -92,7 +92,7 @@ std::shared_ptr<const Drum> buildDrum(const DrumSound &p) {
       const double x = z.j / a * std::min(b.patch, a * .5); q.wide = x < .05 ? 1 : 2 * besselJ(1, x) / x; const int li = keyOf(m, n); q.lev = li >= 0 ? p.levels[li] : 1; D.modes.push_back(q); D.top = std::max(D.top, f);
     }
   }
-  std::vector<Part> parts; parts.reserve(MOST_PARTS); DrumPlace at; placeOn(base.hit, at); Hit probe{ base.hit, 0, .75, 5, true }; strike(D, probe, at, parts); double e = 0; for (const Part &q : parts) e += (q.L * q.L + q.R * q.R) / 2; D.ref = 1 / std::sqrt(e);
+  std::vector<Part> parts; parts.reserve(MOST_PARTS); DrumPlace at; placeOn(base.hit, at); Hit probe{ base.hit, 0, .75, 5, true }; strike(D, probe, at, parts); double e = 0; for (const Part &q : parts) e += (q.L * q.L + q.R * q.R) / 2; D.ref = base.lift / std::sqrt(e);
   for (size_t i = 0; i < D.modes.size() && D.main < 0; i++) if (D.modes[i].n == 1 && D.modes[i].m == (p.type == TIMP ? 1 : 0)) D.main = (int)i;
   answerer(D); return made;
 }
@@ -122,18 +122,18 @@ Struck strike(const Drum &drum, const Hit &hit, const DrumPlace &at, std::vector
       const double f = lo * std::pow(hi / lo, (i + rnd()) / N), crowd = J_MAX * 1.5 * std::sqrt(std::log(hi / lo) / N / 2), g = edge * crowd * std::pow(lo / f, b.order - .7) / (1 + sq(sq(f / b.hi))) * (.5 + rnd()), pan = rnd() - .5, sg = rnd() < .5 ? -1 : 1;
       put(f, skinLoss(base, f, p.muffle), sg * g * (1 - pan * .6), sg * g * (1 + pan * .6), 0, late(), 0, .25, 1);
     }
-    const int K = 46; const double near = .75 + .5 * r;
+    const int K = 46; const double near = .75 + .5 * r, tap = onHoop ? 1 : b.tap;
     for (int i = 0; i < K; i++) {
-      const double u = (i + rnd()) / K, f = b.lo * std::pow(b.hi / b.lo, u), bell = std::min(1., .35 + 2 * u) * std::min(1., 3.2 * (1 - u) + .25), g = unit * b.click * near * (onHoop ? 1.2 : 1) * std::pow(v / .75, .35) * bite * bell * (.4 + rnd()) * .19, pan = rnd() - .5, sg = rnd() < .5 ? -1 : 1, alpha = 6.9 / b.len * (.8 + .5 * rnd());
+      const double u = (i + rnd()) / K, f = b.lo * std::pow(b.hi / b.lo, u), bell = std::min(1., .35 + 2 * u) * std::min(1., 3.2 * (1 - u) + .25), g = unit * b.click * near * (onHoop ? 1.2 : b.tap) * std::pow(v / .75, .35) * bite * bell * (.4 + rnd()) * .19, pan = rnd() - .5, sg = rnd() < .5 ? -1 : 1, alpha = 6.9 / b.len * (.8 + .5 * rnd());
       put(f, alpha, sg * g * (1 - pan), sg * g * (1 + pan), 0, late(), 0, 0, 3);
     }
-    for (const Ring &o : b.own) put(o.f * (1 + .01 * (rnd() - .5)), 6.9 / o.t, unit * o.g, unit * o.g, 0, 0, 0, .1, 3);
+    for (const Ring &o : b.own) put(o.f * (1 + .01 * (rnd() - .5)), 6.9 / o.t, unit * o.g * tap, unit * o.g * tap, 0, 0, 0, .1, 3);
     const double sc = base.d / (p.size / 100), sg = onHoop ? 1.5 * std::min(1.2, .5 + b.click * .6) : .05 + .12 * std::max(0., r - .8) / .2;
     for (const Ring &o : base.shell) { const double ff = o.f * sc; if (ff < 15000) put(ff, 6.9 / o.t * (1 + p.muffle), unit * o.g * sg * .5, unit * o.g * sg * .42, 0, 0, 0, .3, 2); }
     if (p.snares > 0) {
-      const int S = 84; const double drive = unit / b.gain * std::min(1., b.gain) * bite * p.snares * (1 - .55 * r * r) * (onHoop ? .8 : 1);
+      const int S = 84; const double drive = unit / b.gain * std::min(1., b.gain) * bite * p.snares * (1 - .55 * r * r) * (onHoop ? .8 : .6);
       for (int i = 0; i < S; i++) {
-        const double u = (i + rnd()) / S, f = 900 * std::pow(13, u), tilt = std::exp(-sq((u - .62) / .42)), pan = rnd() - .5, g = drive * .115 * (.35 + tilt) * (.5 + rnd()), phase = rnd() * TAU, delay = .001 + .003 * rnd();
+        const double u = (i + rnd()) / S, f = 900 * std::pow(13, u), tilt = std::exp(-sq((u - (onHoop ? .62 : .5)) / .42)), pan = rnd() - .5, g = drive * .115 * (.35 + tilt) * (.5 + rnd()), phase = rnd() * TAU, delay = .001 + .003 * rnd();
         put(f, 6.9 / (.5 - .16 * u) * (1 + 2.2 * p.muffle), g * (1 - pan), g * (1 + pan), phase, delay, .003, .35, 4);
       }
     }

@@ -59,15 +59,16 @@ const ZEROS = (() => {
 /* The drums. beater: what each one is played with. Lengths in metres. sigma: skin mass (kg/m2). c: wave speed in the skin with no air (m/s).
    heads 2 = second skin below (sigma2, c2 relative to c). body: 'closed' kettle, 'open' tube or two-headed 'shell'.
    b0, b1: decay rate of the skin itself, b0 + b1 f per second. low: extra (or less) loss for the two lowest patterns, (0,1) and (1,1).
-   glide: how much a full-force hit raises the tension, fitted to recordings. shell: sines of the shell itself [Hz at stock size, level, seconds]. */
+   glide: how much a full-force hit raises the tension, fitted to recordings. shell: sines of the shell itself [Hz at stock size, level, seconds].
+   lift: a little more body, to sit as loud in a kit as when its stick was louder. */
 const DRUMS = {
-  snare:  { name: 'Snare', beater: 'stick',      d: .356, depth: .14, sigma: .36, c: 104, heads: 2, sigma2: .16, c2: 1.42, b0: 12, b1: .011, low: [14, 6], glide: .28, snares: .32, hit: .2,
+  snare:  { name: 'Snare', beater: 'stick',      d: .356, depth: .14, sigma: .36, c: 104, heads: 2, sigma2: .16, c2: 1.42, b0: 12, b1: .011, low: [14, 6], glide: .28, snares: .32, hit: .2, lift: 1.2,
             shell: [[611, .5, .12], [835, .6, .11], [1064, .5, .1], [1710, .7, .08], [2480, .7, .07], [3650, .5, .05]] },
-  tom:    { name: 'Rack tom', beater: 'stick',   d: .305, depth: .23, sigma: .36, c: 77,  heads: 2, sigma2: .30, c2: 1.06, b0: 8, b1: .0085, low: [-4.2, 5], glide: .72, snares: 0, hit: .3,
+  tom:    { name: 'Rack tom', beater: 'stick',   d: .305, depth: .23, sigma: .36, c: 77,  heads: 2, sigma2: .30, c2: 1.06, b0: 8, b1: .0085, low: [-4.2, 5], glide: .72, snares: 0, hit: .13,
             shell: [[540, .6, .1], [790, .6, .09], [1180, .5, .08], [1830, .6, .06], [2900, .4, .05]] },
-  floor:  { name: 'Floor tom', beater: 'stick',  d: .406, depth: .40, sigma: .40, c: 72,  heads: 2, sigma2: .33, c2: 1.08, b0: 7.5, b1: .0085, low: [-4, 5], glide: .8, snares: 0, hit: .32,
+  floor:  { name: 'Floor tom', beater: 'stick',  d: .406, depth: .40, sigma: .40, c: 72,  heads: 2, sigma2: .33, c2: 1.08, b0: 7.5, b1: .0085, low: [-4, 5], glide: .8, snares: 0, hit: .13,
             shell: [[390, .6, .12], [580, .6, .1], [920, .5, .09], [1500, .6, .07], [2500, .4, .05]] },
-  kick:   { name: 'Bass drum', beater: 'pedal',  d: .56,  depth: .45, sigma: .46, c: 68,  heads: 2, sigma2: .36, c2: .9, b0: 19, b1: .016, low: [-3, 6], glide: .62, snares: 0, hit: .12,
+  kick:   { name: 'Bass drum', beater: 'pedal',  d: .56,  depth: .45, sigma: .46, c: 68,  heads: 2, sigma2: .36, c2: .9, b0: 19, b1: .016, low: [-3, 6], glide: .62, snares: 0, hit: .12, lift: 1.08,
             shell: [[260, .5, .1], [410, .5, .09], [680, .4, .08], [1300, .4, .05]] },
   timp:   { name: 'Timpani', beater: 'felt',    d: .656, depth: .41, sigma: .262, c: 122, heads: 1, body: 'closed', b0: .7, b1: .0026, low: [4, 0], glide: .03, snares: 0, hit: .74,
             shell: [[330, .2, .3], [720, .2, .25], [1240, .15, .2]] },
@@ -80,12 +81,13 @@ const DRUMS = {
 /* What you hit with. contact: ms in touch with the skin at a firm stroke (a wooden stick measures 3.5 to 7).
    order: how fast the push loses high sines. patch: radius of the touching area (m). click: level of the short
    attack burst, spread between lo and hi Hz over len seconds. own: the object's own ring [Hz, level, seconds].
+   tap: the share of both that is heard off the skin, matched to recordings of toms, snares and bass drums. The hoop gives all of it.
    scatter: seconds over which many separate touches arrive. hold: how much it mutes a skin already ringing. */
 const BEATERS = {
-  stick:  { name: 'Drumstick',   contact: 3.6, order: 1.4, patch: .004, click: 1,   lo: 500,  hi: 11000, len: .022, gain: 1,   hold: .04, own: [[1130, .10, .035], [2870, .13, .025], [4900, .10, .02]] },
-  felt:   { name: 'Felt mallet', contact: 7,   order: 1.9,  patch: .017, click: .10, lo: 200,  hi: 1500,  len: .03,  gain: 2, hold: .06, own: [] },
-  hand:   { name: 'Open hand',   contact: 6, order: 1.6,  patch: .032, click: .3, lo: 300,  hi: 7000,  len: .02,  gain: 1.9, hold: .55, scatter: .003, own: [] },
-  pedal:  { name: 'Kick beater', contact: 8,   order: 2,  patch: .02,  click: .5,  lo: 700,  hi: 5200,  len: .012, gain: 2.5, hold: .3, own: [] }
+  stick:  { name: 'Drumstick',   contact: 3.6, order: 1.4, patch: .004, click: 1,   tap: .4,  lo: 500,  hi: 11000, len: .022, gain: 1,   hold: .04, own: [[1130, .10, .035], [2870, .13, .025], [4900, .10, .02]] },
+  felt:   { name: 'Felt mallet', contact: 7,   order: 1.9,  patch: .017, click: .10, tap: 1,   lo: 200,  hi: 1500,  len: .03,  gain: 2, hold: .06, own: [] },
+  hand:   { name: 'Open hand',   contact: 6, order: 1.6,  patch: .032, click: .3,  tap: 1,   lo: 300,  hi: 7000,  len: .02,  gain: 1.9, hold: .55, scatter: .003, own: [] },
+  pedal:  { name: 'Kick beater', contact: 8,   order: 2,  patch: .02,  click: .5,  tap: .28, lo: 700,  hi: 5200,  len: .012, gain: 2.5, hold: .3, own: [] }
 };
 
 /* Where each drum stands, in metres, for how well its neighbours hear it. */
@@ -153,7 +155,7 @@ function buildDrum(p) {
   // Fix the loudness so that a firm stick stroke is equally loud on every drum.
   const probe = strike(drum, { r: base.hit, angle: 0, force: .75, seed: 5, raw: true });
   let e = 0; for (const q of probe.parts) e += (q.L * q.L + q.R * q.R) / 2;
-  drum.ref = 1 / Math.sqrt(e);
+  drum.ref = (base.lift || 1) / Math.sqrt(e);
   drum.main = mainTone(drum);
   return drum;
 }
@@ -217,21 +219,21 @@ function strike(drum, hit) {
       parts.push({ f, alpha: skinLoss(base, f, p.muffle), L: sg * g * (1 - pan * .6), R: sg * g * (1 + pan * .6), phase: 0, delay: late(), onset: 0, sus: .25, kind: 1, w: 0 });
     }
     // The tap itself: a burst of closely packed sines that is gone in a few hundredths of a second.
-    const K = 46, near = .75 + .5 * r;
+    const K = 46, near = .75 + .5 * r, tap = onHoop ? 1 : b.tap;
     for (let i = 0; i < K; i++) {
       const u = (i + rnd()) / K, f = b.lo * Math.pow(b.hi / b.lo, u), bell = Math.min(1, .35 + 2 * u) * Math.min(1, 3.2 * (1 - u) + .25);
-      const g = unit * b.click * near * (onHoop ? 1.2 : 1) * Math.pow(v / .75, .35) * bite * bell * (.4 + rnd()) * .19, pan = rnd() - .5, sg = rnd() < .5 ? -1 : 1;
+      const g = unit * b.click * near * (onHoop ? 1.2 : b.tap) * Math.pow(v / .75, .35) * bite * bell * (.4 + rnd()) * .19, pan = rnd() - .5, sg = rnd() < .5 ? -1 : 1;
       parts.push({ f, alpha: 6.9 / b.len * (.8 + .5 * rnd()), L: sg * g * (1 - pan), R: sg * g * (1 + pan), phase: 0, delay: late(), onset: 0, sus: 0, kind: 3, w: 0 });
     }
-    for (const [f, g, t] of b.own) parts.push({ f: f * (1 + .01 * (rnd() - .5)), alpha: 6.9 / t, L: unit * g, R: unit * g, phase: 0, delay: 0, onset: 0, sus: .1, kind: 3, w: 0 });
+    for (const [f, g, t] of b.own) parts.push({ f: f * (1 + .01 * (rnd() - .5)), alpha: 6.9 / t, L: unit * g * tap, R: unit * g * tap, phase: 0, delay: 0, onset: 0, sus: .1, kind: 3, w: 0 });
     // The shell: barely heard from the skin, loud when you catch the hoop.
     const sc = base.d / (p.size / 100), sg = onHoop ? 1.5 * Math.min(1.2, .5 + b.click * .6) : .05 + .12 * Math.max(0, r - .8) / .2;
     for (const [f, g, t] of base.shell) { const ff = f * sc; if (ff < 15000) parts.push({ f: ff, alpha: 6.9 / t * (1 + p.muffle), L: unit * g * sg * .5, R: unit * g * sg * .42, phase: 0, delay: 0, onset: 0, sus: .3, kind: 2, w: 0 }); }
     // Snare wires: a cluster of sines whose pitch jitters, which the ear hears as a rattle.
     if (p.snares > 0) {
-      const S = 84, drive = unit / b.gain * Math.min(1, b.gain) * bite * p.snares * Math.pow(1 - .55 * r * r, 1) * (onHoop ? .8 : 1);
+      const S = 84, drive = unit / b.gain * Math.min(1, b.gain) * bite * p.snares * Math.pow(1 - .55 * r * r, 1) * (onHoop ? .8 : .6);
       for (let i = 0; i < S; i++) {
-        const u = (i + rnd()) / S, f = 900 * Math.pow(13, u), tilt = Math.exp(-(((u - .62) / .42) ** 2)), pan = rnd() - .5;
+        const u = (i + rnd()) / S, f = 900 * Math.pow(13, u), tilt = Math.exp(-(((u - (onHoop ? .62 : .5)) / .42) ** 2)), pan = rnd() - .5;
         const g = drive * .115 * (.35 + tilt) * (.5 + rnd());
         parts.push({ f, alpha: 6.9 / (.5 - .16 * u) * (1 + 2.2 * p.muffle), L: g * (1 - pan), R: g * (1 + pan), phase: rnd() * TAU, delay: .001 + .003 * rnd(), onset: .003, sus: .35, kind: 4, w: 0 });
       }
