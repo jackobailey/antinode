@@ -12,7 +12,7 @@ struct Ring { double f, g, t; };
 struct Beater { double contact, order, patch, click, tap, lo, hi, len, gain, hold, scatter; std::vector<Ring> own; };
 struct DrumBase {
   const char *id, *name; int beater; double d, depth, sigma, c; int heads; double sigma2, c2; char body; /* s shell, c closed, o open */
-  double b0, b1, low[2], glide, snares, hit; std::vector<Ring> shell; double spot[2], reach, lift = 1;
+  double b0, b1, low[2], glide, snares, hit; std::vector<Ring> shell; double spot[2], reach, lift = 1, feel = 1, note = 0, desk[9] = { 0 };
 };
 const DrumBase &drumBase(int type);
 const Beater &beaterOf(int type);

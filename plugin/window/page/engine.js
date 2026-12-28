@@ -102,7 +102,7 @@ function hangEcho(l, r, key) {
 }
 let echoTimer = 0;
 /* Room turns the overheads, the room mics and every echo up or down together. The scale makes it as loud at each setting as the plain echo it once was. */
-const setMics = () => send({ type: 'mics', ...RM.faders({ close: S.close, over: S.over, room: S.away, wet: S.room * 2.9 }) });
+const setMics = () => send({ type: 'mics', ...RM.faders({ close: S.close, over: S.over, room: S.away, wet: S.room * 3.8 }) });
 function setRoom(rebuilt) {
   if (rebuilt) { house = RM.room({ size: S.space, walls: S.walls, ceiling: S.ceiling }); clearTimeout(echoTimer); echoTimer = setTimeout(setEcho, 90); }
   spots = RM.mics(house, S.overAt, S.roomAt); placeKit(); drawMics();
@@ -115,8 +115,7 @@ function placeKit() {
     const ch = channel(w), t = typeOf(w), drum = w.kind === 'drum', [x, y, z] = RM.PLACES[t], twin = drum ? tuning(w.sound) : t === 'hat' ? t : ch;
     if (!same.has(twin)) { const k = many[t] = (many[t] ?? -1) + 1; const side = x + k * (drum ? .4 : .9) * (x > .5 && !drum ? -1 : 1); same.set(twin, [k ? clamp(side, house.x0 + .15, house.x1 - .15) : x, y, z]); }
     w.at = same.get(twin); const key = now + w.at; if (seated.get(ch) === key) continue; seated.set(ch, key);
-    // The drums' own two close mics already spread them a little; cymbals are placed by where they hang.
-    const turn = (1 + (drum ? 0 : clamp(w.at[0] * .6, -.6, .6))) * Math.PI / 4;
+    const turn = (1 + RM.sideOf(t, w.at[0], drum)) * Math.PI / 4;
     send({ type: 'place', ch, paths: RM.paths(house, spots, w.at, drum), left: Math.SQRT2 * Math.cos(turn), right: Math.SQRT2 * Math.sin(turn), near: drum ? 1 : RM.SPILL[t], carry: RM.CARRY[t] });
   }
 }

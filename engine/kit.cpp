@@ -146,7 +146,7 @@ std::string Kit::words(int k, double v) const {
 /* ---------- For the sound ---------- */
 std::shared_ptr<Shot> Kit::shot(const Filters &F) {
   auto made = std::make_shared<Shot>(); Shot &o = *made; const House R = house(); Spot mics[4]; const double wide = R.w / 2 - .2; double over[2] = { clamp(S.overAt[0], .1, wide), S.overAt[1] }, far[2] = { clamp(S.roomAt[0], .1, wide), S.roomAt[1] }; micsIn(R, over, far, mics);
-  o.ring = S.ring; o.volume = S.volume; o.faders = fadersOf(S.close, S.over, S.away, S.room * 2.9);
+  o.ring = S.ring; o.volume = S.volume; o.faders = fadersOf(S.close, S.over, S.away, S.room * 3.8);
   for (Row &w : rows) if (w.stale) { if (w.drum) w.dm = buildDrum(w.d); else w.cm = buildCymbal(w.c); w.model = ++models; w.stale = false; }
   /* Which rows are the very same drum: they share a seat and a hum. */
   const auto twins = [](const Row &a, const Row &b) { return a.drum && b.drum && alike(a, b); }; std::vector<int> first(rows.size(), -1); for (size_t i = 0; i < rows.size(); i++) for (size_t k = 0; k <= i && first[i] < 0; k++) if (k == i || twins(rows[k], rows[i]) || (!rows[i].drum && !rows[k].drum && rows[i].c.type == HAT && rows[k].c.type == HAT)) first[i] = (int)k;
@@ -156,7 +156,7 @@ std::shared_ptr<Shot> Kit::shot(const Filters &F) {
     if (first[i] == (int)i) { const auto key = std::make_pair(w.drum, w.type()); const int k = many.count(key) ? ++many[key] : (many[key] = 0); Spot s = home; if (k) s.x = clamp(home.x + k * (w.drum ? .4 : .9) * (home.x > .5 && !w.drum ? -1 : 1), R.x0 + .15, R.x1 - .15); seat[i] = s; } else seat[i] = seat[first[i]];
     q.ch = w.ch; q.model = w.model; q.drum = w.drum; q.mute = w.mute; q.type = w.type(); q.note = w.note; q.r = w.r; q.a = w.a; q.level = w.level; q.dm = w.drum ? w.dm : nullptr; q.cm = w.drum ? nullptr : w.cm;
     if (w.drum) { q.force = w.d.force; q.decay = w.d.decay; q.release = w.d.release; } else { q.force = w.c.force; q.decay = w.c.decay; q.release = w.c.release; q.open = w.c.open; }
-    pathsFrom(R, mics, seat[i], w.drum, q.paths); const double turn = (1 + (w.drum ? 0 : clamp(seat[i].x * .6, -.6, .6))) * PI / 4; q.left = SQRT2 * std::cos(turn); q.right = SQRT2 * std::sin(turn); q.near = w.drum ? 1 : CYMBAL_SPILL[w.c.type]; q.carry = w.drum ? DRUM_CARRY[w.d.type] : CYMBAL_CARRY[w.c.type];
+    pathsFrom(R, mics, seat[i], w.drum, q.paths); const double turn = (1 + sideOf(w.drum, w.type(), seat[i].x)) * PI / 4; q.left = SQRT2 * std::cos(turn); q.right = SQRT2 * std::sin(turn); q.near = w.drum ? 1 : CYMBAL_SPILL[w.c.type]; q.carry = w.drum ? DRUM_CARRY[w.d.type] : CYMBAL_CARRY[w.c.type];
     if (!w.at || w.atR != w.r || (!w.drum && w.atModel != w.model)) { auto s = std::make_shared<Around>(); for (int k = 0; k < ABOUT; k++) { const double r = s->r[k] = w.r > 1 ? w.r : clamp(w.r + SCATTER[k], .01, std::max(w.r, .985)); if (w.drum) placeOn(r, s->at[k].drum); else placeOn(r, *w.cm, s->at[k].cymbal); } w.at = s; w.atR = w.r; w.atModel = w.model; } q.at = w.at;
     if (!w.drum) { if (!w.plate || w.plateModel != w.model) { w.plate = std::make_shared<std::vector<double>>(packPlate(F, *w.cm, w.level, w.c.release)); w.plateModel = w.model; } q.plate = w.plate; }
     else {

@@ -15,6 +15,7 @@ void pathsFrom(const House &, const Spot mics[4], const Spot &at, bool drum, flo
 /* The rest of the room's echo, left and right. Gives up early, returning false, if stop becomes true. */
 bool tailOf(const House &, double rate, std::vector<float> &l, std::vector<float> &r, const std::atomic<bool> *stop = nullptr);
 struct Faders { double close, over, room, tail, straight; };
+double sideOf(bool drum, int type, double x);                        /* how far left (-1) or right its close mic is turned */
 Faders fadersOf(double close, double over, double room, double wet);
 extern const Spot DRUM_AT[], CYMBAL_AT[]; extern const double DRUM_CARRY[], CYMBAL_CARRY[], CYMBAL_SPILL[];
 }

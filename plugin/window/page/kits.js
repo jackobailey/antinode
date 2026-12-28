@@ -19,12 +19,12 @@ Object.assign(BEATS, {
     ['hat', 15, null, .92, .44, { thick: 1.15 }], ['hat', 15, null, .95, .48, { thick: 1.15, open: .7 }], ['crash', 16, null, .97, .5, {}], ['crash', 18, null, .97, .48, {}], ['ride', 24, null, .65, .34, { thick: 1.1 }] ]),
   /* Thick shells tuned tight and dry, a cracking snare, bright cymbals, everything close. */
   punk: kit('Punk', { space: .38, walls: .42, close: 1.1, over: 1, away: .55, room: .14 }, [
-    ['kick', 20, 20, .05, 1.1, { tight: 1.02, muffle: .5, force: .85 }], ['snare', 14, 5.5, .12, .95, { tight: 1.5, snares: .3, force: .9 }],
+    ['kick', 20, 20, .05, 1.1, { tight: 1.02, muffle: .5, force: .85 }], ['snare', 14, 5.5, .12, .95, { tight: 1.38, snares: .3, force: .9 }],
     ['tom', 12, 8, .13, .95, { tight: 1.22, muffle: .14, force: .85 }, 48], ['floor', 14, 12, .13, 1, { tight: 1.16, muffle: .14, force: .85 }, 45], ['floor', 16, 14, .13, 1, { tight: 1.06, muffle: .14, force: .85 }, 41],
     ['hat', 14, null, .92, .42, {}], ['hat', 14, null, .95, .48, { open: .65 }], ['crash', 18, null, .97, .55, { thick: .9 }], ['crash', 19, null, .97, .55, { thick: .9 }], ['china', 18, null, .96, .6, {}], ['ride', 21, null, .6, .42, {}] ], [2, 8, 6, 9, 10, 4, 5, 0, 1, 7, 3]),
   /* A ringing, very tight snare, high toms that step down in pitch, small fast cymbals. */
   newwave: kit('New wave', { space: .5, walls: .7, close: 1, over: 1.1, away: 1, room: .2 }, [
-    ['kick', 22, 18, .08, 1.1, { tight: 1.08, muffle: .35 }], ['snare', 14, 5, .2, .9, { tight: 1.58, snares: .28 }],
+    ['kick', 22, 18, .08, 1.1, { tight: 1.08, muffle: .35 }], ['snare', 14, 5, .2, .9, { tight: 1.36, snares: .28 }],
     ['tom', 10, 8, .13, .9, { tight: 1.28 }, 50], ['tom', 12, 8, .13, .92, { tight: 1.26 }, 48], ['tom', 13, 9, .13, .94, { tight: 1.2 }, 47], ['floor', 16, 16, .13, 1, { tight: 1.16 }, 43],
     ['hat', 13, null, .88, .40, { thick: 1.05 }], ['splash', 8, null, .95, .55, {}], ['crash', 16, null, .97, .5, { thick: .88 }], ['crash', 18, null, .97, .52, { thick: .88 }], ['ride', 22, null, .3, .41, { thick: 1.15, bell: 1.3 }] ], [2, 9, 5, 6, 7, 10, 8, 4, 0, 1, 3]),
   /* The big one. Two short single toms, two deep ones, everything tuned open and clear. */
@@ -50,7 +50,7 @@ Object.assign(BEATS, {
     ['hat', 14, null, .88, .42, {}], ['hat', 14, null, .95, .48, { open: .5 }, 46], ['crash', 16, null, .95, .5, { thick: .9 }], ['ride', 20, null, .65, .39, {}] ]),
   /* Snare and small bass drum both cranked up, a blanket over the bass drum, crisp heavy hats, a dry room. */
   funk: kit('Funk', { space: .3, walls: .34, close: 1.2, over: .9, away: .6, room: .12 }, [
-    ['kick', 20, 14, .1, 1.08, { tight: 1.26, muffle: .5 }], ['snare', 14, 5, .18, .95, { tight: 1.46, muffle: .12, snares: .34 }],
+    ['kick', 20, 14, .1, 1.08, { tight: 1.26, muffle: .5 }], ['snare', 14, 5, .18, .95, { tight: 1.28, muffle: .12, snares: .34 }],
     ['tom', 13, 9, .14, .95, { tight: 1.14, muffle: .15 }], ['floor', 16, 16, .14, 1, { tight: 1.1, muffle: .15 }],
     ['hat', 14, null, .86, .41, { thick: 1.2 }], ['hat', 14, null, .94, .5, { thick: 1.2, open: .5 }, 46], ['crash', 17, null, .96, .5, { thick: .92 }], ['ride', 20, null, .55, .41, { thick: 1.1, bell: 1.2 }] ]),
   /* Everything low, taped and dead in a curtained booth, so the hats do the talking. */
@@ -73,17 +73,17 @@ Object.assign(BEATS, {
   bebop: kit('Bebop', { space: .42, walls: .58, close: .85, over: 1.15, away: 1, room: .2 }, [
     ['kick', 20, 14, .2, 1.25, { tight: 1.4, force: .7 }], ['snare', 14, 5.5, .35, 1.2, { tight: 1.26, snares: .34, force: .7 }],
     ['tom', 12, 8, .15, 1.15, { tight: 1.36, force: .7 }], ['floor', 14, 14, .15, 1.2, { tight: 1.3, force: .7 }],
-    ['ride', 20, null, .62, .38, { thick: .88 }], ['ride', 22, null, .7, .13, { thick: .84, rivets: .55 }], ['hat', 14, null, .5, .26, { thick: .9 }], ['crash', 18, null, .93, .5, { thick: .85 }] ], [3, 5, 4, 7, 6, 0, 2, 1]),
+    ['ride', 20, null, .62, .6, { thick: .88 }], ['ride', 22, null, .7, .3, { thick: .84, rivets: .55 }], ['hat', 14, null, .5, .26, { thick: .9 }], ['crash', 18, null, .93, .5, { thick: .85 }] ], [3, 5, 4, 7, 6, 0, 2, 1]),
   /* A big shallow bass drum, two floor toms and a hard, tight snare that has to reach the back of the hall. */
   bigband: kit('Big band', { space: .78, walls: .52, close: 1, over: 1.1, away: 1.1, room: .24 }, [
-    ['kick', 24, 14, .18, 1.08, { tight: 1.26, muffle: .16 }], ['snare', 14, 5, .25, .92, { tight: 1.46, snares: .36, force: .85 }],
+    ['kick', 24, 14, .18, 1.08, { tight: 1.26, muffle: .16 }], ['snare', 14, 5, .25, .92, { tight: 1.3, snares: .36, force: .85 }],
     ['tom', 13, 9, .15, .92, { tight: 1.26 }], ['floor', 16, 16, .15, .96, { tight: 1.22 }, 43], ['floor', 16, 16, .15, .96, { tight: 1.04 }, 41],
-    ['hat', 14, null, .86, .42, {}], ['ride', 20, null, .62, .37, {}], ['splash', 6, null, .95, .75, {}], ['crash', 18, null, .96, .52, { thick: .88 }], ['crash', 18, null, .96, .52, { thick: 1 }] ], [1, 8, 5, 6, 9, 7, 3, 4, 0, 2]),
+    ['hat', 14, null, .86, .42, {}], ['ride', 20, null, .62, .58, {}], ['splash', 6, null, .95, .75, {}], ['crash', 18, null, .96, .52, { thick: .88 }], ['crash', 18, null, .96, .52, { thick: 1 }] ], [1, 8, 5, 6, 9, 7, 3, 4, 0, 2]),
   /* Four clean toms down in even steps, lightly taped, close and tidy. */
   fusion: kit('Fusion', { space: .36, walls: .4, close: 1.1, over: 1, away: .6, room: .14 }, [
     ['kick', 22, 14, .1, 1.05, { tight: 1.05, muffle: .55 }], ['snare', 14, 5.5, .25, .92, { tight: 1.22, muffle: .12, snares: .38 }],
     ['tom', 10, 7.5, .13, .95, { tight: 1.08, muffle: .2 }, 50], ['tom', 12, 8, .13, .97, { tight: 1.04, muffle: .2 }, 48], ['floor', 14, 12, .13, 1, { tight: 1.06, muffle: .2 }, 45], ['floor', 16, 14, .13, 1.02, { tight: .98, muffle: .2 }, 41],
-    ['hat', 14, null, .88, .42, { thick: .95 }], ['hat', 14, null, .92, .48, { thick: .95, open: .4 }, 46], ['crash', 18, null, .95, .5, { thick: .85 }], ['ride', 20, null, .6, .32, { thick: .95 }] ], [5, 8, 1, 2, 6, 9, 4, 7, 0, 3])
+    ['hat', 14, null, .88, .42, { thick: .95 }], ['hat', 14, null, .92, .48, { thick: .95, open: .4 }, 46], ['crash', 18, null, .95, .5, { thick: .85 }], ['ride', 20, null, .6, .4, { thick: .95 }] ], [5, 8, 1, 2, 6, 9, 4, 7, 0, 3])
 });
 })();
 /* The order they are listed in, family by family. */

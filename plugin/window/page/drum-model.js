@@ -60,15 +60,16 @@ const ZEROS = (() => {
    heads 2 = second skin below (sigma2, c2 relative to c). body: 'closed' kettle, 'open' tube or two-headed 'shell'.
    b0, b1: decay rate of the skin itself, b0 + b1 f per second. low: extra (or less) loss for the two lowest patterns, (0,1) and (1,1).
    glide: how much a full-force hit raises the tension, fitted to recordings. shell: sines of the shell itself [Hz at stock size, level, seconds].
-   lift: a little more body, to sit as loud in a kit as when its stick was louder. */
+   lift: a little more body, to sit as loud in a kit as when its stick was louder. feel: how much louder a harder hit is, against a skin with nothing done to it:
+   less for a kick and toms, which are kept even in a finished mix. note, desk: see toned. */
 const DRUMS = {
-  snare:  { name: 'Snare', beater: 'stick',      d: .356, depth: .14, sigma: .36, c: 104, heads: 2, sigma2: .16, c2: 1.42, b0: 12, b1: .011, low: [14, 6], glide: .28, snares: .32, hit: .2, lift: 1.2,
+  snare:  { name: 'Snare', beater: 'stick',      d: .356, depth: .14, sigma: .36, c: 104, heads: 2, sigma2: .16, c2: 1.42, b0: 6.5, b1: .011, low: [1, 1], glide: .28, snares: .32, hit: .2, lift: 1.27, feel: 1, note: 190, desk: [-5.3, -4, -3.8, -17, -4.5, -5.5, -.8, 2, -.8],
             shell: [[611, .5, .12], [835, .6, .11], [1064, .5, .1], [1710, .7, .08], [2480, .7, .07], [3650, .5, .05]] },
-  tom:    { name: 'Rack tom', beater: 'stick',   d: .305, depth: .23, sigma: .36, c: 77,  heads: 2, sigma2: .30, c2: 1.06, b0: 8, b1: .0085, low: [-4.2, 5], glide: .72, snares: 0, hit: .13,
+  tom:    { name: 'Rack tom', beater: 'stick',   d: .305, depth: .23, sigma: .36, c: 63,  heads: 2, sigma2: .30, c2: 1.06, b0: 2.6, b1: .0085, low: [-1.6, 2], glide: .72, snares: 0, hit: .13, feel: .62, note: 120, desk: [-4.6, 6, -20, -19.7, -4.8, -4, 1, .8, -2],
             shell: [[540, .6, .1], [790, .6, .09], [1180, .5, .08], [1830, .6, .06], [2900, .4, .05]] },
-  floor:  { name: 'Floor tom', beater: 'stick',  d: .406, depth: .40, sigma: .40, c: 72,  heads: 2, sigma2: .33, c2: 1.08, b0: 7.5, b1: .0085, low: [-4, 5], glide: .8, snares: 0, hit: .13,
+  floor:  { name: 'Floor tom', beater: 'stick',  d: .406, depth: .40, sigma: .40, c: 57,  heads: 2, sigma2: .33, c2: 1.08, b0: 2.7, b1: .0085, low: [-1.5, 2.2], glide: .8, snares: 0, hit: .13, feel: .62, note: 80, desk: [-15.6, -5.6, -3.6, -11.7, -12, -2.3, -1.1, 5, 4.6],
             shell: [[390, .6, .12], [580, .6, .1], [920, .5, .09], [1500, .6, .07], [2500, .4, .05]] },
-  kick:   { name: 'Bass drum', beater: 'pedal',  d: .56,  depth: .45, sigma: .46, c: 68,  heads: 2, sigma2: .36, c2: .9, b0: 19, b1: .016, low: [-3, 6], glide: .62, snares: 0, hit: .12, lift: 1.08,
+  kick:   { name: 'Bass drum', beater: 'pedal',  d: .56,  depth: .45, sigma: .46, c: 57,  heads: 2, sigma2: .36, c2: .9, b0: 13, b1: .016, low: [-4, 5], glide: .62, snares: 0, hit: .12, lift: 1.18, feel: .3, note: 52, desk: [-5.2, 8, -.7, -12.8, -2.9, 3.1, 3.4, .6, 3.1],
             shell: [[260, .5, .1], [410, .5, .09], [680, .4, .08], [1300, .4, .05]] },
   timp:   { name: 'Timpani', beater: 'felt',    d: .656, depth: .41, sigma: .262, c: 122, heads: 1, body: 'closed', b0: .7, b1: .0026, low: [4, 0], glide: .03, snares: 0, hit: .74,
             shell: [[330, .2, .3], [720, .2, .25], [1240, .15, .2]] },
@@ -87,7 +88,7 @@ const BEATERS = {
   stick:  { name: 'Drumstick',   contact: 3.6, order: 1.4, patch: .004, click: 1,   tap: .4,  lo: 500,  hi: 11000, len: .022, gain: 1,   hold: .04, own: [[1130, .10, .035], [2870, .13, .025], [4900, .10, .02]] },
   felt:   { name: 'Felt mallet', contact: 7,   order: 1.9,  patch: .017, click: .10, tap: 1,   lo: 200,  hi: 1500,  len: .03,  gain: 2, hold: .06, own: [] },
   hand:   { name: 'Open hand',   contact: 6, order: 1.6,  patch: .032, click: .3,  tap: 1,   lo: 300,  hi: 7000,  len: .02,  gain: 1.9, hold: .55, scatter: .003, own: [] },
-  pedal:  { name: 'Kick beater', contact: 8,   order: 2,  patch: .02,  click: .5,  tap: .28, lo: 700,  hi: 5200,  len: .012, gain: 2.5, hold: .3, own: [] }
+  pedal:  { name: 'Kick beater', contact: 8,   order: 2,  patch: .02,  click: .5,  tap: .28, lo: 700,  hi: 8000,  len: .012, gain: 2.5, hold: .3, own: [] }
 };
 
 /* Where each drum stands, in metres, for how well its neighbours hear it. */
@@ -171,11 +172,17 @@ const keyOf = (m, n) => MODE_KEYS.findIndex(k => k[0] === m && k[1] === n);
    up and round are what reaches a mic a metre above, and one a metre off on any side on average. */
 /* Past a full-force hit, which is as hard as the recordings go, up to twice as fast a stick. What a hit gains there is mostly bite: the stick is off the skin
    sooner and the tap grows, while the loudness and the pitch drop level off, as a skin near its limit would. This part is judged, not measured. */
+/* The mixing desk. desk says how far an engineer would turn each octave of this drum up or down, in dB, from 45 Hz to 11.5 kHz, and it follows the drum's own note, given
+   for the usual tuning by note, so a small drum is not robbed of its body. Matched to ten professionally recorded kits (StemGMD). */
+const toned = ({ base, main }, f) => {
+  if (!base.note) return 1; const top = Math.log2(2000), l = Math.log2(f), at = l < top ? top - (top - l) * (top - Math.log2(base.note)) / (top - Math.log2(Math.min(1000, Math.max(20, main ? main.f : 0)))) : l;
+  const u = Math.min(8, Math.max(0, at - Math.log2(45))), i = Math.min(7, Math.floor(u)); return Math.pow(10, (base.desk[i] + (base.desk[i + 1] - base.desk[i]) * (u - i)) / 20);
+};
 const beyond = (v, share) => v > 1 ? 1 + share * (v - 1) : v;
 function strike(drum, hit) {
   const b = BEATERS[drum.base.beater], { p, base, a, area } = drum, rnd = rng(hit.seed || (Math.random() * 1e9));
   const v = Math.max(.02, hit.force), loud = beyond(v, .35), over = Math.max(1, v), onHoop = hit.r > 1, r = Math.min(hit.r, .985);
-  const levels = p.levels || [], swing = (hit.raw ? 1 : drum.ref * .27) * b.gain * Math.pow(loud / .75, 1.25);
+  const levels = p.levels || [], swing = (hit.raw ? 1 : drum.ref * .27) * b.gain * Math.pow(loud / .75, 1.25 * (base.feel ?? 1));
   // Harder strokes and strokes near the rim leave the skin sooner, which lets more high sines through.
   const contact = b.contact * 1e-3 * Math.pow(v / .75, -.2) * Math.pow(over, -.35) * (1 - .3 * r * r), fc = .59 / contact;
   const push = f => Math.pow(1 + (f / fc) ** 2, -b.order / 2);
@@ -208,7 +215,7 @@ function strike(drum, hit) {
   let edge = 0, cnt = 0; for (const q of parts) if (q.mode.j > J_MAX - 5) { edge += (q.L * q.L + q.R * q.R) / 2; cnt++; }
   edge = Math.sqrt(edge / (cnt || 1));                                         // level where the one-by-one patterns stop
 
-  const unit = hit.raw ? 0 : .27 * b.gain * Math.pow(loud / .75, 1.45), bite = Math.pow(over, .7);
+  const unit = hit.raw ? 0 : .27 * b.gain * Math.pow(loud / .75, 1.25 * (base.feel ?? 1) + .2), bite = Math.pow(over, .7);
   if (unit) {
     // Above J_MAX the patterns crowd together: a sample of them stands in for the rest.
     const lo = drum.top, hi = 9500, N = 44;
@@ -240,6 +247,7 @@ function strike(drum, hit) {
     }
   }
   for (const q of parts) if (q.kind) q.up = q.round = (q.L + q.R) / 2;         // the tap, the wires and the crowded top carry as they are
+  if (!hit.raw && base.note) for (const q of parts) { const g = toned(drum, q.f); q.L *= g; q.R *= g; q.up *= g; q.round *= g; }
   return { parts, glide: base.glide * p.glide * Math.pow(beyond(v, .2), 1.2) * Math.min(1.1, .5 + b.gain * .5) * (onHoop ? .1 : 1) / (p.tight * p.tight), hold: b.hold, contact };
 }
 
@@ -262,7 +270,7 @@ function packTap(parts, level = 1) {
 function answerer(drum) {
   const { p, a, area } = drum, levels = p.levels || [];
   return drum.modes.filter(q => q.f < 500 && q.hum).map(q => {
-    const { z, m, n } = q, li = keyOf(m, n), lev = li >= 0 && levels[li] != null ? levels[li] : 1, w = TAU * q.f;
+    const { z, m, n } = q, li = keyOf(m, n), lev = (li >= 0 && levels[li] != null ? levels[li] : 1) * toned(drum, q.f), w = TAU * q.f;
     const pick = lev * w * Math.sqrt(1 + (150 / q.f) ** 2) * (q.far * .45 + q.near * besselJ(m, z.j * .5));
     const carry = lev * w * (1 - .55 / (1 + (700 / q.f) ** 4)) * (1 + 6.2 / (1 + (q.f / 400) ** 2));
     return { f: q.f, alpha: q.alpha, L: pick * Math.cos(m * -.38), R: pick * Math.cos(m * .38), up: carry * q.up * Math.cos(m * 1.1), round: carry * q.round, take: Math.abs(TAU * q.hum) / (area * z.norm) * drum.ref };

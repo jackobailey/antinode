@@ -84,6 +84,8 @@ const GAIN = { over: .6, room: .4 };
 /* wet turns all of it up or down together, down to the close mics and the cymbals' overheads alone. */
 const faders = ({ close, over, room, wet = 1 }) => ({ close, straight: over * GAIN.over, over: wet * over * GAIN.over, room: wet * room * GAIN.room, tail: wet * Math.hypot(over * GAIN.over / Math.sqrt(3), room * GAIN.room) });
 
-const api = { PLACES, CARRY, SPILL, MIDDLE, GAIN, room, mics, paths, tail, pieces, faders };
+/* How far left (-1) or right (1) an engineer turns each close mic. Kick and snare stay in the middle, toms run from left to right, hand drums sit a little to their side, and cymbals are placed by where they hang. */
+const sideOf = (t, x, drum) => { const to = (v, m) => Math.max(-m, Math.min(m, v)); return !drum ? to(x * .6, .6) : t === 'kick' || t === 'snare' ? 0 : to(t === 'tom' ? (x - .4) * .9 : t === 'floor' ? .3 + (x - .62) * .4 : x * .3, .45); };
+const api = { sideOf, PLACES, CARRY, SPILL, MIDDLE, GAIN, room, mics, paths, tail, pieces, faders };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RoomModel = api;
 })(typeof self !== 'undefined' ? self : this);

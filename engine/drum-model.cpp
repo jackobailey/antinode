@@ -11,18 +11,19 @@ const Beater BEATERS[] = {
   { 3.6, 1.4, .004, 1, .4, 500, 11000, .022, 1, .04, 0, { { 1130, .10, .035 }, { 2870, .13, .025 }, { 4900, .10, .02 } } },
   { 7, 1.9, .017, .10, 1, 200, 1500, .03, 2, .06, 0, {} },
   { 6, 1.6, .032, .3, 1, 300, 7000, .02, 1.9, .55, .003, {} },
-  { 8, 2, .02, .5, .28, 700, 5200, .012, 2.5, .3, 0, {} }
+  { 8, 2, .02, .5, .28, 700, 8000, .012, 2.5, .3, 0, {} }
 };
 const DrumBase BASES[] = {
-  { "snare", "Snare", STICK, .356, .14, .36, 104, 2, .16, 1.42, 's', 12, .011, { 14, 6 }, .28, .32, .2, { { 611, .5, .12 }, { 835, .6, .11 }, { 1064, .5, .1 }, { 1710, .7, .08 }, { 2480, .7, .07 }, { 3650, .5, .05 } }, { 0, 0 }, .7, 1.2 },
-  { "tom", "Rack tom", STICK, .305, .23, .36, 77, 2, .30, 1.06, 's', 8, .0085, { -4.2, 5 }, .72, 0, .13, { { 540, .6, .1 }, { 790, .6, .09 }, { 1180, .5, .08 }, { 1830, .6, .06 }, { 2900, .4, .05 } }, { .1, .45 }, 1 },
-  { "floor", "Floor tom", STICK, .406, .40, .40, 72, 2, .33, 1.08, 's', 7.5, .0085, { -4, 5 }, .8, 0, .13, { { 390, .6, .12 }, { 580, .6, .1 }, { 920, .5, .09 }, { 1500, .6, .07 }, { 2500, .4, .05 } }, { .62, .05 }, 1 },
-  { "kick", "Bass drum", PEDAL, .56, .45, .46, 68, 2, .36, .9, 's', 19, .016, { -3, 6 }, .62, 0, .12, { { 260, .5, .1 }, { 410, .5, .09 }, { 680, .4, .08 }, { 1300, .4, .05 } }, { .32, .42 }, .45, 1.08 },
+  { "snare", "Snare", STICK, .356, .14, .36, 104, 2, .16, 1.42, 's', 6.5, .011, { 1, 1 }, .28, .32, .2, { { 611, .5, .12 }, { 835, .6, .11 }, { 1064, .5, .1 }, { 1710, .7, .08 }, { 2480, .7, .07 }, { 3650, .5, .05 } }, { 0, 0 }, .7, 1.27, 1, 190, { -5.3, -4, -3.8, -17, -4.5, -5.5, -.8, 2, -.8 } },
+  { "tom", "Rack tom", STICK, .305, .23, .36, 63, 2, .30, 1.06, 's', 2.6, .0085, { -1.6, 2 }, .72, 0, .13, { { 540, .6, .1 }, { 790, .6, .09 }, { 1180, .5, .08 }, { 1830, .6, .06 }, { 2900, .4, .05 } }, { .1, .45 }, 1, 1, .62, 120, { -4.6, 6, -20, -19.7, -4.8, -4, 1, .8, -2 } },
+  { "floor", "Floor tom", STICK, .406, .40, .40, 57, 2, .33, 1.08, 's', 2.7, .0085, { -1.5, 2.2 }, .8, 0, .13, { { 390, .6, .12 }, { 580, .6, .1 }, { 920, .5, .09 }, { 1500, .6, .07 }, { 2500, .4, .05 } }, { .62, .05 }, 1, 1, .62, 80, { -15.6, -5.6, -3.6, -11.7, -12, -2.3, -1.1, 5, 4.6 } },
+  { "kick", "Bass drum", PEDAL, .56, .45, .46, 57, 2, .36, .9, 's', 13, .016, { -4, 5 }, .62, 0, .12, { { 260, .5, .1 }, { 410, .5, .09 }, { 680, .4, .08 }, { 1300, .4, .05 } }, { .32, .42 }, .45, 1.18, .3, 52, { -5.2, 8, -.7, -12.8, -2.9, 3.1, 3.4, .6, 3.1 } },
   { "timp", "Timpani", FELT, .656, .41, .262, 122, 1, 0, 0, 'c', .7, .0026, { 4, 0 }, .03, 0, .74, { { 330, .2, .3 }, { 720, .2, .25 }, { 1240, .15, .2 } }, { -.3, .95 }, 1 },
   { "conga", "Conga", HAND, .28, .70, 1.15, 142, 1, 0, 0, 'o', 5, .012, { 0, 2 }, .07, 0, .5, { { 470, .5, .1 }, { 880, .5, .07 }, { 1420, .4, .05 } }, { -.75, .1 }, 1 },
   { "frame", "Frame drum", HAND, .46, .07, .55, 78, 1, 0, 0, 'o', 5, .012, { -1, 1 }, .3, 0, .55, { { 360, .4, .08 }, { 640, .4, .06 }, { 1190, .4, .05 } }, { -.6, .5 }, 1 }
 };
 double skinLoss(const DrumBase &d, double f, double muffle) { return d.b0 + d.b1 * f / (1 + f / 9000) + muffle * muffle * (26 + .09 * f / (1 + f / 4000)); }
+double toned(const Drum &D, double f) { const DrumBase &d = BASES[D.p.type]; if (!d.note) return 1; const double top = std::log2(2000), l = std::log2(f), at = l < top ? top - (top - l) * (top - std::log2(d.note)) / (top - std::log2(clamp(D.mainF(), 20, 1000))) : l, u = clamp(at - std::log2(45), 0, 8); const int i = std::min(7, (int)u); return std::pow(10, (d.desk[i] + (d.desk[i + 1] - d.desk[i]) * (u - i)) / 20); }
 double beyond(double v, double share) { return v > 1 ? 1 + share * (v - 1) : v; }
 }
 const DrumBase &drumBase(int t) { return BASES[t]; }
@@ -99,7 +100,7 @@ std::shared_ptr<const Drum> buildDrum(const DrumSound &p) {
 
 Struck strike(const Drum &drum, const Hit &hit, const DrumPlace &at, std::vector<Part> &parts) {
   const DrumSound &p = drum.p; const DrumBase &base = BASES[p.type]; const Beater &b = BEATERS[base.beater]; const double a = drum.a, area = drum.area; Chance rnd(hit.seed); const auto &Z = zeros(); parts.clear(); (void)a;
-  const double v = std::max(.02, hit.force), loud = beyond(v, .35), over = std::max(1., v), r = std::min(hit.r, .985); const bool onHoop = hit.r > 1; const double swing = (hit.raw ? 1 : drum.ref * .27) * b.gain * std::pow(loud / .75, 1.25);
+  const double v = std::max(.02, hit.force), loud = beyond(v, .35), over = std::max(1., v), r = std::min(hit.r, .985); const bool onHoop = hit.r > 1; const double swing = (hit.raw ? 1 : drum.ref * .27) * b.gain * std::pow(loud / .75, 1.25 * base.feel);
   const double contact = b.contact * 1e-3 * std::pow(v / .75, -.2) * std::pow(over, -.35) * (1 - .3 * r * r), fc = .59 / contact; const auto push = [&](double f) { return std::pow(1 + sq(f / fc), -b.order / 2); };
   const double low = drum.mainF(), amp = over > 1 ? swing * std::pow(1 + sq(low / fc * std::pow(over, .35)), -b.order / 2) / push(low) : swing, skin = onHoop ? .3 : 1; const auto late = [&] { return b.scatter ? std::pow(rnd(), 1.6) * b.scatter : 0; }; double E = 0;
   for (size_t qi = 0; qi < drum.modes.size(); qi++) {
@@ -113,7 +114,7 @@ Struck strike(const Drum &drum, const Hit &hit, const DrumPlace &at, std::vector
   }
   for (Part &q : parts) q.w /= E ? E : 1;
   double edge = 0; int cnt = 0; for (const Part &q : parts) if (drum.modes[q.mode].j > J_MAX - 5) { edge += (q.L * q.L + q.R * q.R) / 2; cnt++; } edge = std::sqrt(edge / (cnt ? cnt : 1));
-  const double unit = hit.raw ? 0 : .27 * b.gain * std::pow(loud / .75, 1.45), bite = std::pow(over, .7);
+  const double unit = hit.raw ? 0 : .27 * b.gain * std::pow(loud / .75, 1.25 * BASES[p.type].feel + .2), bite = std::pow(over, .7);
   const auto put = [&](double f, double alpha, double L, double R, double phase, double delay, double onset, double sus, int kind) { Part o; o.f = f; o.alpha = alpha; o.L = L; o.R = R; o.up = o.round = (L + R) / 2; o.phase = phase; o.delay = delay; o.onset = onset; o.sus = sus; o.kind = kind; o.w = 0; o.g = 0; o.mode = -1; parts.push_back(o); };
   if (unit) {
     /* The order in which chance is asked matters: one number after another, as they stand in the browser's version. */
@@ -138,6 +139,7 @@ Struck strike(const Drum &drum, const Hit &hit, const DrumPlace &at, std::vector
       }
     }
   }
+  if (!hit.raw && base.note) for (Part &q : parts) { const double g = toned(drum, q.f); q.L *= g; q.R *= g; q.up *= g; q.round *= g; }
   return { base.glide * p.glide * std::pow(beyond(v, .2), 1.2) * std::min(1.1, .5 + b.gain * .5) * (onHoop ? .1 : 1) / (p.tight * p.tight), b.hold, contact };
 }
 int pack(const std::vector<Part> &parts, double level, double *o) {      /* through floats, as in the browser */
@@ -146,7 +148,7 @@ int pack(const std::vector<Part> &parts, double level, double *o) {      /* thro
 
 static void answerer(Drum &D) {
   const auto &Z = zeros(); for (const Mode &q : D.modes) if (q.f < 500 && q.hum) {
-    const Zero &z = Z[q.z]; const int m = q.m; const double w = TAU * q.f, pick = q.lev * w * std::sqrt(1 + sq(150 / q.f)) * (q.far * .45 + q.near * z.half), carry = q.lev * w * (1 - .55 / (1 + sq(sq(700 / q.f)))) * (1 + 6.2 / (1 + sq(q.f / 400)));
+    const Zero &z = Z[q.z]; const int m = q.m; const double w = TAU * q.f, lev = q.lev * toned(D, q.f), pick = lev * w * std::sqrt(1 + sq(150 / q.f)) * (q.far * .45 + q.near * z.half), carry = lev * w * (1 - .55 / (1 + sq(sq(700 / q.f)))) * (1 + 6.2 / (1 + sq(q.f / 400)));
     D.answers.push_back({ q.f, q.alpha, pick * std::cos(m * -.38), pick * std::cos(m * .38), carry * q.up * std::cos(m * 1.1), carry * q.round, std::fabs(TAU * q.hum) / (D.area * z.norm) * D.ref });
   }
 }

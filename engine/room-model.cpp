@@ -1,4 +1,5 @@
 #include "room-model.h"
+#include "drum-model.h"
 #include <vector>
 namespace antinode {
 const Spot DRUM_AT[] = { { 0, 0, .65 }, { .1, .45, .8 }, { .62, .05, .6 }, { .32, .42, .3 }, { -.3, .95, .8 }, { -.75, .1, .75 }, { -.6, .5, 1 } }, CYMBAL_AT[] = { { -.42, .22, .95 }, { -.32, .85, 1.35 }, { .85, .62, 1.1 }, { .2, .9, 1.3 }, { 1.05, .15, 1.35 } };
@@ -42,5 +43,6 @@ bool tailOf(const House &R, double rate, std::vector<float> &L, std::vector<floa
   }
   return true;
 }
+double sideOf(bool drum, int t, double x) { return !drum ? clamp(x * .6, -.6, .6) : t == KICK || t == SNARE ? 0 : clamp(t == TOM ? (x - .4) * .9 : t == FLOOR ? .3 + (x - .62) * .4 : x * .3, -.45, .45); }
 Faders fadersOf(double close, double over, double room, double wet) { constexpr double OVER = .6, ROOM = .4; return { close, wet * over * OVER, wet * room * ROOM, wet * std::hypot(over * OVER / std::sqrt(3.), room * ROOM), over * OVER }; }
 }

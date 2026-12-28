@@ -12,18 +12,21 @@ const CymbalModel = (() => {
   /* law: [c1, k1, c2, k2], the lower of c1 M^k1 and c2 M^k2, in Hz at the stock size. hit: where it is usually struck.
      fit: what was matched to recordings of real cymbals. W: how loudly each half-octave band is heard, in dB. a: how fast it
      dies, per second. k, p, g: energy passes upward at k E^p 2^(g x) per second, x octaves above 1 kHz, and s is
-     the share that skips on past each band. The ride is a little splashier than what was matched: its top is stronger, fed sooner and slower to die. til: extra brightness of hard hits. The hi-hat has three fits: closed, half
+     the share that skips on past each band. The ride is a little splashier than what was matched: its top is stronger, fed sooner and slower to die. til: extra brightness of hard hits.
+     W, a, rise and stick are set as an engineer would set them: each cymbal's level against the kick and snare, its tone, how soon it is gone and how much of
+     it is stick are the middle of ten professionally recorded kits (StemGMD). rise: how many dB louder ten times the force is. stick: the wood's own
+     notes, then the bottom and the top of its tick, in dB. The hi-hat has three fits: closed, half
      open and open. */
   const CYMBALS = {
     hat: { name: 'Hi-hat', d: .356, law: [20.6, 1.47, 20.6, 1.47], hit: .8, split: .016, fit: [
-      { W: [-38.3, -28.7, -14.3, -7, -5.3, -7.7, -6.9, -5.2, -2.6, 5.8, 10.5, 13, 10.8, 7.1], a: [6.82, 10.1, 14.8, 21.9, 24.9, 25.9, 27.1, 27.2, 26.3, 25.4, 25.4, 27.9, 30.5, 33.5], k: 7.98, p: .46, g: .28, til: -1.45, s: .66 },
-      { W: [-50.1, -38.5, -17.3, 4, -6.8, -11.5, -11.7, -10.8, -7.9, -1.4, 3.6, 6.6, 4.2, .1], a: [.69, 2.13, 6.58, 20.4, 15.8, 7.71, 3.77, 2.64, 2.65, 2.66, 3.08, 5.47, 9.72, 17.3], k: .34, p: .1, g: -.59, til: -.91, s: .61 },
-      { W: [-53.2, -41.4, -31.5, -4.1, -8.4, -15.4, -13.8, -14.4, -10.6, -2, 2.4, 4.6, 3.5, -3.4], a: [.36, 1.12, 3.49, 10.8, 8.3, 3.97, 1.9, 1.45, 1.74, 2.1, 2.66, 3.92, 5.78, 8.52], k: .14, p: .1, g: -.58, til: .35, s: .31 }] },
-    crash: { name: 'Crash', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .96, split: .016, fit: [{ W: [-28, -24.3, -11.6, -6.4, -7, -15.4, -18.4, -14.1, -2.7, 2.4, 2.7, 2.2, -1.3, -5], a: [.2, .84, 3.52, 14.8, 9.48, 3.26, 1.12, .89, 1.65, 3.06, 5.89, 12.8, 27.7, 60], k: 10.8, p: .71, g: .16, til: .74, s: .39 }] },
-    ride: { name: 'Ride', d: .508, law: [11.6, 1.67, 16, 1.46], hit: .6, split: .012, fit: [{ W: [-35.5, -28.1, -18.1, -14, -16.4, -16.7, -11.2, -5.3, 2.1, 5, 6.2, 5.2, 1.3, -12], a: [.32, .56, .97, 1.7, 1.66, 1.33, 1.07, 1.18, 1.76, 2.57, 3.57, 4.36, 5.53, 7.17], k: .51, p: .19, g: 1, til: .16, s: .23 }],
+      { W: [-53.5, -45.5, -32.5, -25.7, -24.4, -26.4, -25.2, -22.6, -19.4, -11.8, -7.3, -1.9, -1.7, -5.4], a: [10.2, 15.1, 22.2, 32.8, 37.3, 38.8, 40.7, 40.8, 39.5, 38.1, 38.1, 41.8, 45.8, 50.2], k: 7.98, p: .46, g: .28, til: -1.45, s: .66, rise: 40, stick: [-12.3, 1.3, 3.9] },
+      { W: [-54.4, -47.6, -30.5, -9, -19.6, -23.6, -22.8, -19, -13.5, -6.5, -.7, 5.6, 5.9, 1.8], a: [1.21, 3.73, 11.5, 35.7, 27.7, 13.5, 6.6, 4.62, 4.64, 4.66, 5.39, 9.57, 17, 30.3], k: .34, p: .1, g: -.59, til: -.91, s: .61, rise: 34, stick: [-4.6, 4.4, 9.9] },
+      { W: [-46.6, -42.9, -39.7, -11.4, -14.8, -20.9, -17.8, -13.3, -5, 5.3, 11.7, 17.5, 19.4, 12.5], a: [.72, 2.24, 6.98, 21.6, 16.6, 7.94, 3.8, 2.9, 3.48, 4.2, 5.32, 7.84, 11.6, 17], k: .14, p: .1, g: -.58, til: .35, s: .31, rise: 28, stick: [3.5, 8.5, 16.9] }] },
+    crash: { name: 'Crash', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .96, split: .016, fit: [{ W: [-42, -37.6, -24.8, -22, -23.3, -23.9, -20.6, -18, -8.4, -5.6, -6.8, -4.4, -5.5, -9.2], a: [.2, .84, 3.52, 14.8, 9.48, 3.26, 1.12, .89, 1.65, 3.06, 5.89, 12.8, 27.7, 60], k: 10.8, p: .71, g: .16, til: .74, s: .39, rise: 19, stick: [-7.2, -5.6, -5.8] }] },
+    ride: { name: 'Ride', d: .508, law: [11.6, 1.67, 16, 1.46], hit: .6, split: .012, fit: [{ W: [-53.7, -52.6, -47.4, -40, -38.9, -34.2, -24.9, -21.9, -16.6, -12.3, -9, -4.9, -4.5, -17.8], a: [.43, .76, 1.31, 2.29, 2.24, 1.8, 1.44, 1.59, 2.38, 3.47, 4.82, 5.89, 7.47, 9.68], k: .51, p: .19, g: 1, til: .16, s: .23, rise: 23, stick: [-10.3, 5.2, 15.4] }],
       zones: { bow: [-16.6, 8.1, .7, -3.8, -1.2, -4.6, -4.5, -1.6, -2.7, -.3, 3, 3.7, 4.4, 8.5], bell: [-17, 2.5, -1.2, .8, -5.4, -1.6, -1.2, -3.8, -2.2, -2.9, 5.7, 8.2, 6.4, 11.8], lift: [2.9, -5.3] } },
-    splash: { name: 'Splash', d: .254, law: [30, 1.75, 41, 1.56], hit: .95, split: .02, fit: [{ W: [-42.6, -35.7, -31.4, -12.5, -3.9, -7.7, -8.9, -10.6, -1.6, 5.9, 5.3, 5.8, 2.9, -3.8], a: [.2, .84, 3.5, 14.6, 12.1, 5.78, 2.77, 2.64, 4.96, 9.34, 16.1, 21.1, 27.7, 36.3], k: 12.9, p: .5, g: .25, til: .15, s: .26 }] },
-    china: { name: 'China', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .95, split: .024, fit: [{ W: [-35.1, -33.9, -30.3, -32.9, -21.6, -14.8, -6.9, -3.7, 3.2, 6.9, 7.7, 4, .6, -8.6], a: [1.38, 1.2, 1.05, .91, 1.15, 1.64, 2.35, 2.95, 3.23, 3.55, 3.9, 4.33, 4.81, 5.34], k: .14, p: .1, g: .32, til: 1, s: .13 }] }
+    splash: { name: 'Splash', d: .254, law: [30, 1.75, 41, 1.56], hit: .95, split: .02, fit: [{ W: [-52.3, -45.4, -41.1, -22.2, -13.6, -17.4, -18.6, -20.3, -11.3, -3.8, -4.4, -3.9, -6.8, -13.5], a: [.2, .84, 3.5, 14.6, 12.1, 5.78, 2.77, 2.64, 4.96, 9.34, 16.1, 21.1, 27.7, 36.3], k: 12.9, p: .5, g: .25, til: .15, s: .26, rise: 21, stick: [-9.7, -9.7, -9.7] }] },
+    china: { name: 'China', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .95, split: .024, fit: [{ W: [-44.4, -43.2, -39.6, -42.2, -30.9, -24.1, -16.2, -13, -6.1, -2.4, -1.6, -5.3, -8.7, -17.9], a: [1.38, 1.2, 1.05, .91, 1.15, 1.64, 2.35, 2.95, 3.23, 3.55, 3.9, 4.33, 4.81, 5.34], k: .14, p: .1, g: .32, til: 1, s: .13, rise: 21, stick: [-9.3, -9.3, -9.3] }] }
   };
   /* What a hit on the bow or the bell feeds each band, against one on the edge, in dB. Measured on an 18 inch crash ride. */
   const ZONES = { bow: [-3, -4.4, -8.3, -12.1, -5.8, -11.7, -3.2, 0, -.4, -3.5, 5.3, 13.8, 16.4, 16.6], bell: [-7.9, -13, -5.3, -5.1, .1, -2.9, -3.9, 3.3, 5.2, 3.6, 6.7, 7.1, 7.7, 4.1], lift: [-1.3, -3.7] };
@@ -68,7 +71,7 @@ const CymbalModel = (() => {
   function buildCymbal(p) {
     const base = CYMBALS[p.cymbal], grow = Math.pow(base.d * 100 / p.size, 2) * p.thick, law = [base.law[0] * grow, base.law[1], base.law[2] * grow, base.law[3]];
     const open = clamp(p.open, 0, 1) * (base.fit.length - 1), at = Math.min(Math.max(0, base.fit.length - 2), Math.floor(open)), u = open - at, A = base.fit[at], B = base.fit[at + 1] || A;
-    const mix = (a, b) => a + (b - a) * u, geo = (a, b) => Math.exp(mix(Math.log(a), Math.log(b))), fit = { W: A.W.map((v, i) => mix(v, B.W[i])), a: A.a.map((v, i) => geo(v, B.a[i])), k: geo(A.k, B.k), p: mix(A.p, B.p), g: mix(A.g, B.g), til: mix(A.til, B.til), s: mix(A.s, B.s) };
+    const mix = (a, b) => a + (b - a) * u, geo = (a, b) => Math.exp(mix(Math.log(a), Math.log(b))), fit = { W: A.W.map((v, i) => mix(v, B.W[i])), a: A.a.map((v, i) => geo(v, B.a[i])), k: geo(A.k, B.k), p: mix(A.p, B.p), g: mix(A.g, B.g), til: mix(A.til, B.til), s: mix(A.s, B.s), rise: mix(A.rise, B.rise), stick: A.stick.map((v, i) => mix(v, B.stick[i])) };
     const cup = cupOf(p), dies = Math.pow(2, -.5 * cup), slide = .45 * Math.log2(grow), rnd = rng(7 + 97 * Object.keys(CYMBALS).indexOf(p.cymbal));      // a smaller or thicker cymbal is brighter all over
     const modes = [], top = 160 * Math.pow(2, COMBS / 2) / 1.012;
     for (let n = 0; n < 60; n++) for (let m = n ? 0 : 2; m < 400; m++) { const f = pitch(law, m + RING * n); if (f > top) break; modes.push({ m, n, f }); if (m) modes.push({ m, n, f, twin: true }); }
@@ -104,8 +107,8 @@ const CymbalModel = (() => {
   function strike(cym, hit) {
     const { modes, n, band, fit, base, p } = cym, r = clamp(hit.r, .02, 1), hard = Math.max(.02, hit.force), v = hard > 1 ? 1 + .45 * (hard - 1) : hard, rnd = rng(hit.seed || 1 + Math.floor(Math.random() * 2e9));
     const cup = cupOf(p), wide = BELL * (1 + cup), onBell = (1 - smooth(wide - .04, wide + .1, r)) * Math.min(1, 2 * (1 + cup)), onEdge = smooth(.78, .95, r), onBow = 1 - onBell - onEdge, Z = base.zones || ZONES, lower = .8 * Math.log2(Math.max(.4, 1 + cup)), ping = b => cup ? curve(Z.bell, X[b] + lower) : Z.bell[b];      // a bigger bell has a lower note
-    const amp = 25 * Math.log10(v) + Z.lift[0] * onBow + (Z.lift[1] + 3 * cup) * onBell, E = new Float64Array(NB); let norm = 0;
-    for (let b = 0; b < NB; b++) { const x = X[b] - X[0]; norm += Math.pow(10, -.6 * x); E[b] = Math.pow(10, (amp + (-6 + fit.til * amp / 10) * x + Z.bow[b] * onBow + ping(b) * onBell) / 10); }
+    const amp = 25 * Math.log10(v) + Z.lift[0] * onBow + (Z.lift[1] + 3 * cup) * onBell, more = (fit.rise - 25) * Math.log10(v / .75), E = new Float64Array(NB); let norm = 0;
+    for (let b = 0; b < NB; b++) { const x = X[b] - X[0]; norm += Math.pow(10, -.6 * x); E[b] = Math.pow(10, (amp + more + (-6 + fit.til * amp / 10) * x + Z.bow[b] * onBow + ping(b) * onBell) / 10); }
     const out = new Float64Array(n), sum = new Float64Array(NB);
     if (cym.at?.r !== r) cym.at = { r, h: Float64Array.from(modes, q => q.x === null ? height(q.m, q.n, r) * (q.m ? 1.4 : 1) : roughHeight(q, r) * .8) };      // most hits land where the last one did
     for (let i = 0; i < n; i++) {
@@ -114,12 +117,12 @@ const CymbalModel = (() => {
       out[i] = e; sum[band[i]] += e * e;
     }
     for (let i = 0; i < n; i++) out[i] *= Math.sqrt(E[band[i]] / norm / (sum[band[i]] + 1e-12));
-    return { amp: out, E: E.map(e => e / norm), keep: 1 - .05 * onBow - .12 * onEdge * v, tap: tap(v, onBell, onEdge, rnd) };
+    return { amp: out, E: E.map(e => e / norm), keep: 1 - .05 * onBow - .12 * onEdge * v, tap: tap(v, fit.stick, onEdge, rnd) };
   }
-  function tap(v, onBell, onEdge, rnd) {                       // the wood of the stick: two of its own notes and a very short tick
-    const parts = [], g = .035 * Math.pow(v / .75, 1.3) * (1 - .5 * onEdge);
-    for (const [f, l, t] of [[1130, .5, .03], [2870, .8, .022], [4900, .6, .016]]) parts.push({ f: f * (.99 + .02 * rnd()), alpha: 6.9 / t, L: g * l, R: g * l, phase: 0, delay: 0, onset: 0, kind: 3, w: 0 });
-    for (let i = 0; i < 24; i++) { const f = 2500 * Math.pow(4.5, (i + rnd()) / 24), s = rnd() < .5 ? -1 : 1, q = g * .22 * (.4 + rnd()); parts.push({ f, alpha: 900, L: s * q, R: s * q * (.7 + .6 * rnd()), phase: 0, delay: 0, onset: 0, kind: 3, w: 0 }); }
+  function tap(v, [own, from, to], onEdge, rnd) {              // the stick: three notes of its own wood and a very short tick
+    const parts = [], g = .035 * Math.pow(v / .75, 1.3) * (1 - .5 * onEdge), wooden = g * Math.pow(10, own / 20), step = Math.pow(10, (to - from) / 480); let quick = g * .22 * Math.pow(10, from / 20);
+    for (const [f, l, t] of [[1130, .5, .03], [2870, .8, .022], [4900, .6, .016]]) parts.push({ f: f * (.99 + .02 * rnd()), alpha: 6.9 / t, L: wooden * l, R: wooden * l, phase: 0, delay: 0, onset: 0, kind: 3, w: 0 });
+    for (let i = 0; i < 24; i++) { const f = 2500 * Math.pow(4.5, (i + rnd()) / 24), s = rnd() < .5 ? -1 : 1, q = quick * (.4 + rnd()); quick *= step; parts.push({ f, alpha: 900, L: s * q, R: s * q * (.7 + .6 * rnd()), phase: 0, delay: 0, onset: 0, kind: 3, w: 0 }); }
     return parts;
   }
   /* What the sine bank needs to know to keep this cymbal ringing. */
