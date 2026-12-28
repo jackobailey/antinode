@@ -1,10 +1,8 @@
 <div align="center">
 
-<br>
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/antinode-dark.svg">
-  <img src="docs/images/antinode-light.svg" alt="Antinode" width="468">
+  <img src="docs/images/antinode-light.svg" alt="Antinode" width="500">
 </picture>
 
 <br><br>
