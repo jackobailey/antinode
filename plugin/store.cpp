@@ -1,10 +1,13 @@
 #include "store.h"
 #include <algorithm>
+#include <cctype>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
 #include <sstream>
+#include <thread>
 #include <vector>
 #if defined(__APPLE__)
 #include <pwd.h>
@@ -27,8 +30,15 @@ Store::Store() {
 #endif
 }
 static bool readAll(const fs::path &p, std::string &out) { std::ifstream f(p, std::ios::binary); if (!f) return false; std::ostringstream s; s << f.rdbuf(); out = s.str(); return true; }
+/* On Windows a file cannot be replaced or deleted while another program has it open, as one that looks for viruses does for a moment. So it is tried again, for a fifth of a second. */
+template <class F> static bool insist(F &&f) {
+#ifdef _WIN32
+  for (int i = 0; i < 20; i++) { std::error_code e; f(e); if (!e) return true; std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+#endif
+  std::error_code e; f(e); return !e;
+}
 /* Written beside the old one first and then put in its place, so that a crash or a full disk never leaves half a kit. */
-static bool writeAll(const fs::path &p, const std::string &text) { std::error_code e; fs::create_directories(p.parent_path(), e); fs::path half = p; half += ".new"; { std::ofstream f(half, std::ios::binary | std::ios::trunc); f << text; f.flush(); if (!f) { f.close(); fs::remove(half, e); return false; } } fs::rename(half, p, e); if (e) { std::error_code no; fs::remove(half, no); return false; } return true; }
+static bool writeAll(const fs::path &p, const std::string &text) { std::error_code e; fs::create_directories(p.parent_path(), e); fs::path half = p; half += ".new"; { std::ofstream f(half, std::ios::binary | std::ios::trunc); f << text; f.flush(); if (!f) { f.close(); fs::remove(half, e); return false; } } if (insist([&](std::error_code &no) { fs::rename(half, p, no); })) return true; fs::remove(half, e); return false; }
 static bool goodId(const std::string &s) { if (s.empty() || s.size() > 60) return false; for (char c : s) if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return false; return true; }
 /* A file is one kit in the form library.js describes, plus the id and the time. One without an id, from someone else, gets one from its name. */
 static std::string idOf(const std::string &stem) { unsigned long long h = 1469598103934665603ull; for (unsigned char c : stem) h = (h ^ c) * 1099511628211ull; return "f" + std::to_string(h); }
@@ -37,13 +47,13 @@ static bool readKit(const fs::path &p, Json &out) {
   std::string id = j["id"].str, name = j["name"].str; const std::string stem = p.stem().u8string(); if (!goodId(id)) id = idOf(stem); if (name.empty()) name = stem;
   out = Json::thing(); out.put("id", id).put("name", name).put("at", j["at"].in(0, 1e15, 0)).put("sent", true).put("kit", j); return true;
 }
-static std::vector<fs::path> files(const std::string &folder) { std::vector<fs::path> l; std::error_code e; for (fs::directory_iterator i(at(folder) / "Kits", e), end; !e && i != end; i.increment(e)) if (i->path().extension() == ".json") l.push_back(i->path()); return l; }
+static std::vector<fs::path> files(const std::string &folder) { std::vector<fs::path> l; std::error_code e; for (fs::directory_iterator i(at(folder) / "Kits", e), end; !e && i != end; i.increment(e)) try { if (i->path().extension() == ".json" && !i->path().u8string().empty()) l.push_back(i->path()); } catch (...) {} return l; }      /* catch: Windows lets a file have a name that is not proper text, and then there is no saying it */
 static bool same(const fs::path &a, const fs::path &b) { std::error_code e; return a == b || fs::equivalent(a, b, e); }      /* some disks give a name back spelled another way */
 /* What a kit's file is called: its name, so that a person can find it and send it to a friend. */
 static std::string titled(const std::string &name) {
   std::string n; for (char c : name) n += (unsigned char)c < 32 || std::string("<>:\"/\\|?*").find(c) != std::string::npos ? '-' : c; while (!n.empty() && (n.back() == '.' || n.back() == ' ')) n.pop_back(); if (n.empty() || n[0] == '.') n = "kit " + n;
 #ifdef _WIN32
-  { std::string low; for (char c : n) { if (c == '.') break; low += (char)std::tolower((unsigned char)c); } const bool port = low.size() == 4 && (low.compare(0, 3, "com") == 0 || low.compare(0, 3, "lpt") == 0) && low[3] >= '0' && low[3] <= '9'; if (port || low == "con" || low == "prn" || low == "aux" || low == "nul") n = "kit " + n; }      /* names Windows keeps for itself */
+  { std::string low; for (char c : n) { if (c == '.') break; low += (char)std::tolower((unsigned char)c); } while (!low.empty() && low.back() == ' ') low.pop_back(); const bool port = low.size() == 4 && (low.compare(0, 3, "com") == 0 || low.compare(0, 3, "lpt") == 0) && low[3] >= '0' && low[3] <= '9'; if (port || low == "con" || low == "prn" || low == "aux" || low == "nul" || low == "conin$" || low == "conout$") n = "kit " + n; }      /* names Windows keeps for itself */
 #endif
   return n;
 }
@@ -63,9 +73,9 @@ bool Store::save(const Json &r) {
   std::lock_guard<std::mutex> g(lock); const std::string id = r["id"].str, name = r["name"].str; if (!goodId(id) || !r["kit"]["rows"].is(Json::LIST)) return false;
   const auto had = all(folder); const std::string n = folder + "/Kits/" + titled(name); fs::path p; for (int i = 1; i < 1000 && p.empty(); i++) { const fs::path q = at(n + (i > 1 ? " " + std::to_string(i) : "") + ".json"); std::error_code e; if (!fs::exists(q, e) || std::any_of(had.begin(), had.end(), [&](const File &f) { return f.id() == id && same(f.p, q); })) p = q; } if (p.empty()) return false;
   Json j = r["kit"]; j.put("format", "antinode-kit").put("version", 1).put("name", name).put("id", id).put("at", r["at"].in(0, 1e15, 0)); if (!writeAll(p, j.text() + "\n")) return false;
-  for (const File &f : had) if (f.id() == id && !same(f.p, p)) { std::error_code e; fs::remove(f.p, e); } changes++; return true;      /* it had another name before */
+  for (const File &f : had) if (f.id() == id && !same(f.p, p)) insist([&](std::error_code &e) { fs::remove(f.p, e); }); changes++; return true;      /* it had another name before */
 }
-bool Store::remove(const std::string &id) { std::lock_guard<std::mutex> g(lock); bool any = false; for (const File &f : all(folder)) if (f.id() == id) { std::error_code e; any |= fs::remove(f.p, e); } if (any) changes++; return any; }
+bool Store::remove(const std::string &id) { std::lock_guard<std::mutex> g(lock); bool any = false; for (const File &f : all(folder)) if (f.id() == id) any |= insist([&](std::error_code &e) { fs::remove(f.p, e); }); if (any) changes++; return any; }
 Json Store::look() { std::lock_guard<std::mutex> g(lock); std::string text; Json j; return readAll(at(folder) / "window.json", text) && Json::read(text, j) ? j : Json(); }
 void Store::keepLook(const Json &j) { std::lock_guard<std::mutex> g(lock); writeAll(at(folder) / "window.json", j.text() + "\n"); }
 }
