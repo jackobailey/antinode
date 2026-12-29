@@ -112,7 +112,7 @@ bool Desk::play(float *l, float *r, int n, const Note *notes, int count) {
 
 /* ---------- The window ---------- */
 std::string Desk::boot() {
-  Json j = Json::thing(); { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); j.put("state", kit.state()); written(); j.put("letter", letter); heard = 0; } const int seen = Store::one().changes; Json own = Store::one().kits(); const bool many = own.text().size() > 500000; kitsSeen = many ? seen - 1 : seen; j.put("late", many).put("kits", many ? Json::array() : std::move(own));      /* Windows takes a page of no more than 2 MB. Hundreds of kits come with the first news instead */
+  Json j = Json::thing(); { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); j.put("state", kit.state()); written(); j.put("letter", letter); heard = 0; } const int seen = Store::one().changes; Json own = Store::one().kits(); const bool many = own.text().size() > 500000; kitsSeen = many ? seen - 1 : seen; j.put("late", many).put("kits", many ? Json::array() : std::move(own));      /* Windows takes a page of no more than 2 MB. Hundreds of kits come with the first news instead, and late says so */
   { std::lock_guard<std::mutex> p(stage); Struck1 s; if (player) while (player->told.take(s)) {} } watched = true; toldAt = ms(); return j.text();
 }
 /* As layout() in window.js works it out, on a screen with two dots to a pixel. */

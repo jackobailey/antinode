@@ -11,7 +11,8 @@ const INKS = {
 const view = { look: 'pale', fold: false, zoom: 1, tab: 'sound' }; let T = INKS.pale, u = 1, u2 = 1;      // u: screen pixels per pixel at 100%, in the kit and in the settings
 
 /* ---------- Words and numbers ---------- */
-const pct = v => Math.round(v * 100) + '%', secs = v => v < .0005 ? 'none' : v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(1) + ' s';
+const tenths = v => (Math.floor(v * 10 + .5 + 1e-6) / 10).toFixed(1);      // as Kit::words does it for the host. A half is rounded up even if the computer has it as a hair less
+const pct = v => Math.round(v * 100) + '%', secs = v => v < .0005 ? 'none' : v < 1 ? Math.round(v * 1000) + ' ms' : tenths(v) + ' s';
 const lin = (a, b) => ({ to: x => a + (b - a) * x, from: v => (v - a) / (b - a) }), exp = (a, b) => ({ to: x => a * Math.pow(b / a, x), from: v => Math.log(v / a) / Math.log(b / a) }), pow = (max, p) => ({ to: x => max * Math.pow(x, p), from: v => Math.pow(v / max, 1 / p) });
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], midiName = n => NOTES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 2), note = f => midiName(Math.round(69 + 12 * Math.log2(f / 440)));      // octaves as Ableton counts them: middle C is C3
 const drum = w => w.kind === 'drum', type = E.typeOf;
@@ -29,7 +30,7 @@ const ORDER = {      // Row by row: what it is made of (white) with the hit (red
 };
 const loud = v => v < .005 ? 'off' : pct(v), WHOLE = {
   volume: ['volume', 'd', lin(0, 1), pct, .8], room: ['reverb', 'd', lin(0, .7), v => v < .002 ? 'off' : pct(v / .7), .18], ring: ['spill', 'd', pow(3, 1.585), v => v < .005 ? 'off' : pct(Math.pow(v / 3, 1 / 1.585)), 0],
-  close: ['close mics', 'c', pow(3, 1.585), loud, 1, 'close'], over: ['overheads', 'c', pow(3, 1.585), loud, 1], away: ['room mics', 'c', pow(3, 1.585), loud, 1, 'room'], walls: ['walls', 'a', lin(0, 1), v => v < .12 ? 'curtains' : v < .36 ? 'soft' : v < .64 ? 'panels' : v < .88 ? 'hard' : 'bare brick', .5], ceiling: ['ceiling', 'a', lin(0, 1), () => E.house.h.toFixed(1) + ' m', .5]
+  close: ['close mics', 'c', pow(3, 1.585), loud, 1, 'close'], over: ['overheads', 'c', pow(3, 1.585), loud, 1], away: ['room mics', 'c', pow(3, 1.585), loud, 1, 'room'], walls: ['walls', 'a', lin(0, 1), v => v < .12 ? 'curtains' : v < .36 ? 'soft' : v < .64 ? 'panels' : v < .88 ? 'hard' : 'bare brick', .5], ceiling: ['ceiling', 'a', lin(0, 1), () => tenths(E.house.h) + ' m', .5]
 };
 const OCT = ['160–320 Hz', '320–640 Hz', '640 Hz–1.3 kHz', '1.3–2.5 kHz', '2.5–5 kHz', '5–10 kHz', '10–20 kHz'];
 
@@ -71,7 +72,8 @@ function figure(w, r) {
 const D = window.Dots, { dot, ink } = D, sharp = () => Math.min(devicePixelRatio || 1, 3);
 const fit = (cv, w, h, k) => { const s = k * sharp(), W = Math.round(w * s), H = Math.round(h * s); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, w, h); return g; };
 const G57 = { 0: '3E5149453E', 1: '00427F4000', 2: '4261514946', 3: '2141454B31', 4: '1814127F10', 5: '2745454539', 6: '3C4A494930', 7: '0171090503', 8: '3649494936', 9: '064949291E', A: '7E1111117E', B: '7F49494936', C: '3E41414122', D: '7F4141221C', E: '7F49494941', F: '7F09090901', G: '3E4149497A', H: '7F0808087F', I: '00417F4100', J: '2040413F01', K: '7F08142241', L: '7F40404040', M: '7F020C027F', N: '7F0408107F', O: '3E4141413E', P: '7F09090906', Q: '3E4151215E', R: '7F09192946', S: '4649494931', T: '01017F0101', U: '3F4040403F', V: '1F2040201F', W: '3F4038403F', X: '6314081463', Y: '0708700807', Z: '6151494543', '.': '0060600000', '-': '0808080808', '–': '0808080808', '%': '2313086462', '#': '147F147F14', "'": '0000070000', '’': '0000070000', ',': '0050300000', '&': '3649552250', '!': '00005F0000', '?': '0201510906', '/': '2010080402', '+': '08083E0808', '(': '001C224100', ')': '0041221C00', ':': '0036360000', '*': '14083E0814', '=': '1414141414', '_': '4040404040', '@': '324979413E', '$': '242A7F2A12', '"': '0007000700' };
-function letters(s, put) { [...s.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()].forEach((ch, i) => { const q = G57[ch]; if (q) for (let c = 0; c < 5; c++) for (let r = 0; r < 7; r++) if (parseInt(q.substr(c * 2, 2), 16) >> r & 1) put(i * 6 + c, r); }); }
+/* A letter this display does not have, as in a kit named in Greek, is an empty box and not a gap. */
+function letters(s, put) { [...s.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()].forEach((ch, i) => { const q = G57[ch] || (/[\s\p{Cf}]/u.test(ch) ? '' : '7F4141417F'); if (q) for (let c = 0; c < 5; c++) for (let r = 0; r < 7; r++) if (parseInt(q.substr(c * 2, 2), 16) >> r & 1) put(i * 6 + c, r); }); }
 { let d = ''; letters('Antinode', (c, r) => { d += `M${c + .5} ${r + .5}h.01`; }); $('name').innerHTML = `<svg viewBox=".09 .09 46.82 6.82" aria-hidden="true"><path stroke-width=".82" d="${d}"/></svg>`; }
 /* The black behind a display, with its round corners already in the picture, so that the browser need not cut them again at every frame. */
 const plate = (g, w, h, r) => { g.fillStyle = T.screen; g.beginPath(); g.moveTo(r, 0); g.arcTo(w, 0, w, h, r); g.arcTo(w, h, 0, h, r); g.arcTo(0, h, 0, 0, r); g.arcTo(0, 0, w, 0, r); g.closePath(); g.fill(); };
@@ -206,7 +208,8 @@ function makeKnob(host, o, css) {
   el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) near(); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') away(); }); el.addEventListener('focus', () => { if (!hand && byKeys(el)) near(); }); el.addEventListener('blur', away);
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('dblclick', () => { put(o.map.from(o.base()), undoName + (id = ++turns)); done(); });
-  el.addEventListener('wheel', e => { e.preventDefault(); put(k.x() - Math.sign(e.deltaY) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); }, { passive: false });
+  /* A notch of a mouse's wheel is one big step, a stroke on a trackpad dozens of tiny ones. With Shift, for fine steps, a Mac says that the wheel went sideways. */
+  el.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!d) return; put(k.x() - Math.sign(d) * clamp(Math.abs(d) * (e.deltaMode ? 33 : 1) / 40, .15, 1) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); }, { passive: false });
   el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) return; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); });
   if (o.pattern >= 0) { const on = () => { hover = o.pattern; visOf(E.row()).dirty = true; wake(); }, off = () => { if (drag) return; hover = -1; visOf(E.row()).dirty = true; wake(); }; el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); }); }
   k.drop = () => { drag = null; }; return k;
@@ -232,7 +235,7 @@ const whole = (host, key, css, small) => { const [name, cap, map, show, base, ta
 const micKnob = (host, pair, row, css) => {
   const i = pair * 2 - 1, far = row === 1, half = far ? 1 : 0, name = pair === 1 ? 'overheads' : 'room mics', least = () => far ? E.house.y0 + .2 : .1, span = () => far ? E.house.d - .4 : E.house.w / 2 - .3, at = () => { const [x, y] = E.spots[i]; return [x - E.RM.MIDDLE, y]; };
   return makeKnob(host, { name, tag: far ? 'distance' : 'spread', say: name + (far ? ' distance' : ' spread'), cap: 'a', map: { to: x => least() + x * span(), from: v => (v - least()) / span() },
-    show: v => far ? Math.abs(v).toFixed(1) + (v < -.05 ? ' m behind' : ' m in front') : (2 * v).toFixed(1) + ' m apart', base: () => E.home()[pair === 1 ? 'overAt' : 'roomAt'][half], get: () => at()[half], set: v => { const p = at(); p[half] = v; E.moveMic(i, E.RM.MIDDLE + p[0], p[1]); plan(); }, after: audition }, css);
+    show: v => far ? tenths(Math.abs(v)) + (v < -.05 ? ' m behind' : ' m in front') : tenths(2 * v) + ' m apart', base: () => E.home()[pair === 1 ? 'overAt' : 'roomAt'][half], get: () => at()[half], set: v => { const p = at(); p[half] = v; E.moveMic(i, E.RM.MIDDLE + p[0], p[1]); plan(); }, after: audition }, css);
 };
 let masters = [], panel = '';
 /* What decides which knobs are there. Two pieces with the same ones can share them, so going from drum to drum only turns them. */
@@ -254,8 +257,8 @@ function drawPanel() {
     [['walls', 'ceiling', 'close'], [1, 1, 'over'], [2, 2, 'away']].forEach((keys, r) => keys.forEach((key, c) => { const css = cell([c * 2, 4 + r * 2, 2, 2]); const k = key > 0 ? micKnob(box, key, c + 1, css) : whole(box, key, css); if (r) k.el.dataset.mic = r; knobs.push(k); }));
   }
 }
-const sizer = () => view.tab === 'room' ? { name: 'room size', tag: 'size', map: lin(0, 1), get: () => S.space, set: v => { E.setKit('space', v); plan(); }, text: sizeText } : { name: 'size', map: drum(E.row()) ? exp(15, 110) : exp(15, 61), get: () => E.row().sound.size, set: v => { const w = E.row(); E.set(w, 'size', v); visOf(w).dirty = true; }, text: () => E.row().sound.size.toFixed(1) + ' cm' };
-const sizeText = () => `${E.house.w.toFixed(1)} × ${E.house.d.toFixed(1)} m`;
+const sizer = () => view.tab === 'room' ? { name: 'room size', tag: 'size', map: lin(0, 1), get: () => S.space, set: v => { E.setKit('space', v); plan(); }, text: sizeText } : { name: 'size', map: drum(E.row()) ? exp(15, 110) : exp(15, 61), get: () => E.row().sound.size, set: v => { const w = E.row(); E.set(w, 'size', v); visOf(w).dirty = true; }, text: () => tenths(E.row().sound.size) + ' cm' };
+const sizeText = () => `${tenths(E.house.w)} × ${tenths(E.house.d)} m`;
 function sync() {
   const w = E.row(), z = sizer(); for (const k of [...knobs, ...masters]) syncKnob(k);
   $('size').firstElementChild.textContent = z.tag || z.name; $('sizer').value = clamp(z.map.from(z.get()), 0, 1) * 1000; $('sizer').setAttribute('aria-valuetext', z.text()); $('size').lastElementChild.textContent = z.text();
@@ -264,9 +267,13 @@ function sync() {
 const kitName = k => BEATS[k].name.toLowerCase() + (/drums|timpani/i.test(BEATS[k].name) ? '' : ' kit');
 const nameNow = () => Q.own ? Q.own.name : kitName(Q.kit), stateNow = () => Q.own && !L.get(Q.own.id) ? 'not saved' : Q.edited ? 'edited' : '', safe = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 let menu = '';
+/* On a Mac an open list belongs to the system, which says only the number of the line that was chosen. So the lines of the kits stay as they are, whatever the host turns meanwhile, until the list is shut: that is when the page hears of the pointer or a key again. */
+let reading = false;
+$('kitpick').addEventListener('pointerdown', () => { keysOn(); reading = true; }); $('kitpick').addEventListener('change', () => { reading = false; });
+for (const ev of ['pointermove', 'pointerdown', 'keydown']) addEventListener(ev, () => { if (reading) { reading = false; keysOn(); } }, true);
 function keysOn() {
   const w = E.row(), name = nameNow(), off = stateNow(), own = L.list(), html = (off ? `<option value="" selected>${safe(name)}, ${off}</option>` : '') + (own.length ? '<optgroup label="My kits">' + own.map(r => `<option value="own:${r.id}"${!off && r.id === Q.own?.id ? ' selected' : ''}>${safe(r.name)}</option>`).join('') + '</optgroup>' : '') + KITS.map(([family, keys]) => `<optgroup label="${family}">` + keys.map(k => `<option value="${k}"${!off && !Q.own && k === Q.kit ? ' selected' : ''}>${kitName(k)}</option>`).join('') + '</optgroup>').join('');
-  if (html !== menu) $('kitpick').innerHTML = menu = html; else $('kitpick').value = off ? '' : Q.own ? 'own:' + Q.own.id : Q.kit;
+  if (reading); else if (html !== menu) $('kitpick').innerHTML = menu = html; else $('kitpick').value = off ? '' : Q.own ? 'own:' + Q.own.id : Q.kit;
   $('undo').disabled = !past.length; $('redo').disabled = !future.length; $('remove').disabled = Q.rows.length < 2; $('mute').setAttribute('aria-pressed', w.mute);
   $('kits').firstElementChild.textContent = name + (off ? ' *' : ''); if (naming) nameKeys(); $('remove').setAttribute('aria-label', 'Remove ' + rowName(w));
   $('note').children[1].textContent = midiName(w.note); const sel = $('note').lastElementChild; if (!sel.options.length) sel.innerHTML = Array.from({ length: 85 }, (_, i) => `<option value="${i + 24}">${midiName(i + 24)}</option>`).join(''); sel.value = w.note;
@@ -351,11 +358,12 @@ for (const id of ['kits', 'note']) $(id).addEventListener('change', () => showHe
    The save key turns the keys under the pads into a name and what can be done with it. Everything else goes on working, so a kit can be played while it is being named.
    Typing the kit's own name saves over it, another kit's name replaces that one, and a new name makes a new kit. library.js keeps them. */
 const mine = () => Q.own && L.get(Q.own.id), typedName = () => L.clean(field.value);
-const NAMING = { get name() { const s = typedName(); return !s ? 'name your kit' : [...s.normalize('NFD').toUpperCase()].some(c => G57[c]) ? s : 'your kit'; }, text() { const s = typedName(), twin = L.named(s); return naming.sure ? 'delete it?' : !s ? 'then save' : !twin ? 'new kit' : twin !== mine() ? 'name is taken' : Q.edited ? 'save changes' : 'saved'; } };
+const namesake = s => { const r = mine(); return r && L.same(r.name, s) ? r : L.named(s); };      // two files can hold kits of the same name, and then the one that is open comes first
+const NAMING = { get name() { const s = typedName(); return !s ? 'name your kit' : [...s.normalize('NFD').toUpperCase()].some(c => G57[c]) ? s : 'your kit'; }, text() { const s = typedName(), twin = namesake(s); return naming.sure ? 'delete it?' : !s ? 'then save' : !twin ? 'new kit' : twin !== mine() ? 'name is taken' : Q.edited ? 'save changes' : 'saved'; } };
 const say = (name, text, stay) => { showHeld({ name, text: () => text }, stay); $('said').textContent = `${name}, ${text}`; };
 const freeName = s => { let name = L.clean(s); for (let i = 2; L.named(name); i++) name = [...L.clean(s)].slice(0, L.LONGEST - 1 - String(i).length).join('').trimEnd() + ' ' + i; return name; };
 function nameKeys() {
-  const s = typedName(), r = mine(), twin = L.named(s); $('naming').classList.toggle('mine', !!r);
+  const s = typedName(), r = mine(), twin = namesake(s); $('naming').classList.toggle('mine', !!r);
   $('keep').textContent = twin && twin !== r ? 'replace' : r && s && !twin ? 'save new' : 'save'; $('keep').disabled = !s; $('rename').disabled = !s || (twin && twin !== r) || s === r?.name;
   $('scrap').textContent = naming.sure ? 'sure?' : 'delete'; $('scrap').classList.toggle('sure', !!naming.sure);
 }
@@ -371,7 +379,7 @@ async function report(r, word, before) {
   tips(); say(r.name, where === 'account' ? word : where === 'browser' ? 'saved here only' : 'not saved');
 }
 $('save').addEventListener('click', () => { const r = mine(); openNaming(r ? r.name : freeName(Q.own ? Q.own.name : 'my ' + BEATS[Q.kit].name.toLowerCase()), true); });
-$('naming').addEventListener('submit', e => { e.preventDefault(); const name = typedName(), before = Q.own; if (!name) return; const r = L.save(name, E.preset(name), L.named(name)?.id); E.saved(r.id, r.name); closeNaming(); report(r, 'saved', before); });
+$('naming').addEventListener('submit', e => { e.preventDefault(); const name = typedName(), before = Q.own; if (!name) return; const r = L.save(name, E.preset(name), namesake(name)?.id); E.saved(r.id, r.name); closeNaming(); report(r, 'saved', before); });
 $('rename').addEventListener('click', () => { const name = typedName(), before = { ...Q.own }; if (!name || !mine()) return; const r = L.rename(Q.own.id, name); Q.own.name = r.name; closeNaming(); report(r, 'renamed', before); });
 /* Deleting asks once more, on the same key. What is on the pads stays there, so it can still be saved again. */
 $('scrap').addEventListener('click', () => {
@@ -382,7 +390,7 @@ field.addEventListener('input', () => { calmDown(); letHeld(); nameKeys(); paint
 $('naming').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeNaming(); } });
 /* A saved kit can change behind the one on the pads: by undoing, in another tab, or on another device. */
 const plain = kit => JSON.stringify([kit.spill, kit.room, kit.rows.map(({ kind, sound, level, mute, note }) => [kind, sound, level, mute, note])], (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1) : v);
-function mend() { if (!Q.own) return; const r = L.get(Q.own.id); if (!r) Q.edited = true; else { Q.own.name = r.name; if (!Q.edited && plain(r.kit) !== plain(E.preset(r.name))) Q.edited = true; } }
+function mend() { if (!Q.own || window.antinode?.boot.late) return; const r = L.get(Q.own.id); if (!r) Q.edited = true; else { Q.own.name = r.name; if (!Q.edited && plain(r.kit) !== plain(E.preset(r.name))) Q.edited = true; } }
 L.onchange = () => { mend(); if (notice?.id && L.get(notice.id)?.sent) { notice = null; tips(); } keysOn(); };
 
 /* ---------- The room ----------

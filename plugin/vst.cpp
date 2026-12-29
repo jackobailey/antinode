@@ -45,14 +45,16 @@ class View : public IPlugView, public IPlugViewContentScaleSupport {
  public:
   View(Desk &d, FUnknown *o) : desk(d), owner(o) { owner->addRef(); double a, b; desk.windowSize(a, b); w = (int)a; h = (int)b; }
   virtual ~View() { close(); if (frame) frame->release(); owner->release(); }
-  void close() { if (!shown) return; shown = false; pane.reset(); desk.windowGone(); }
+  /* A second window on the same instrument takes over from the first, as a host may open a new one before it lets the old one go. The old one is empty from then on, and says nothing more. */
+  void yield() { if (desk.window != this) return; desk.window = nullptr; pane.reset(); desk.windowGone(); }
+  void close() { if (!shown) return; shown = false; yield(); }
   uint32 PLUGIN_API addRef() override { return (uint32)++refs; } uint32 PLUGIN_API release() override { const int n = --refs; if (!n) delete this; return (uint32)n; }
   tresult PLUGIN_API queryInterface(const TUID iid, void **o) override { *o = nullptr; if (IS(FUnknown) || IS(IPlugView)) *o = static_cast<IPlugView *>(this); else if (SCALED && IS(IPlugViewContentScaleSupport)) *o = static_cast<IPlugViewContentScaleSupport *>(this); if (!*o) return kNoInterface; addRef(); return kResultOk; }
   tresult PLUGIN_API isPlatformTypeSupported(FIDString t) override { return t && *Pane::kind() && !std::strcmp(t, Pane::kind()) ? kResultTrue : kResultFalse; }
   tresult PLUGIN_API attached(void *parent, FIDString t) override {
-    if (!parent || shown || isPlatformTypeSupported(t) != kResultTrue) return kResultFalse; shown = true; ready = false;      /* nothing is told to the page before it has spoken: it would be lost */
+    if (!parent || shown || isPlatformTypeSupported(t) != kResultTrue) return kResultFalse; if (desk.window) static_cast<View *>(desk.window)->yield(); desk.window = this; shown = true; ready = false;      /* nothing is told to the page before it has spoken: it would be lost */
     const int a = w, b = h; if (!told) rescale(Pane::scaleOf(parent));      /* not every host says how big things are here */
-    pane = Pane::make(parent, w, h, [this] { ready = false; return antinode::pageWith(desk.boot()); }, [this](const std::string &m) { hear(m); }, [this] { tick(); }); if (pane) { pane->scale(scale); if (frame && (a != w || b != h)) { ViewRect r(0, 0, w, h); frame->resizeView(this, &r); pane->size(w, h); } return kResultOk; } shown = false; desk.windowGone(); return kResultFalse;
+    pane = Pane::make(parent, w, h, [this] { ready = false; return antinode::pageWith(desk.boot()); }, [this](const std::string &m) { hear(m); }, [this] { tick(); }); if (pane) { pane->scale(scale); if (frame && (a != w || b != h)) { ViewRect r(0, 0, w, h); frame->resizeView(this, &r); pane->size(w, h); } return kResultOk; } close(); return kResultFalse;
   }
   tresult PLUGIN_API removed() override { close(); return kResultOk; }
   tresult PLUGIN_API onWheel(float) override { return kResultFalse; } tresult PLUGIN_API onKeyDown(char16, int16, int16) override { return kResultFalse; } tresult PLUGIN_API onKeyUp(char16, int16, int16) override { return kResultFalse; } tresult PLUGIN_API onFocus(TBool) override { return kResultOk; }

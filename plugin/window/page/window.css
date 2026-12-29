@@ -48,7 +48,7 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 .who{position:absolute;left:calc(var(--g) + var(--s)*var(--c));top:calc(var(--t) + var(--y)*var(--r));height:calc(7*var(--g));padding:0 calc(2*var(--g)) var(--g);display:flex;align-items:center;gap:calc(6*var(--u));white-space:nowrap;border-radius:calc(2*var(--g));z-index:1}
 #note::after{flex:none;margin-left:calc(3*var(--u))}.who::after{flex:none;opacity:0}.who.on::after,.who:hover::after,.who:focus-within::after{opacity:1}
 .piece i{position:absolute;right:calc(2*var(--g));top:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--rest)}
-@supports (color:color-mix(in srgb,red,red)){.piece i{background:color-mix(in srgb,var(--ink) calc(var(--hum,0)*100%),var(--rest))}}
+.piece:not([aria-pressed=true]) i::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:var(--ink);opacity:var(--hum,0)}
 .piece[aria-pressed=true]{background:var(--sel)}.piece[aria-pressed=true] i{background:var(--red)}
 .piece.muted canvas{opacity:.3}
 #lcd{--c:0;--r:0;--w:8;--h:3}

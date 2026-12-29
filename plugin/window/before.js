@@ -15,7 +15,7 @@ const antinode = {
   },
   told(m) {
     if (m.saved) for (const [id, ok] of m.saved) { const w = waiting.get(id); waiting.delete(id); w?.(ok); }
-    if (m.kits) { kits = m.kits.map(k => ({ ...k, sent: true })); seen?.(snapshot()); } antinode.onnews(m);
+    if (m.kits) { boot.late = false; kits = m.kits.map(k => ({ ...k, sent: true })); seen?.(snapshot()); } antinode.onnews(m);
   }
 };
 /* library.js knows how to keep kits in a database that others can change too. The plugin's folder of kits is made to look like one. */
