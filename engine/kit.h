@@ -20,7 +20,7 @@ struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id 
 struct Seen {                                                        /* one piece, as the sound sees it */
   uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Around> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;
-  float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1;
+  float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0;
   double main() const { return drum ? dm->mainF() : cm->main; }
 };
 struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; };      /* keys: for each different drum in the kit, the piece that hums for it */

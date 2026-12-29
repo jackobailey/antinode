@@ -187,7 +187,7 @@ typedef struct {
   float *buf, g[COMBS], lp[COMBS], z[4][8][4]; double pole, P[NB], K[NB], G1[NB], W[NB], A[NB], loss[NB];
 } Plate;
 typedef struct { int from, mic, late; float g; } Path;
-typedef struct { int used, seated, gone, at, idle, np, no, drum; double taut, turn, left, right, near, carry; float *a, *b; Path P[32], O[32]; Plate *plate; Hum *hum; } Piece;
+typedef struct { int used, seated, gone, at, idle, np, no, drum; double taut, turn, left, right, near, carry, air, blend; float *a, *b; Path P[32], O[32]; Plate *plate; Hum *hum; } Piece;
 typedef struct { double x, y, c, s, w0, a, d, e, g, delay, onset, w, f, big; float L, R, up, round; int begun, low; } Part;
 typedef struct { int id, n[4], dead, wires, bytes; Piece *seat, *drum; double t, off, release, glide, energy, choke, choked, loud, size, tune, tuneTo, main; Part *P; } Voice;
 typedef struct { double x, y, c, s, a; float L, R; int wait; } Tick;
@@ -221,7 +221,7 @@ OUT(piece) int get_piece(void) {
     for (int q = nv - 1; q >= 0; q--) if (voices[q]->seat == piece + i || voices[q]->drum == piece + i) endVoice(q);
     for (int q = nt - 1; q >= 0; q--) if (taps[q]->seat == piece + i) endTap(q); leave(k);
   }
-  blank(&piece[i], sizeof(Piece)); piece[i].used = 1; piece[i].turn = piece[i].left = piece[i].right = piece[i].near = piece[i].carry = 1; piece[i].idle = LONG; return i;
+  blank(&piece[i], sizeof(Piece)); piece[i].used = 1; piece[i].turn = piece[i].left = piece[i].right = piece[i].near = piece[i].carry = piece[i].air = 1; piece[i].idle = LONG; return i;
 }
 static void sit(Piece *s) { if (s->seated) return; s->seated = 1; uint32_t n = (LONG + STEP) * 4; s->a = take(n); s->b = take(n); blank(s->a, n); blank(s->b, n); order[pieces++] = s - piece; }
 static void asleep(Plate *p);
@@ -230,9 +230,9 @@ OUT(drop) void drop(int i) {
   Piece *s = piece + i; if (s->hum) for (int k = 0; k < s->hum->n; k++) s->hum->aim[k] = 0; freePlate(s->plate); s->plate = 0; s->gone = 1; if (!s->seated) { freeHum(s->hum); s->used = 0; return; }
   int k = 0; while (order[k] != i) k++; for (; k < pieces - 1; k++) order[k] = order[k + 1]; order[pieces - 1] = i;      /* those taken out come last, in the order they went */
 }
-OUT(place) void place(int i, int n, double left, double right, double near, double carry) {
+OUT(place) void place(int i, int n, double left, double right, double near, double carry, double air, double blend) {
   Piece *s = piece + i; sit(s); if (s->np && s->idle < LONG) { for (int k = 0; k < s->np; k++) s->O[k] = s->P[k]; s->no = s->np; s->turn = 0; }      /* a mic has moved: slide from the old paths to the new ones */
-  if (n > 32) n = 32; for (int k = 0; k < n; k++) { const double *m = box + k * 4; s->P[k] = (Path){ m[0], m[1], least(LONG - STEP, __builtin_floor(m[2] * rate + .5)), m[3] }; } s->np = n; s->left = left; s->right = right; s->near = near; s->carry = carry;
+  if (n > 32) n = 32; for (int k = 0; k < n; k++) { const double *m = box + k * 4; s->P[k] = (Path){ m[0], m[1], least(LONG - STEP, __builtin_floor(m[2] * rate + .5)), m[3] }; } s->np = n; s->left = left; s->right = right; s->near = near; s->carry = carry; s->air = air; s->blend = blend;
 }
 OUT(mics) void mics(double close, double over, double room, double tail, double straight) { double t[5] = { close, over, room, tail, straight }; for (int i = 0; i < 5; i++) { faderTo[i] = t[i]; if (!mixed) fader[i] = t[i]; } mixed = 1; }
 OUT(ring) void set_ring(double x) { ringTo = x; }
@@ -345,6 +345,11 @@ static void stepHit(Voice *v) {
 }
 
 /* ---------- Cymbals ---------- */
+/* What is in the combs grows or fades by keep, and what is on its way through the filters with it, so that nothing steps. Then fresh noise is stirred in. */
+static void fill(Plate *p, double keep, double add) {
+  float *B = p->buf; const float k = keep; const double a = add * 3.4641; for (int i = 0; i < p->tot; i++) B[i] = B[i] * k + (float)(a * (rnd() - .5));
+  for (int c = 0; c < COMBS; c++) p->lp[c] *= k; for (int h = 0; h < 4; h++) for (int i = 0; i < 8; i++) for (int j = 0; j < 4; j++) p->z[h][i][j] *= k;
+}
 /* box: k, p, skip, rattle, release, main, level, pole, then up, W, A, K, loss (14 each), comb lengths and gains (16 each), then for each sine f, a, gl, gr, band. keep: the combs of the last one ring on. */
 OUT(plate) void set_plate(int i, int n, int keep) {
   Piece *s = piece + i; Plate *old = s->plate, *p = take(sizeof(Plate)); blank(p, sizeof(Plate)); const double *d = box; int m = (n + 1) & ~1; p->n = n;
@@ -363,13 +368,15 @@ OUT(plate) void set_plate(int i, int n, int keep) {
     }
   }
   if (keep && old) { p->buf = old->buf; old->buf = 0; p->jump = old->jump; for (int c = 0; c < COMBS; c++) { p->at[c] = old->at[c]; p->lp[c] = old->lp[c]; } for (int b = 0; b < NB; b++) { p->P[b] = old->P[b]; p->G1[b] = old->G1[b]; } for (int a = 0; a < 4; a++) for (int b = 0; b < 8; b++) for (int c = 0; c < 4; c++) p->z[a][b][c] = old->z[a][b][c]; }
-  else { p->buf = take(p->tot * 4); if (old) { for (int b = 0; b < NB; b++) p->P[b] = 1; for (int k = 0; k < p->tot; k++) p->buf[k] = 3.4641 * (rnd() - .5); } else blank(p->buf, p->tot * 4); }
+  else { p->buf = take(p->tot * 4); blank(p->buf, p->tot * 4); if (old) { for (int b = 0; b < NB; b++) p->P[b] = 1; fill(p, 0, 1); } }
   freePlate(old); s->plate = p;
 }
-static void fill(Plate *p, double keep, double add) { float *B = p->buf, k = keep; double a = add * 3.4641; for (int i = 0; i < p->tot; i++) B[i] = B[i] * k + (float)(a * (rnd() - .5)); }
 static void strikeWash(Plate *p, double keep, const double *E) {
   double old = 0, now = 0, pp = 0; for (int b = FROM; b < NB; b++) { double w = p->W[b] * p->W[b]; old += p->E[b] * keep * keep * w; now += E[b] * w; pp += p->P[b] * p->E[b] * w; p->E[b] = p->E[b] * keep * keep + E[b]; }
   double rho = now / (old + now + 1e-30), avg = pp / (old / (keep * keep) + 1e-30);
+  /* The rumble below the bands goes round the combs too, and fades more slowly than they do: P[0] says how much there is. It is never heard, but every soft stroke on a ringing cymbal would turn it up, for ever.
+     So no more of the old swing is kept than leaves the rumble a hundred times as strong as the rest, and fresh noise takes the place of what goes. */
+  if (p->P[0] * (1 - rho) > 100 * avg) rho = 1 - 100 * avg / p->P[0];
   if (!(avg > 1e-25) || rho > .9999) { for (int b = 0; b < NB; b++) { p->P[b] = 1; p->G1[b] = 0; } fill(p, 0, 1); blank(p->z, sizeof p->z); }
   else { fill(p, root((1 - rho) / avg), root(rho)); for (int b = 0; b < NB; b++) p->P[b] = p->P[b] / avg * (1 - rho) + rho; for (int b = FROM; b < NB; b++) p->G1[b] *= root(avg); }
   p->jump = 1;
@@ -430,7 +437,7 @@ static void bandsOf(Plate *p, int which, const float *g0, const float *dg) {
 static void stepWash(Plate *p, const double *flow) {
   double mix = 0, tot = 1e-30, pa = 0, G[NB]; for (int b = FROM; b < NB; b++) { double w = p->E[b] * p->W[b] * p->W[b]; tot += w; mix += w * least(1, flow[b] * .5); pa += p->P[b] * w; } pa /= tot; if (tot < 1e-13) return;
   double fresh = least(.5, mix / tot) * pa, amp = root(fresh * p->tot / (COMBS * STEP)) * 3.4641; float g0[2][4] = { 0 }, dg[2][4] = { 0 };      /* strong flow keeps stirring the patterns */
-  for (int b = FROM; b < NB; b++) { p->P[b] = p->P[b] * p->loss[b] + fresh; G[b] = p->W[b] * p->level * root(p->E[b] / (most(p->P[b], pa * 1e-5) * p->K[b] + 1e-30)); if (p->jump) p->G1[b] = G[b]; int j = b - FROM; g0[j >> 2][j & 3] = p->G1[b]; dg[j >> 2][j & 3] = (G[b] - p->G1[b]) / STEP; p->G1[b] = G[b]; } p->jump = 0;
+  p->P[0] = p->P[0] * p->loss[0] + fresh; for (int b = FROM; b < NB; b++) { p->P[b] = p->P[b] * p->loss[b] + fresh; G[b] = p->W[b] * p->level * root(p->E[b] / (most(p->P[b], pa * 1e-5) * p->K[b] + 1e-30)); if (p->jump) p->G1[b] = G[b]; int j = b - FROM; g0[j >> 2][j & 3] = p->G1[b]; dg[j >> 2][j & 3] = (G[b] - p->G1[b]) / STEP; p->G1[b] = G[b]; } p->jump = 0;
   echoes(p, amp); for (int h = 0; h < 2; h++) bandsOf(p, h, g0[h], dg[h]);
 }
 /* Most of a cymbal's sines are soon too weak to hear, and only a few ring on. Those still ringing are kept side by side in arrays of their own, in capitals, sorted by band,
@@ -470,7 +477,7 @@ static void stepPlate(Plate *p) {
   double rest[NB]; for (int b = 0; b < NB; b += 2) SAVE(rest + b, rise2(wasm_f64x2_pmax(MUL2(LOAD(p->up + b), ALL2(-push * dt)), ALL2(-.5))));
   for (int b = 0; b < NB; b++) { double out = b < NB - 1 ? E[b] * (1 - rest[b]) : 0, into = least((1 - p->skip) * climb, E[b] * .5); grow[b] += into - out; climb = p->skip * climb + out; flow[b] = (out + into) / (E[b] + 1e-20); }
   if (p->rattle > 0) for (int b = 0; b < 6; b++) { double q = least(E[b] * p->rattle * dt / (1 + tot * 40), E[b + 7] * .5 + 1e-13); grow[b] -= q; grow[b + 7] += q; }
-  for (int b = 0; b < NB; b++) grow[b] = E[b] > 1e-16 ? .5 * grow[b] / E[b] : 0;
+  for (int b = 0; b < NB; b++) grow[b] = E[b] > 1e-16 ? least(.5 * grow[b] / E[b], 1) : 0;      /* a band that has all but died cannot come back in one step */
   double extra = p->quiet; if (!p->held && p->release < 19.5) extra += 6.91 / p->release; int h = 0; for (int k = 0; k < p->held; k++) { p->hold[k].left -= dt; if (p->hold[k].left > 0) p->hold[h++] = p->hold[k]; } p->held = h;
   p->tune += (p->tuneTo - p->tune) * .08; double bend = p->tune - 1, l0 = p->level; p->level += (p->levelTo - p->level) * .2;
   const int fresh = p->tick++ % 6 == 0, n = p->n; if (fresh) for (int b = 0; b < NB; b++) jolt[b] = root(least(1, flow[b] * 5)); static double left[1024], e[1024], more[1024]; static float fy[1024], fd[1024], fk[1024], fr[1024];
@@ -536,7 +543,8 @@ static void readPaths(Piece *s, const Path *P, int n, int pos, double g0, double
   }
 }
 static void hear(Piece *s) {
-  int d = s->drum, pos = s->at; for (int k = 0; k < STEP; k += 4) { v4 l = LOAD(quickL + k), r = LOAD(quickR + k); SAVE(busL + k, ADD(LOAD(busL + k), l)); SAVE(busR + k, ADD(LOAD(busR + k), r)); if (d) { v4 q = MUL(ADD(l, r), ALL(.5f)); SAVE(above + k, ADD(LOAD(above + k), q)); SAVE(around + k, ADD(LOAD(around + k), q)); } }
+  int d = s->drum, pos = s->at; const v4 half = ALL((float)(.5 * s->air)); for (int k = 0; k < STEP; k += 4) { v4 l = LOAD(quickL + k), r = LOAD(quickR + k); SAVE(busL + k, ADD(LOAD(busL + k), l)); SAVE(busR + k, ADD(LOAD(busR + k), r)); if (d) { v4 q = MUL(ADD(l, r), half); SAVE(above + k, ADD(LOAD(above + k), q)); SAVE(around + k, ADD(LOAD(around + k), q)); } }
+  if (!d && s->blend > 0) { const v4 own = ALL((float)root(1 - s->blend * s->blend)), other = ALL((float)s->blend); for (int k = 0; k < STEP; k += 4) { v4 l = LOAD(busL + k), r = LOAD(busR + k); SAVE(busL + k, ADD(MUL(l, own), MUL(r, other))); SAVE(busR + k, ADD(MUL(r, own), MUL(l, other))); } }
   const float *A = d ? above : busL, *B = d ? around : busR; float *a = s->a + pos, *b = s->b + pos; v4 l = ALL((float)(s->left * s->near)), r = ALL((float)(s->right * s->near)), c = ALL((float)s->carry), loud = ALL(0);
   for (int k = 0; k < STEP; k += 4) {
     SAVE(sumL + k, ADD(LOAD(sumL + k), MUL(LOAD(busL + k), l))); SAVE(sumR + k, ADD(LOAD(sumR + k), MUL(LOAD(busR + k), r))); v4 x = MUL(LOAD(A + k), c), y = MUL(LOAD(B + k), c); SAVE(a + k, x); SAVE(b + k, y); loud = ADD(loud, ADD(MUL(x, x), MUL(y, y)));
@@ -564,7 +572,7 @@ static int play(Piece *s) {
   if (h && h->on) { if (ring > 0 || ringWas > 0) { SKIN; stepHum(h); any = 1; } else quietHum(h); }
   if (skin) s->drum = 1; else if (p) s->drum = 0; else if (s->drum) { blank(above, sizeof above); blank(around, sizeof around); }
   if (thinnedQ) {                                                    /* the quick ones join the rest, as they do in hear() */
-    const int d = s->drum; clearThin(d ? 4 : 2); for (int p = 0; p < POINTS; p++) { v4 l = thinQ[0][p], r = thinQ[1][p]; thin4[0][p] = ADD(thin4[0][p], l); thin4[1][p] = ADD(thin4[1][p], r); if (d) { v4 q = MUL(ADD(l, r), ALL(.5f)); thin4[2][p] = ADD(thin4[2][p], q); thin4[3][p] = ADD(thin4[3][p], q); } } thinnedQ = 0;
+    const int d = s->drum; const v4 half = ALL((float)(.5 * s->air)); clearThin(d ? 4 : 2); for (int p = 0; p < POINTS; p++) { v4 l = thinQ[0][p], r = thinQ[1][p]; thin4[0][p] = ADD(thin4[0][p], l); thin4[1][p] = ADD(thin4[1][p], r); if (d) { v4 q = MUL(ADD(l, r), half); thin4[2][p] = ADD(thin4[2][p], q); thin4[3][p] = ADD(thin4[3][p], q); } } thinnedQ = 0;
   }
   if (thinned) { fillIn(thin4[0], busL); fillIn(thin4[1], busR); if (thinned > 2) { fillIn(thin4[2], above); fillIn(thin4[3], around); } thinned = 0; }
   if (any || s->idle < LONG) hear(s); return 1;

@@ -16,7 +16,7 @@ const Shot *Player::wear(const Shot *s) {
   for (int i = 0; i < lives;) { bool here = false; for (const Seen &w : s->rows) here |= w.ch == live[i].ch; if (here) { i++; continue; } bank->drop(live[i].slot); live[i] = live[--lives]; }
   for (const Seen &w : s->rows) {
     Live *v = find(w.ch); const bool fresh = !v; if (fresh) { const int slot = bank->piece(); if (slot < 0 || lives >= MOST) continue; v = live + lives++; *v = Live{}; v->ch = w.ch; v->slot = slot; v->model = w.model; v->main = w.main(); }
-    if (fresh || std::memcmp(v->paths, w.paths, sizeof w.paths)) { std::memcpy(v->paths, w.paths, sizeof w.paths); for (int i = 0; i < PATHS * 4; i++) bank->box[i] = w.paths[i]; bank->place(v->slot, PATHS, w.left, w.right, w.near, w.carry); }
+    if (fresh || std::memcmp(v->paths, w.paths, sizeof w.paths)) { std::memcpy(v->paths, w.paths, sizeof w.paths); for (int i = 0; i < PATHS * 4; i++) bank->box[i] = w.paths[i]; bank->place(v->slot, PATHS, w.left, w.right, w.near, w.carry, w.air, w.blend); }
     if (v->model != w.model) {                                       /* a drum glides to its new note. So does a cymbal of a new size or weight, and takes on its new set of sines at the next hit; any other change it takes on at once */
       if (w.drum) bank->tune(v->slot, w.main()); else if (v->main != w.main()) bank->tune(v->slot, w.main()); else if (v->plate) sendPlate(*v, w); v->model = w.model; v->main = w.main();
     }

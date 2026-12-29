@@ -11,7 +11,7 @@ struct Bank {
   virtual void begin(double rate) = 0;
   virtual int piece() = 0;
   virtual void drop(int i) = 0;
-  virtual void place(int i, int n, double left, double right, double near, double carry) = 0;
+  virtual void place(int i, int n, double left, double right, double near, double carry, double air, double blend) = 0;
   virtual void mics(double close, double over, double room, double tail, double straight) = 0;
   virtual void ring(double x) = 0;
   virtual void level(double x) = 0;

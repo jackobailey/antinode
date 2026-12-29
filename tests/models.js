@@ -5,7 +5,7 @@ const out = [], say = (tag, ...l) => out.push(tag + ' ' + l.flat(9).map(v => typ
 say('zeros', M.ZEROS.length, M.ZEROS.map(z => [z.m, z.n, z.j, z.slope, z.axis, z.split, z.sign]));
 let k = 0; const drumCase = (drum, s, hits) => {
   const p = { drum, size: M.DRUMS[drum].d * 100, depth: M.DRUMS[drum].depth * 100, tight: 1, muffle: 0, snares: M.DRUMS[drum].snares, glide: 1, levels: ones(12), force: .75, decay: 1, release: 6, ...s }, d = M.buildDrum(p);
-  say('drum', drums.indexOf(drum), p.size, p.depth, p.tight, p.muffle, p.snares, p.glide, p.levels); say('modes', d.modes.length, d.ref, d.top, d.main.f, d.modes.map(q => [q.f, q.alpha, q.u1, q.hum, q.far, q.near, q.up, q.round]));
+  say('drum', drums.indexOf(drum), p.size, p.depth, p.tight, p.muffle, p.snares, p.glide, p.levels); say('modes', d.modes.length, d.ref, d.top, d.main.f, d.modes.map(q => [q.f, q.alpha, q.u1, q.hum, q.near, q.up, q.round]));
   for (const [r, a, f] of hits) { const seed = 1000 + k++ * 977, h = M.strike(d, { r, angle: a, force: f, seed }), l = M.answerer(d), to = M.buildDrum({ ...p, drum: 'tom', size: 33, depth: 25, snares: 0 }), tl = M.answerer(to); say('hit', r, a, f, seed); say('parts', h.parts.length, h.glide, h.hold, [...M.pack(h.parts, .9)]); say('answer', tl.length, [...M.answers(d, h.parts, tl, M.gapOf(drum, 'tom'))]); }
 };
 const cymCase = (cymbal, s, hits) => {

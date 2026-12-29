@@ -12,12 +12,12 @@ struct Ring { double f, g, t; };
 struct Beater { double contact, order, patch, click, tap, lo, hi, len, gain, hold, scatter; std::vector<Ring> own; };
 struct DrumBase {
   const char *id, *name; int beater; double d, depth, sigma, c; int heads; double sigma2, c2; char body; /* s shell, c closed, o open */
-  double b0, b1, low[2], glide, snares, hit; std::vector<Ring> shell; double spot[2], reach, lift = 1, feel = 1, note = 0, desk[9] = { 0 };
+  double b0, b1, low[2], glide, snares, hit; std::vector<Ring> shell; double spot[2], reach, lift = 1, feel = 1, note = 0, desk[9] = { 0 }, touch = 0, gel = 0, send[4] = { 0 };
 };
 const DrumBase &drumBase(int type);
 const Beater &beaterOf(int type);
 struct DrumSound { int type = TOM; double size = 30, depth = 20, tight = 1, muffle = 0, snares = 0, glide = 1, levels[KEYS], force = .75, decay = 1, release = 6; DrumSound() { for (double &l : levels) l = 1; } };
-struct Mode { int z, m, n, pair; double j, f, u1, hum, far, near, up, round, alpha, rad, wide, lev; };
+struct Mode { int z, m, n, pair; double j, f, u1, hum, near, up, round, alpha, rad, wide, lev; };
 struct Part { double f, alpha, L, R, up, round, phase, delay, onset, sus, w, g; int kind, mode; };      /* mode: which of the drum's patterns, or -1 */
 /* What a drum's low patterns do when another drum is hit. */
 struct Answer { double f, alpha, L, R, up, round, take; };

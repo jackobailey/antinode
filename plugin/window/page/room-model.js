@@ -11,22 +11,26 @@ const PLACES = {
   snare: [0, 0, .65], tom: [.1, .45, .8], floor: [.62, .05, .6], kick: [.32, .42, .3], timp: [-.3, .95, .8], conga: [-.75, .1, .75], frame: [-.6, .5, 1],
   hat: [-.42, .22, .95], crash: [-.32, .85, 1.35], ride: [.85, .62, 1.1], splash: [.2, .9, 1.3], china: [1.05, .15, 1.35]
 };
-/* How strongly each drum carries through the room against a snare with the same close-mic level. Measured on three kits in their overheads. Timpani, conga and frame drum are guesses, and the cymbals keep the loudness they were fitted at. */
-const CARRY = { snare: 1, tom: .58, floor: .4, kick: .17, timp: .6, conga: .6, frame: .6, hat: 1.22, crash: 1.29, ride: 1.8, splash: 1.49, china: 2 };
+/* How strongly each drum carries through the room against a snare with the same close-mic level. Measured on three kits in their overheads. Timpani, conga and frame drum are guesses, and the cymbals are as loud in the room as in ten recorded kits. */
+const CARRY = { snare: 1, tom: .58, floor: .4, kick: .17, timp: .6, conga: .6, frame: .6, hat: .409, crash: .257, ride: .359, splash: .297, china: .399 };
+/* A close mic hears a drum's ring far better than it hears the stick on it, and a mic in the room does not: how many times as loud the tap, the wires and the crowded top are out there, against the ring. From the same ten kits. */
+const AIR_OF = { snare: .596, tom: 2.51, floor: 2, kick: 5.01 };
+/* How much of each side of a cymbal is also heard on the other. */
+const BLEND = { hat: .38, ride: .42, crash: .12, splash: .12, china: .12 };
 const SPILL = { hat: .5, ride: .4, crash: .2, splash: .2, china: .2 };      // cymbals mostly reach the overheads; this much gets into the close mics
 const MIDDLE = .2;                                               // the kit's middle, which the mic pairs straddle
 
 /* What the walls soak up, octave by octave from 63 Hz to 16 kHz. The middle row gives the ring times measured in three drum studios. */
 const SOFT = [.2, .3, .5, .66, .72, .75, .75, .75, .75], USUAL = [.095, .11, .157, .25, .28, .29, .29, .29, .29], HARD = [.06, .06, .07, .08, .085, .09, .09, .1, .1];
 const AIR = [0, 0, .0003, .0006, .001, .002, .006, .02, .05];    // and the air, per metre
-const LOW = 2.1;
+const LOW = 2.1, LONG = 1.35, SHARE = .36;                      // real rooms with a kit in them ring about a third longer than the sum gives, and their echo is not wholly different left and right: both from ten recorded kits
 const EDGES = [120, 350, 1000, 3000, 7000], PICK = [[0, 1], [2], [3, 4], [5], [6], [7, 8]];
 
 /* ceiling: halfway is the usual height for a room this size; all the way down is 2.1 m, all the way up two and a half times the usual. */
 function room({ size = .4, walls = .5, ceiling = .5 } = {}) {
   const w = 2.9 * Math.pow(16 / 2.9, size), d = w * 1.17, usual = 2.25 * Math.pow(7 / 2.25, Math.max(0, size * 1.12 - .12)), h = ceiling < .5 ? LOW * Math.pow(usual / LOW, ceiling * 2) : usual * Math.pow(2.5, ceiling * 2 - 1), back = Math.min(1.7, d * .3);
   const mix = walls < .5 ? (a, i) => SOFT[i] * Math.pow(USUAL[i] / SOFT[i], walls * 2) : (a, i) => USUAL[i] * Math.pow(HARD[i] / USUAL[i], walls * 2 - 1), soak = USUAL.map(mix);
-  const V = w * d * h, S = 2 * (w * d + w * h + d * h), t60 = soak.map((a, i) => .161 * V / (-S * Math.log(1 - a) + 4 * AIR[i] * V));
+  const V = w * d * h, S = 2 * (w * d + w * h + d * h), t60 = soak.map((a, i) => LONG * .161 * V / (-S * Math.log(1 - a) + 4 * AIR[i] * V));
   return { w, d, h, x0: MIDDLE - w / 2, x1: MIDDLE + w / 2, y0: -back, y1: d - back, V, S, soak, t60, ring: (t60[3] + t60[4]) / 2, bounce: Math.sqrt(1 - (soak[3] + soak[4] + soak[5]) / 3) };
 }
 /* Where the four mics end up: pairs given as [half the gap between them, distance in front of the snare], kept inside the walls. */
@@ -71,6 +75,7 @@ function* pieces(R, rate) {
     }
     out.push(sum);
   }
+  const [L, Rt] = out, own = Math.sqrt(1 - SHARE * SHARE); for (let i = 0; i < n; i++) { const l = L[i], r = Rt[i]; L[i] = l * own + r * SHARE; Rt[i] = r * own + l * SHARE; }
   return out;
 }
 function steep(x, f, rate, y, from) {                                // two Butterworth low-passes in a row, from where the sound starts
@@ -86,6 +91,6 @@ const faders = ({ close, over, room, wet = 1 }) => ({ close, straight: over * GA
 
 /* How far left (-1) or right (1) an engineer turns each close mic. Kick and snare stay in the middle, toms run from left to right, hand drums sit a little to their side, and cymbals are placed by where they hang. */
 const sideOf = (t, x, drum) => { const to = (v, m) => Math.max(-m, Math.min(m, v)); return !drum ? to(x * .6, .6) : t === 'kick' || t === 'snare' ? 0 : to(t === 'tom' ? (x - .4) * .9 : t === 'floor' ? .3 + (x - .62) * .4 : x * .3, .45); };
-const api = { sideOf, PLACES, CARRY, SPILL, MIDDLE, GAIN, room, mics, paths, tail, pieces, faders };
+const api = { sideOf, PLACES, CARRY, AIR_OF, BLEND, SPILL, MIDDLE, GAIN, room, mics, paths, tail, pieces, faders };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RoomModel = api;
 })(typeof self !== 'undefined' ? self : this);

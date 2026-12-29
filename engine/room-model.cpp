@@ -3,14 +3,14 @@
 #include <vector>
 namespace antinode {
 const Spot DRUM_AT[] = { { 0, 0, .65 }, { .1, .45, .8 }, { .62, .05, .6 }, { .32, .42, .3 }, { -.3, .95, .8 }, { -.75, .1, .75 }, { -.6, .5, 1 } }, CYMBAL_AT[] = { { -.42, .22, .95 }, { -.32, .85, 1.35 }, { .85, .62, 1.1 }, { .2, .9, 1.3 }, { 1.05, .15, 1.35 } };
-const double DRUM_CARRY[] = { 1, .58, .4, .17, .6, .6, .6 }, CYMBAL_CARRY[] = { 1.22, 1.29, 1.8, 1.49, 2 }, CYMBAL_SPILL[] = { .5, .2, .4, .2, .2 };
+const double DRUM_CARRY[] = { 1, .58, .4, .17, .6, .6, .6 }, DRUM_AIR[] = { .596, 2.51, 2, 5.01, 1, 1, 1 }, CYMBAL_CARRY[] = { .409, .257, .359, .297, .399 }, CYMBAL_SPILL[] = { .5, .2, .4, .2, .2 }, CYMBAL_BLEND[] = { .38, .12, .42, .12, .12 };
 namespace {
-constexpr double C0 = 343, LOW = 2.1;
+constexpr double C0 = 343, LOW = 2.1, LONG = 1.35, SHARE = .36;
 const double SOFT[] = { .2, .3, .5, .66, .72, .75, .75, .75, .75 }, USUAL[] = { .095, .11, .157, .25, .28, .29, .29, .29, .29 }, HARD[] = { .06, .06, .07, .08, .085, .09, .09, .1, .1 }, AIR[] = { 0, 0, .0003, .0006, .001, .002, .006, .02, .05 }, EDGES[] = { 120, 350, 1000, 3000, 7000 };
 }
 House houseOf(double size, double walls, double ceiling) {
   House R; const double w = R.w = 2.9 * std::pow(16 / 2.9, size), d = R.d = w * 1.17, usual = 2.25 * std::pow(7 / 2.25, std::max(0., size * 1.12 - .12)), h = R.h = ceiling < .5 ? LOW * std::pow(usual / LOW, ceiling * 2) : usual * std::pow(2.5, ceiling * 2 - 1), back = std::min(1.7, d * .3);
-  R.V = w * d * h; R.S = 2 * (w * d + w * h + d * h); for (int i = 0; i < 9; i++) { const double a = R.soak[i] = walls < .5 ? SOFT[i] * std::pow(USUAL[i] / SOFT[i], walls * 2) : USUAL[i] * std::pow(HARD[i] / USUAL[i], walls * 2 - 1); R.t60[i] = .161 * R.V / (-R.S * std::log(1 - a) + 4 * AIR[i] * R.V); }
+  R.V = w * d * h; R.S = 2 * (w * d + w * h + d * h); for (int i = 0; i < 9; i++) { const double a = R.soak[i] = walls < .5 ? SOFT[i] * std::pow(USUAL[i] / SOFT[i], walls * 2) : USUAL[i] * std::pow(HARD[i] / USUAL[i], walls * 2 - 1); R.t60[i] = LONG * .161 * R.V / (-R.S * std::log(1 - a) + 4 * AIR[i] * R.V); }
   R.x0 = MIDDLE - w / 2; R.x1 = MIDDLE + w / 2; R.y0 = -back; R.y1 = d - back; R.ring = (R.t60[3] + R.t60[4]) / 2; R.bounce = std::sqrt(1 - (R.soak[3] + R.soak[4] + R.soak[5]) / 3); return R;
 }
 void micsIn(const House &R, const double over[2], const double far[2], Spot o[4]) {
@@ -41,7 +41,7 @@ bool tailOf(const House &R, double rate, std::vector<float> &L, std::vector<floa
       for (int i = i0; i < n; i++, g *= fall) sum[i] = (float)(sum[i] + low[i] * (i > end ? g * (.5 + .5 * std::cos(PI * (i - end) / (n - end))) : g)); if (!last) for (int i = i0; i < n; i++) rest[i] -= low[i];
     }
   }
-  return true;
+  const double own = std::sqrt(1 - SHARE * SHARE); for (int i = 0; i < n; i++) { const double l = L[i], r = Rt[i]; L[i] = (float)(l * own + r * SHARE); Rt[i] = (float)(r * own + l * SHARE); } return true;
 }
 double sideOf(bool drum, int t, double x) { return !drum ? clamp(x * .6, -.6, .6) : t == KICK || t == SNARE ? 0 : clamp(t == TOM ? (x - .4) * .9 : t == FLOOR ? .3 + (x - .62) * .4 : x * .3, -.45, .45); }
 Faders fadersOf(double close, double over, double room, double wet) { constexpr double OVER = .6, ROOM = .4; return { close, wet * over * OVER, wet * room * ROOM, wet * std::hypot(over * OVER / std::sqrt(3.), room * ROOM), over * OVER }; }

@@ -160,7 +160,7 @@ function sineBank(rate) {
     // Each trip round a comb loses a little, more at high pitch, so the comb's ladder fades about as fast as the metal does.
     // A sound cannot fade faster than it goes round, so a very short decay is left to the band levels.
     const mean = tot / N / rate, slow = Math.min(w.lo, .35 / mean), lose = f => -Math.log(f) / mean, c = (pole, f) => (1 - pole) / Math.sqrt(1 - 2 * pole * Math.cos(TAU * f / rate) + pole * pole), want = Math.exp(-Math.min(w.hi - slow, .7 / mean) * mean);
-    let lo = 0, hi = .95; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; c(m, 10000) > want ? lo = m : hi = m; } q.pole = lo;
+    let lo = 0, hi = .95; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; c(m, 10000) > want ? lo = m : hi = m; } q.pole = lo; q.loop.fill(slow);
     for (let i = 0; i < N; i++) q.g[i] = Math.exp(-slow * q.len[i] / rate);
     q.co = new Float64Array(q.nb * 20); q.zl = new Float64Array(q.nb * 8); q.zr = new Float64Array(q.nb * 8);
     for (let b = w.from; b < NB; b++) {
@@ -194,10 +194,11 @@ function sineBank(rate) {
     z[zo] = p0; z[zo + 1] = p1; z[zo + 2] = q0; z[zo + 3] = q1; z[zo + 4] = r0; z[zo + 5] = r1; z[zo + 6] = s0; z[zo + 7] = s1;
   }
   /* A stroke lands: scale what is in the combs and stir in fresh random swing, as if every pattern got its own push. */
-  function fill(q, keep, add) { const B = q.buf; for (let i = 0; i < q.tot; i++) B[i] = B[i] * keep + add * 3.4641 * (rnd() - .5); }
+  function fill(q, keep, add) { const B = q.buf; for (let i = 0; i < q.tot; i++) B[i] = B[i] * keep + add * 3.4641 * (rnd() - .5); for (const z of [q.lp, q.zl, q.zr]) for (let i = 0; i < z.length; i++) z[i] *= keep; }
   function strikeWash(p, keep, E) {
     const q = p.wash; let old = 0, now = 0, pp = 0; for (let b = q.from; b < NB; b++) { const w = q.w[b] * q.w[b]; old += p.E[b] * keep * keep * w; now += E[b] * w; pp += q.p[b] * p.E[b] * w; p.E[b] = p.E[b] * keep * keep + E[b]; }
-    const rho = now / (old + now + 1e-30), avg = pp / (old / (keep * keep) + 1e-30); if (!(avg > 1e-25) || rho > .9999) { q.p.fill(1); fill(q, 0, 1); q.G1.fill(0); q.zl.fill(0); q.zr.fill(0); } else { fill(q, Math.sqrt((1 - rho) / avg), Math.sqrt(rho)); for (let b = 0; b < NB; b++) { q.p[b] = q.p[b] / avg * (1 - rho) + rho; } for (let b = q.from; b < NB; b++) q.G1[b] *= Math.sqrt(avg); }
+    let rho = now / (old + now + 1e-30); const avg = pp / (old / (keep * keep) + 1e-30); if (q.p[0] * (1 - rho) > 100 * avg) rho = 1 - 100 * avg / q.p[0];      // no more is kept than leaves the rumble below the bands, which fades more slowly, a hundred times as strong as they are
+    if (!(avg > 1e-25) || rho > .9999) { q.p.fill(1); fill(q, 0, 1); q.G1.fill(0); q.zl.fill(0); q.zr.fill(0); } else { fill(q, Math.sqrt((1 - rho) / avg), Math.sqrt(rho)); for (let b = 0; b < NB; b++) { q.p[b] = q.p[b] / avg * (1 - rho) + rho; } for (let b = q.from; b < NB; b++) q.G1[b] *= Math.sqrt(avg); }
     q.jump = true;
   }
   function stepWash(p, n, extra, flow) {
@@ -205,7 +206,7 @@ function sineBank(rate) {
     for (let b = q.from; b < NB; b++) { const w = p.E[b] * q.w[b] * q.w[b]; tot += w; mix += w * Math.min(1, flow[b] * .5); }
     let pa = 0; for (let b = q.from; b < NB; b++) pa += q.p[b] * p.E[b] * q.w[b] * q.w[b]; pa /= tot; if (tot < 1e-13) return;
     const fresh = Math.min(.5, mix / tot) * pa, amp = Math.sqrt(fresh * q.tot / (N * n)) * 3.4641;               // strong flow keeps stirring the patterns
-    for (let b = q.from; b < NB; b++) { q.p[b] = q.p[b] * Math.exp(-2 * q.loop[b] * dt) + fresh; G[b] = q.w[b] * p.level * Math.sqrt(p.E[b] / (Math.max(q.p[b], pa * 1e-5) * q.K[b] + 1e-30)); if (q.jump) G1[b] = G[b]; } q.jump = false;
+    q.p[0] = q.p[0] * Math.exp(-2 * q.loop[0] * dt) + fresh; for (let b = q.from; b < NB; b++) { q.p[b] = q.p[b] * Math.exp(-2 * q.loop[b] * dt) + fresh; G[b] = q.w[b] * p.level * Math.sqrt(p.E[b] / (Math.max(q.p[b], pa * 1e-5) * q.K[b] + 1e-30)); if (q.jump) G1[b] = G[b]; } q.jump = false;
     const nb = q.nb, half = N >> 1, inv = 2 / half;
     for (let k = 0; k < n; k++) {
       let l = 0, r = 0, sum = 0, sum2 = 0; const x = amp ? amp * (rnd() - .5) : 0;
@@ -234,7 +235,7 @@ function sineBank(rate) {
     }
     // Rivets bounce on the metal: they take energy from the slow bands and shake the fast ones with it, most noticeably as the ring dies away.
     if (p.rattle > 0) for (let b = 0; b < 6; b++) { const q = Math.min(E[b] * p.rattle * dt / (1 + tot * 40), E[b + 7] * .5 + 1e-13); grow[b] -= q; grow[b + 7] += q; }
-    for (let b = 0; b < NB; b++) grow[b] = E[b] > 1e-16 ? .5 * grow[b] / E[b] : 0;                  // energy to amplitude
+    for (let b = 0; b < NB; b++) grow[b] = E[b] > 1e-16 ? Math.min(.5 * grow[b] / E[b], 1) : 0;                  // energy to amplitude
     const extra = letDown(p, dt); p.tune += (p.tuneTo - p.tune) * .08; const bend = p.tune - 1, l0 = p.level; p.level += (p.levelTo - p.level) * .2;
     const fresh = p.tick++ % 6 === 0; let m = 0;
     for (let i = 0; i < p.n; i++) {
@@ -269,16 +270,17 @@ function sineBank(rate) {
      overhead and room mics read that memory late, once for the straight path and once for each first bounce.
      The straight path from a cymbal to the overheads has a fader of its own: it is a cymbal's main microphone, so it stays when the room is turned down.
      The third output is what the whole kit pours into the room, for the page to turn into the later echoes. */
-  function seat(ch) { let s = seats.get(ch); if (!s && ch !== undefined) seats.set(ch, s = { a: new Float32Array(LONG), b: new Float32Array(LONG), at: 0, paths: null, old: null, turn: 1, left: 1, right: 1, near: 1, carry: 1, idle: LONG }); return s; }
+  function seat(ch) { let s = seats.get(ch); if (!s && ch !== undefined) seats.set(ch, s = { a: new Float32Array(LONG), b: new Float32Array(LONG), at: 0, paths: null, old: null, turn: 1, left: 1, right: 1, near: 1, carry: 1, air: 1, blend: 0, idle: LONG }); return s; }
   function place(m) {
     const s = seat(m.ch), P = []; for (let i = 0; i < m.paths.length; i += 4) P.push({ from: m.paths[i], mic: m.paths[i + 1], late: Math.min(LONG - STEP, Math.round(m.paths[i + 2] * rate)), g: m.paths[i + 3] });
     if (s.paths && s.idle < LONG) { s.old = s.paths; s.turn = 0; }     // a mic has moved: slide from the old paths to the new ones
-    s.paths = P; s.left = m.left; s.right = m.right; s.near = m.near; s.carry = m.carry;
+    s.paths = P; s.left = m.left; s.right = m.right; s.near = m.near; s.carry = m.carry; s.air = m.air; s.blend = m.blend;
   }
   function hear(s, d, n) {
-    // The tap, the wires and the crowded top sit over the drum's own ring, and carry as they are.
-    if (d) { for (let k = 0; k < n; k++) { const q = (quickL[k] + quickR[k]) * .5; above[k] += q; around[k] += q; } }
+    // The tap, the wires and the crowded top sit over the drum's own ring, and reach the room at a loudness of their own.
+    if (d) { for (let k = 0; k < n; k++) { const q = (quickL[k] + quickR[k]) * .5 * s.air; above[k] += q; around[k] += q; } }
     for (let k = 0; k < n; k++) { busL[k] += quickL[k]; busR[k] += quickR[k]; }
+    if (!d && s.blend > 0) { const own = Math.sqrt(1 - s.blend * s.blend); for (let k = 0; k < n; k++) { const l = busL[k], r = busR[k]; busL[k] = l * own + r * s.blend; busR[k] = r * own + l * s.blend; } }
     const A = d ? above : busL, B = d ? around : busR, l = s.left * s.near, r = s.right * s.near, c = s.carry, pos = s.at; let loud = 0;
     for (let k = 0; k < n; k++) { sumL[k] += busL[k] * l; sumR[k] += busR[k] * r; const x = s.a[pos + k] = A[k] * c, y = s.b[pos + k] = B[k] * c; loud += x * x + y * y; wash[k] += d ? y : (x + y) * .7071; }
     s.idle = loud > 1e-13 ? 0 : s.idle + n; s.at = (pos + STEP) & WRAP;

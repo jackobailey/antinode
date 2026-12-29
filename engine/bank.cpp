@@ -22,7 +22,10 @@ struct Block { void *p; template <class T> operator T *() const { return (T *)p;
 struct Synth {
   unsigned char *arena = nullptr, *next = nullptr, *end = nullptr;
   /* One stretch of memory, asked for before any sound is made. The system only really gives out the parts that are used. */
-  void *more(uint32_t size) { if (next + size > end) return ::malloc(size); void *p = next; next += size; return p; }      /* the last resort is never reached by any kit: tests/memory */
+  void *more(uint32_t size) { if (next + size > end) return last(size); void *p = next; next += size; return p; }
+  /* The last resort is never reached by any kit (tests/memory). Each piece remembers the one before, so that all of them can be given back at the end. */
+  struct alignas(64) Extra { Extra *before; } *extra = nullptr;
+  void *last(uint32_t size) { Extra *e = (Extra *)::malloc(sizeof(Extra) + size); if (!e) return nullptr; e->before = extra; extra = e; return e + 1; }
 #include "fast-bank.c"
 };
 #undef static
@@ -35,11 +38,11 @@ struct Made final : Bank {
     s.arena = (unsigned char *)::calloc(memory + 64, 1); if (!s.arena) throw std::bad_alloc(); s.next = (unsigned char *)(((uintptr_t)s.arena + 63) & ~(uintptr_t)63); s.end = s.next + memory;
     box = s.get_box(); outL = s.get_L(); outR = s.get_R(); outT = s.get_T(); heard = s.get_heard(); what = s.get_what();
   }
-  ~Made() override { ::free(s.arena); }
+  ~Made() override { while (Synth::Extra *e = s.extra) { s.extra = e->before; ::free(e); } ::free(s.arena); }
   void begin(double r) override { s.begin(r); }
   int piece() override { return s.get_piece(); }
   void drop(int i) override { s.drop(i); }
-  void place(int i, int n, double l, double r, double near, double carry) override { s.place(i, n, l, r, near, carry); }
+  void place(int i, int n, double l, double r, double near, double carry, double air, double blend) override { s.place(i, n, l, r, near, carry, air, blend); }
   void mics(double a, double b, double c, double d, double e) override { s.mics(a, b, c, d, e); }
   void ring(double x) override { s.set_ring(x); }
   void level(double x) override { s.set_level(x); }
