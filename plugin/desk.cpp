@@ -69,6 +69,8 @@ void Desk::work() {
     const int left = 80 - (int)(ms() - since); if (left > 0) { wait = left; continue; } buildEcho(); settling.clear();
   }
 }
+/* A hit rings for less than 5 seconds for each unit of decay, down to a thousandth of full loudness: measured on every kit, with everything hit at once as hard as it goes. */
+double Desk::tail() { std::lock_guard<std::mutex> g(lock); takeTurns(); double most = 0; for (const Row &w : kit.rows) most = std::max(most, w.drum ? w.d.decay : w.c.decay); return clamp(5 * most, 12, 100); }
 static int timesAt(double r) { int n = 1; while (r / n >= 88200 && n < 8) n *= 2; return n; }
 int Desk::lateAt(double r) { Upsampler u; u.make(timesAt(r)); return u.late(); }
 void Desk::activate(double r) {

@@ -72,7 +72,7 @@ struct Unit : Desk::Host {
       case kAudioUnitProperty_ParameterStringFromValue: a.put(AudioUnitParameterStringFromValue{}); break;
       case kAudioUnitProperty_ParameterValueFromString: a.put(AudioUnitParameterValueFromString{}); break;
       case kAudioUnitProperty_Latency: a.put((Float64)(Desk::lateAt(rate) / rate)); break;
-      case kAudioUnitProperty_TailTime: a.put((Float64)12); break;
+      case kAudioUnitProperty_TailTime: a.put((Float64)desk.tail()); break;
       case kAudioUnitProperty_SupportedNumChannels: a.put(AUChannelInfo{ 0, 2 }); break;
       case kAudioUnitProperty_MaximumFramesPerSlice: a.writable = true; a.put(most); break;
       case kAudioUnitProperty_LastRenderError: a.put(wrong); if (real) wrong = noErr; break;
@@ -96,7 +96,7 @@ struct Unit : Desk::Host {
     else { *size = std::min(*size, all); std::memcpy(to, a.bytes.data(), *size); return noErr; } *size = all; return noErr;
   }
   OSStatus set(AudioUnitPropertyID id, AudioUnitScope scope, AudioUnitElement el, const void *from, UInt32 size) {
-    const Answer a = ask(id, scope, el, false); if (a.wrong) return a.wrong; if (!a.writable) return kAudioUnitErr_PropertyNotWritable; if (!from || size < a.bytes.size()) return kAudioUnitErr_InvalidPropertyValue; const auto fast = [&](double r) -> OSStatus { if (!(r >= 8000 && r <= 768000)) return kAudioUnitErr_FormatNotSupported; if (r == rate) return noErr; if (on) return kAudioUnitErr_Initialized; rate = r; changed(kAudioUnitProperty_Latency); return noErr; };
+    const Answer a = ask(id, scope, el, false); if (a.wrong) return a.wrong; if (!a.writable) return kAudioUnitErr_PropertyNotWritable; if (!from || size < a.bytes.size()) return kAudioUnitErr_InvalidPropertyValue; const auto fast = [&](double r) -> OSStatus { if (!(r >= 16000 && r <= 768000)) return kAudioUnitErr_FormatNotSupported; if (r == rate) return noErr; if (on) return kAudioUnitErr_Initialized; rate = r; changed(kAudioUnitProperty_Latency); return noErr; };
     switch (id) {
       case kAudioUnitProperty_SampleRate: return fast(*(const Float64 *)from);
       case kAudioUnitProperty_StreamFormat: { const auto &f = *(const AudioStreamBasicDescription *)from, g = format(); if (f.mFormatID != g.mFormatID || f.mChannelsPerFrame != 2 || f.mBitsPerChannel != 32 || !(f.mFormatFlags & kAudioFormatFlagIsFloat) || !(f.mFormatFlags & kAudioFormatFlagIsNonInterleaved) || (f.mFormatFlags & kAudioFormatFlagIsBigEndian)) return kAudioUnitErr_FormatNotSupported; return fast(f.mSampleRate); }

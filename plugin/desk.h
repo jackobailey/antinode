@@ -27,10 +27,10 @@ class Desk {
   /* ---- the sound ---- */
   void activate(double rate); void deactivate(); 
   static int lateAt(double rate);                                     /* how many samples late everything is, at this rate */
-  int latency() const { return up[0].late(); } double soundRate() const { return rate; }
+  int latency() const { return up[0].late(); } double soundRate() const { return rate; } double tail();      /* tail: seconds until the longest sound in the kit has died away */
   void turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1 */
   bool play(float *left, float *right, int n, const Note *, int notes);      /* returns false if there was nothing but silence */
-  void silence() { hushed = true; } void offline(bool on) { bouncing = on; }
+  void silence() { hushed = true; } void offline(bool on) { bouncing = on; bell.ring(); }      /* the bell: what changed meanwhile was left for play() to see to, and there may have been no play() since */
 
   /* ---- knobs ---- */
   static int knobAt(int i); static int indexOf(int knob);             /* -1 if there is no such one */

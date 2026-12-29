@@ -67,7 +67,7 @@ class View : public IPlugView, public IPlugViewContentScaleSupport {
 /* ---------- The instrument ----------
    One object is both halves that VST knows, the sound and the settings, since both are the same kit. */
 class Antinode : public IComponent, public IAudioProcessor, public IProcessContextRequirements, public Desk::Host {
-  std::atomic<int> refs{ 1 }; Desk desk; IComponentHandler *handler = nullptr; IComponentHandler2 *handler2 = nullptr; double rate = 48000; bool on = false, telling = false; antinode::Note notes[1024];
+  std::atomic<int> refs{ 1 }; Desk desk; IComponentHandler *handler = nullptr; IComponentHandler2 *handler2 = nullptr; double rate = 48000; bool on = false; std::atomic<bool> telling{ false }; antinode::Note notes[1024];
   struct Settings : IEditController { Antinode &p; explicit Settings(Antinode &q) : p(q) {}
     virtual ~Settings() {}
     tresult PLUGIN_API queryInterface(const TUID iid, void **o) override { return p.queryInterface(iid, o); } uint32 PLUGIN_API addRef() override { return p.addRef(); } uint32 PLUGIN_API release() override { return p.release(); }
@@ -95,7 +95,7 @@ class Antinode : public IComponent, public IAudioProcessor, public IProcessConte
   }
   /* what the desk tells the host */
   void begin(int k) override { if (handler) handler->beginEdit((ParamID)k); } void perform(int k, double x) override { if (handler) handler->performEdit((ParamID)k, x); } void end(int k) override { if (handler) handler->endEdit((ParamID)k); }
-  void renamed() override { if (!handler || telling) return; telling = true; handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; } void dirty() override { if (handler2) handler2->setDirty(true); }
+  void renamed() override { if (!handler || telling.exchange(true)) return; handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; } void dirty() override { if (handler2) handler2->setDirty(true); }
 
   tresult PLUGIN_API initialize(FUnknown *) override { return kResultOk; } tresult PLUGIN_API terminate() override { desk.deactivate(); on = false; settings.setComponentHandler(nullptr); return kResultOk; }
   tresult PLUGIN_API getControllerClassId(TUID) override { return kResultFalse; } tresult PLUGIN_API setIoMode(IoMode) override { return kNotImplemented; } tresult PLUGIN_API getRoutingInfo(RoutingInfo &, RoutingInfo &) override { return kNotImplemented; }
@@ -104,14 +104,14 @@ class Antinode : public IComponent, public IAudioProcessor, public IProcessConte
   tresult PLUGIN_API activateBus(MediaType t, BusDirection d, int32 i, TBool) override { return !i && getBusCount(t, d) ? kResultOk : kInvalidArgument; }
   tresult PLUGIN_API setActive(TBool s) override { if (!!s == on) return kResultOk; on = !!s; if (on) desk.activate(rate); else desk.deactivate(); return kResultOk; }
   tresult PLUGIN_API setState(IBStream *s) override { if (!s) return kInvalidArgument; std::string t; char b[4096]; for (bool more = true; more && t.size() < (16u << 20);) { int32 n = 0; more = s->read(b, sizeof b, &n) == kResultOk && n > 0; if (n > 0) t.append(b, (size_t)std::min<int32>(n, sizeof b)); }      /* some hosts call the last piece, shorter than was asked for, a failure */
-    if (!desk.load(t)) return kResultFalse; if (handler && !telling) { telling = true; handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; } return kResultOk; }
+    if (!desk.load(t)) return kResultFalse; if (handler && !telling.exchange(true)) { handler->restartComponent(kParamTitlesChanged | kParamValuesChanged); telling = false; } return kResultOk; }
   tresult PLUGIN_API getState(IBStream *s) override { if (!s) return kInvalidArgument; std::string t = desk.save(); int32 n = 0; return s->write(&t[0], (int32)t.size(), &n) == kResultOk && n == (int32)t.size() ? kResultOk : kResultFalse; }
 
   tresult PLUGIN_API setBusArrangements(SpeakerArrangement *, int32 in, SpeakerArrangement *o, int32 out) override { return in == 0 && out == 1 && o && o[0] == SpeakerArr::kStereo ? kResultTrue : kResultFalse; }
   tresult PLUGIN_API getBusArrangement(BusDirection d, int32 i, SpeakerArrangement &a) override { if (d != kOutput || i) return kInvalidArgument; a = SpeakerArr::kStereo; return kResultOk; }
   tresult PLUGIN_API canProcessSampleSize(int32 s) override { return s == kSample32 ? kResultTrue : kResultFalse; }
-  uint32 PLUGIN_API getLatencySamples() override { return (uint32)Desk::lateAt(rate); } uint32 PLUGIN_API getTailSamples() override { return (uint32)(12 * rate); } uint32 PLUGIN_API getProcessContextRequirements() override { return 0; }
-  tresult PLUGIN_API setupProcessing(ProcessSetup &s) override { if (s.symbolicSampleSize != kSample32 || !(s.sampleRate >= 8000 && s.sampleRate <= 768000)) return kResultFalse; rate = s.sampleRate; desk.offline(s.processMode == kOffline); return kResultOk; }
+  uint32 PLUGIN_API getLatencySamples() override { return (uint32)Desk::lateAt(rate); } uint32 PLUGIN_API getTailSamples() override { return (uint32)(desk.tail() * rate); } uint32 PLUGIN_API getProcessContextRequirements() override { return 0; }
+  tresult PLUGIN_API setupProcessing(ProcessSetup &s) override { if (s.symbolicSampleSize != kSample32 || !(s.sampleRate >= 16000 && s.sampleRate <= 768000)) return kResultFalse; rate = s.sampleRate; desk.offline(s.processMode == kOffline); return kResultOk; }
   tresult PLUGIN_API setProcessing(TBool s) override { if (!s) desk.silence(); return kResultOk; }
   tresult PLUGIN_API process(ProcessData &d) override {
     if (d.inputParameterChanges) for (int32 i = 0, n = d.inputParameterChanges->getParameterCount(); i < n; i++) if (IParamValueQueue *q = d.inputParameterChanges->getParameterData(i)) { int32 at; ParamValue x; const int32 c = q->getPointCount(); if (c > 0 && q->getPoint(c - 1, at, x) == kResultTrue) desk.turn((int)q->getParameterId(), std::min(1., std::max(0., x))); }
