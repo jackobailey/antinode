@@ -55,5 +55,8 @@ int main() {
     Rig a; const int other = who(a, 56, .8) + who(a, 39, .8) + who(a, 60, .8), snare = a.row(SNARE, true); a.kit.rows[snare].note = 70; a.wear(); const int moved = who(a, 40, .8), there = who(a, 70, .8); a.kit.rows[snare].note = 38; a.kit.rows[snare].mute = true; a.wear(); const int hushed = who(a, 40, .8);
     check(other == -3 && moved < 0 && there == snare && hushed < 0, "but a cowbell stays silent, and so does a drum that was moved or muted", other, moved);
     Rig b; b.p.note(40, .8); b.peak(200); const double held = b.peak(100); b.p.noteOff(40); Rig c; c.p.note(38, .8); c.peak(200); const double same = c.peak(100); check(std::fabs(db(held) - db(same)) < 6, "and it sounds and lets go like the drum itself", db(held), db(same)); }
+  /* two drums on one note: whatever else plays that note plays both */
+  { Rig a; const int s = a.row(SNARE, true), t = a.row(TOM, true); a.kit.rows[t].note = 38; a.wear(); const auto who = [&](int n) { Struck1 q; while (a.p.told.take(q)) {} a.p.note(n, .8); int rows = 0; while (a.p.told.take(q)) rows |= 1 << q.row; return rows; }; const int own = who(38), rim = who(37), other = who(40); a.kit.rows[s].mute = true; a.wear(); const int left = who(40);
+    check(own == (1 << s | 1 << t) && rim == own && other == own && left == 1 << t, "two drums on one note both answer to the notes that stand in for it", rim, left); }
   printf(bad ? "%d BAD\n" : "all well\n", bad); return bad != 0;
 }

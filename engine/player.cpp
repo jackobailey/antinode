@@ -57,7 +57,7 @@ void Player::letGo(int id) { if (id) bank->release(id, false); }
 void Player::note(int n, double velocity) {
   if (!now || velocity <= 0 || n < 0 || n > 127) return; const double hard = std::pow(velocity * 1.27, 1.3);
   const auto play = [&](size_t i) { const Seen &w = now->rows[i]; const int k = std::min(ABOUT - 1, (int)(luck() * ABOUT)); const int id = hit((int)i, w.at->r[k], w.a + .7 * (luck() - .5), clamp(w.force * hard, .02, 2), &w.at->at[k]); if (!id) return; if (downs == 64) { bank->release(down[0].id, false); std::memmove(down, down + 1, 63 * sizeof(Down)); downs--; } down[downs++] = { id, n, 0, false }; };
-  bool own = false; for (size_t i = 0; i < now->rows.size(); i++) if (now->rows[i].note == n) { own = true; play(i); } if (!own && now->stand[n] >= 0) play(now->stand[n]);
+  const auto all = [&](int n) { bool any = false; for (size_t i = 0; i < now->rows.size(); i++) if (now->rows[i].note == n) { any = true; play(i); } return any; }; if (!all(n) && now->stand[n] >= 0) all(now->rows[now->stand[n]].note);
 }
 void Player::noteOff(int n) { for (int i = 0; i < downs; i++) if (down[i].note == n) down[i].off = true; }
 void Player::silence() { bank->silence(); downs = 0; }
