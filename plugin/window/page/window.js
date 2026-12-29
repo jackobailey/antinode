@@ -30,7 +30,7 @@ const loud = v => v < .005 ? 'off' : pct(v), WHOLE = {
   volume: ['volume', 'd', lin(0, 1), pct, .8], room: ['reverb', 'd', lin(0, .7), v => v < .002 ? 'off' : pct(v / .7), .18], ring: ['spill', 'd', pow(3, 1.585), v => v < .005 ? 'off' : pct(Math.pow(v / 3, 1 / 1.585)), 0],
   close: ['close mics', 'c', pow(3, 1.585), loud, 1, 'close'], over: ['overheads', 'c', pow(3, 1.585), loud, 1], away: ['room mics', 'c', pow(3, 1.585), loud, 1, 'room'], walls: ['walls', 'a', lin(0, 1), v => v < .12 ? 'curtains' : v < .36 ? 'soft' : v < .64 ? 'panels' : v < .88 ? 'hard' : 'bare brick', .5], ceiling: ['ceiling', 'a', lin(0, 1), () => E.house.h.toFixed(1) + ' m', .5]
 };
-const OCT = ['160–320 Hz', '320–640 Hz', '640–1.3k Hz', '1.3–2.5k Hz', '2.5–5k Hz', '5–10k Hz', '10–20k Hz'];
+const OCT = ['160–320 Hz', '320–640 Hz', '640 Hz–1.3 kHz', '1.3–2.5 kHz', '2.5–5 kHz', '5–10 kHz', '10–20 kHz'];
 
 /* ---------- Saving, undo ---------- */
 const all = () => ({ ...E.state(), view: { ...view } }), keep = () => { clearTimeout(saving); saving = 0; try { localStorage.setItem(KEY, JSON.stringify(all())); } catch {} };
@@ -246,7 +246,7 @@ function drawPanel() {
     for (let i = 0; i < n; i++) {
       const row = drum(w) ? Math.floor(i / 4) : i < 3 ? 0 : i < 5 ? 1 : 2, wide = drum(w) ? 1.5 : row ? 3 : 2, at = drum(w) ? i % 4 : [0, 1, 2, 0, 1, 0, 1][i], [m, r] = drum(w) ? M.MODE_KEYS[i] : [], hz = () => Math.round(E.row().model.modes.find(q => q.m === m && q.n === r).f) + ' Hz';
       const k = makeKnob(box, { name: drum(w) ? 'node ' + (i + 1) : OCT[i], say: drum(w) ? `Node ${i + 1}: ${m} straight and ${r - 1} round still lines` : `Octave ${OCT[i]}`, map: lin(0, 2), show: v => v < .005 ? 'off' : pct(v), get: () => E.row().sound[list][i], set: v => { const w = E.row(); E.setPart(w, i, v); if (!visOf(w).top) { visOf(w).fig = figure(w, w.spot.r); } }, base: () => E.row().from.sound[list][i], after: audition, pattern: i }, cell([at * wide, 4 + row * 2, wide, 2]));
-      k.label = drum(w) ? hz : () => OCT[i].replace(' Hz', ''); knobs.push(k);
+      k.label = drum(w) ? hz : () => OCT[i].replace(' Hz', '').replace(' kHz', 'k'); knobs.push(k);
     }
   } else {      // a row each for the room itself, the overheads and the room mics, with how loud (black) third, as on the sound page. A number is a pair of mics: 1 overheads, 2 room. Their blocks carry the mark the mics have on the floor plan.
     [['walls', 'ceiling', 'close'], [1, 1, 'over'], [2, 2, 'away']].forEach((keys, r) => keys.forEach((key, c) => { const css = cell([c * 2, 4 + r * 2, 2, 2]); const k = key > 0 ? micKnob(box, key, c + 1, css) : whole(box, key, css); if (r) k.el.dataset.mic = r; knobs.push(k); }));

@@ -1,4 +1,4 @@
-Antinode VERSION, a VST3 instrument for Windows 10 and 11 (64-bit)
+Antinode VERSION, a VST3 instrument for Windows 10 and 11 (64-bit, Intel or AMD)
 
 1. Unpack the zip, then copy the whole Antinode.vst3 folder into
    C:\Program Files\Common Files\VST3
@@ -10,4 +10,6 @@ Antinode VERSION, a VST3 instrument for Windows 10 and 11 (64-bit)
 The window uses Microsoft's WebView2, which Windows 11 and nearly every Windows 10 have already. If yours does not, the plugin still plays and its window says where to get it, free.
 
 It is not signed, so Windows may warn about it. To remove it, delete the Antinode.vst3 folder.
-Your own kits are kept in  %APPDATA%\Antinode\Kits
+Your own kits stay in  %APPDATA%\Antinode\Kits
+
+VST is a registered trademark of Steinberg Media Technologies GmbH.

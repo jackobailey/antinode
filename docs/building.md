@@ -21,7 +21,9 @@ Say what is new in `docs/release.md`, change `VERSION` and push. GitHub builds b
 `bash tests/run.sh build/run` runs these, on Linux:
 - `models.js` and `models.cpp`: the window draws with one set of models and the sound is made with another. Every number of the two is compared.
 - `kits.js` and `kits.cpp`: every kit played through the plugin's synthesizer and the first one (`reference/`), and one taken from the other.
+- `engine.cpp`: what must hold when drums are changed while they ring, hit for minutes on end, or sent notes no drum has.
 - `desk.cpp`: notes, automation, saving, damaged songs, many threads at once, no memory asked for on the sound's thread. Also run with the thread and address checkers.
+- `vst.cpp`: the VST3 itself, called the way a music program calls it.
 - `host.cpp` and `window.js`: the window used as a person would, with the real plugin behind it.
 
 And by themselves:
@@ -33,7 +35,7 @@ And by themselves:
 
 ## Good to know
 - Notes start on the next step of 64 samples, so up to 1.4 ms late.
-- Songs at 88.2 kHz and up run the synthesizer at a half or a quarter of that, and fill in. The plugin tells the host how late that makes it (under 0.6 ms).
+- Songs at 88.2 kHz and up run the synthesizer at a half, a quarter or an eighth of that, and fill in. The plugin tells the host how late that makes it (about 0.6 ms at most).
 - A key at velocity 100 is exactly as hard as the force knob says.
 
 ## Never to change

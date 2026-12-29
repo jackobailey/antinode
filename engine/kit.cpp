@@ -11,7 +11,7 @@ const std::vector<Preset> &presets() {
 #include "kits.inc"
   }; std::vector<Preset> out; for (const char *t : text) { Json j; Json::read(t, j); out.push_back({ j["id"].str, j["name"].str, j["family"].str, j }); } return out; }(); return all;
 }
-/* ---------- Cymbal filters: see fastBank in fast-bank.js ---------- */
+/* ---------- Cymbal filters: see fastBank in tests/reference/fast-bank.js ---------- */
 void Filters::make(double r) {
   rate = r; std::memset(co, 0, sizeof co); const auto power = [&](int o, double nu) { double g = 1; const double c = std::cos(TAU * nu), s = std::sin(TAU * nu), c2 = std::cos(2 * TAU * nu), s2 = std::sin(2 * TAU * nu); for (int i = o; i < o + 20; i += 5) { const double nr = co[i] + co[i + 2] * c2, ni = co[i + 2] * s2, dr = 1 + co[i + 3] * c + co[i + 4] * c2, di = co[i + 3] * s + co[i + 4] * s2; g *= (nr * nr + ni * ni) / (dr * dr + di * di); } return g; };
   for (int b = 0; b < NB; b++) K[b] = mid[b] = 0;
@@ -24,7 +24,7 @@ void Filters::make(double r) {
     double k = 0; for (int i = 0; i < 400; i++) k += power(o, (i + .5) / 800); K[b] = k / 400;
   }
 }
-/* Everything the synthesizer needs to keep a cymbal ringing, in the order it reads it: see plate() in fast-bank.js. */
+/* Everything the synthesizer needs to keep a cymbal ringing, in the order it reads it: see plate() in tests/reference/fast-bank.js. */
 static std::vector<double> packPlate(const Filters &F, const Cymbal &c, double level, double release) {
   const double rate = F.rate; double len[ECHOES], mean = 0; for (int i = 0; i < ECHOES; i++) { len[i] = std::max(8., roundUp(c.D[i] * rate)); mean += len[i]; } mean = mean / ECHOES / rate; const double slow = std::min(c.lo, .35 / mean), want = std::exp(-std::min(c.hi - slow, .7 / mean) * mean);
   const auto cut = [&](double pole, double f) { return (1 - pole) / std::sqrt(1 - 2 * pole * std::cos(TAU * f / rate) + pole * pole); }; double lo = 0, hi = .95; for (int k = 0; k < 30; k++) { const double q = (lo + hi) / 2; if (cut(q, 10000) > want) lo = q; else hi = q; }

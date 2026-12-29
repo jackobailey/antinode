@@ -18,7 +18,7 @@ jobs:
       - id: look
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          v=$(cat VERSION); if gh release list --json tagName --jq '.[].tagName' > tags; then grep -qx "v$v" tags && echo "v$v is already out" || echo "version=$v" >> "$GITHUB_OUTPUT"; else exit 1; fi
+          v=$(cat VERSION); if gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags; then grep -qx "v$v" tags && echo "v$v is already out" || { grep -qF "$v" docs/release.md || { echo "docs/release.md says nothing about $v"; exit 1; }; echo "version=$v" >> "$GITHUB_OUTPUT"; }; else exit 1; fi
   windows:
     needs: new
     if: needs.new.outputs.version

@@ -1,5 +1,5 @@
-/* The synthesizer once more, for speed. It makes the same sound as sine-bank.js, sum for sum, but works on four samples at a time.
-   sine-bank.js is the one to read first: every rule and every number here comes from there, and it still plays wherever this cannot run.
+/* The synthesizer once more, for speed. It makes the same sound as tests/reference/sine-bank.js, sum for sum, but works on four samples at a time.
+   sine-bank.js is the one to read first: every rule and every number here comes from there.
    The two are kept alike by a test that plays the same music through both and subtracts one from the other.
 
    No library and no operating system, so the same file can sit inside a plugin. Slow control sums are in doubles, once every 64 samples.
@@ -8,7 +8,7 @@
    Built with:
      clang --target=wasm32 -Os -msimd128 -ffp-contract=off -fno-math-errno -nostdlib -mbulk-memory
            -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=32768 -o fast-bank.wasm fast-bank.c
-   and then stored as text at the end of fast-bank.js.
+   and then stored as text at the end of tests/reference/fast-bank.js.
 
    The plugin takes in this very file from bank.cpp, inside a C++ class, so that every copy of the plugin has a synthesizer of its own. NATIVE marks the few lines that differ. */
 #ifndef NATIVE

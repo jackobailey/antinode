@@ -37,13 +37,13 @@ Object.assign(BEATS, {
     ['kick', 24, 16, .06, 1.15, { tight: .98, muffle: .3, force: .95 }], ['snare', 14, 6.5, .12, 1, { tight: 1.06, snares: .36, force: .95 }],
     ['tom', 15, 12, .13, 1, { tight: .96, muffle: .1, force: .9 }], ['floor', 18, 16, .13, 1.05, { tight: .88, muffle: .1, force: .9 }],
     ['hat', 15, null, .92, .42, {}], ['hat', 15, null, .95, .5, { open: .75, force: .85 }], ['crash', 18, null, .98, .56, { force: .85 }], ['crash', 20, null, .98, .56, { force: .85 }], ['ride', 22, null, .65, .42, {}] ], [1, 7, 4, 8, 3, 6, 0, 2, 5]),
-  /* Deep drums struck dead centre: a low clicking bass drum, a thick snare and four short racks. */
+  /* Deep drums struck dead centre: a low clicking bass drum, a thick snare and four deep racks. */
   metal: kit('Metal', { space: .6, walls: .58, close: 1.12, over: .9, away: .8, room: .18 }, [
     ['kick', 24, 16, .02, 1.2, { tight: .92, muffle: .62, force: .95 }], ['snare', 14, 8, .1, .92, { tight: .98, snares: .4, muffle: .08, force: .95 }],
     ['tom', 10, 10, .12, .95, { tight: 1.02, muffle: .2, force: .9 }, 50], ['tom', 12, 11, .12, .97, { tight: .98, muffle: .2, force: .9 }, 48], ['tom', 14, 13, .12, 1, { tight: .95, muffle: .2, force: .9 }, 47], ['tom', 16, 15, .12, .96, { tight: .92, muffle: .2, force: .9 }, 45], ['floor', 18, 16, .12, .95, { tight: .85, muffle: .2, force: .9 }, 41],
     ['hat', 14, null, .92, .42, { thick: 1.1 }], ['hat', 14, null, .95, .48, { thick: 1.1, open: .5 }, 46], ['crash', 16, null, .98, .55, { thick: 1.1 }], ['crash', 18, null, .98, .55, { thick: 1.1 }], ['china', 20, null, .96, .6, {}] ], [2, 9, 5, 6, 7, 10, 11, 4, 8, 0, 1, 3]),
 
-  /* Odd drums from different makers in a low basement: blankets in the bass drum, tape on the wires, the floor tom on a G. */
+  /* Odd drums from different makers in a low basement: blankets in the bass drum, tape on the wires. */
   soul: kit('Soul', { space: .24, walls: .54, ceiling: .3, close: 1.22, over: .95, away: .9, room: .22 }, [
     ['kick', 20, 14, .12, 1.25, { tight: 1, muffle: .72 }], ['snare', 14, 5, .2, .98, { tight: 1.16, muffle: .34, snares: .22 }],
     ['tom', 12, 8, .14, 1, { tight: .98, muffle: .3 }], ['floor', 16, 16, .14, 1.05, { tight: .99, muffle: .3 }],

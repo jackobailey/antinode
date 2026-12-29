@@ -14,7 +14,7 @@ There are no samples in it. Every hit is worked out from how real skins and cymb
 &nbsp;
 <a href="https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-dark.svg"><img src="docs/images/windows-light.svg" alt="Download for Windows"></picture></a>
 
-<sub>Mac: VST3 and Audio Unit, macOS 10.15 or later<br>Windows: VST3, Windows 10 or 11, 64-bit</sub>
+<sub>Mac: VST®3 and Audio Unit, macOS 10.15 or later<br>Windows: VST3, Windows 10 or 11, 64-bit (Intel or AMD)</sub>
 
 [![Downloads](https://img.shields.io/github/downloads/jackobailey/antinode/total?style=flat-square&label=downloads&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases)
 [![Version](https://img.shields.io/github/v/release/jackobailey/antinode?style=flat-square&label=version&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases/latest)
@@ -34,9 +34,9 @@ There are no samples in it. Every hit is worked out from how real skins and cymb
 
 - **Hit a drum anywhere.** The middle and the edge of a real drum sound different, and they do here too. Click where you want the stick to land.
 - **Change its size.** The pitch follows, as it would if you built a bigger drum.
-- **Start from twenty kits**, from rock, punk and metal to funk, reggae and bebop, each in a room of its own.
+- **Start from twenty kits**, from rock, punk and metal to funk, reggae and bebop, most in a room of their own.
 - **Move the microphones.** The kit stands in a room whose size, walls and ceiling you can change.
-- **Make a kit your own.** Add and remove drums, turn any knob from your music program, and save kits under your own names.
+- **Make a kit your own.** Add and remove drums, turn almost any knob from your music program, and save kits under your own names.
 - **Keep your computer free.** It's made to be light: the sound of a busy beat takes about 1.5% of one core of a 2.1 GHz processor.
 
 <br>
@@ -57,22 +57,22 @@ There are no samples in it. Every hit is worked out from how real skins and cymb
 ### Mac
 
 1. Download [Antinode-Mac.pkg](https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Mac.pkg) and open it.
-2. Your Mac will say it can't check it, because Antinode isn't registered with Apple. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
-3. Go through the installer, then start your music program again. It doesn't need your password.
+2. Your Mac will say it can't check it, because Antinode isn't registered with Apple. Open **System Settings > Privacy & Security**, scroll down, click **Open Anyway** and give your Mac password. The button is there for about an hour after you try to open the file.
+3. Go through the installer, then start your music program again.
 
 In GarageBand, make a software instrument track and pick Antinode from **AU Instruments** in the track's plug-ins.
 
 ### Windows
 
 1. Download [Antinode-Windows.zip](https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Windows.zip) and unpack it.
-2. Copy the whole `Antinode.vst3` folder into `C:\Program Files\Common Files\VST3`.
+2. Copy the whole `Antinode.vst3` folder into `C:\Program Files\Common Files\VST3`. Windows asks for permission.
 3. Start your music program and let it look for new plugins. In Ableton Live, turn on **Use VST3 Plug-In System Folders** in the Plug-Ins settings.
 
 Antinode isn't signed, so Windows may warn you about it.
 
 ## Play it
 
-Antinode follows the usual drum map, so drum pads and drum clips work as they are. How hard you play is how hard it hits.
+Antinode follows the usual drum map, so drum pads and drum clips work as they are. A hit meant for a drum the kit doesn't have, such as a third tom or the rim of the snare, plays the nearest one it does. How hard you play is how hard it hits.
 
 | Note | Drum | Note | Drum |
 | :--- | :--- | :--- | :--- |
@@ -123,6 +123,8 @@ Delete `Antinode.vst3`, and on a Mac `Antinode.component` too, from the folder i
 - Mac: `~/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/Components`. In Finder, choose **Go > Go to Folder** and paste one in.
 - Windows: `C:\Program Files\Common Files\VST3`
 
+Kits you saved are left alone. To remove those too, delete the `Antinode` folder they are kept in.
+
 </details>
 
 <details>
@@ -135,4 +137,4 @@ Yes. See [how it is built and tested](docs/building.md).
 
 ## Credits
 
-The plugin is built on Steinberg's VST 3 interfaces and, on Windows, Microsoft's WebView2. The typeface is Host Grotesk. Their licences are in [LICENCES.txt](LICENCES.txt). VST is a registered trademark of Steinberg Media Technologies GmbH.
+The plugin is built on Steinberg's VST 3 interfaces and, on Windows, Microsoft's WebView2. The Windows version also contains the MinGW-w64 runtime. The typeface is Host Grotesk. Their licences are in [LICENCES.txt](LICENCES.txt). VST is a registered trademark of Steinberg Media Technologies GmbH. Mac, macOS, GarageBand and Logic are trademarks of Apple Inc., registered in the U.S. and other countries and regions.

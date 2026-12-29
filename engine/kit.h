@@ -1,5 +1,5 @@
 /* The kit: what is on the pads and how it is set. This is the part of engine.js that has nothing to do with the sound's own thread.
-   A Kit is changed by one thread at a time (see antinode.cpp). What it hands to the sound is a Shot: a picture of everything needed, which never changes once it is made. */
+   A Kit is changed by one thread at a time (see plugin/desk.cpp). What it hands to the sound is a Shot: a picture of everything needed, which never changes once it is made. */
 #pragma once
 #include "cymbal-model.h"
 #include "drum-model.h"

@@ -1,4 +1,4 @@
-/* The synthesizer in fast-bank.c, one for every copy of the plugin. The names and numbers are the ones fastBank in fast-bank.js uses.
+/* The synthesizer in fast-bank.c, one for every copy of the plugin. The names and numbers are the ones fastBank in tests/reference/fast-bank.js uses.
    Nothing here asks the system for memory once it has been made, so it is safe on the sound's own thread. */
 #pragma once
 #include <cstdint>
