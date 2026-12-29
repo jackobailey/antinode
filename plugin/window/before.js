@@ -40,6 +40,7 @@ let stray = () => {}; if (window.chrome?.webview) {
   /* A list that is closed again with nothing new chosen says nothing, so while one that was clicked has the keyboard it is looked at now and then. An open list keeps its keys to itself: a letter that gets here was meant for the host, and would otherwise choose something. */
   let clicked = false, looking = 0; const tells = CSS.supports('selector(:open)'); addEventListener('pointerdown', () => { clicked = true; }, true); addEventListener('keydown', e => { if (e.key === 'Tab') clicked = false; }, true);
   addEventListener('focusin', e => { clearInterval(looking); const list = e.target; if (tells && clicked && isList(e)) looking = setInterval(() => { const here = document.activeElement === list; if (here && list.matches(':open')) return; clearInterval(looking); if (here) leave(list); }, 100); });
+  addEventListener('keyup', e => { if (clicked && isList(e) && (e.key === 'Escape' || e.key === 'Enter')) leave(e.target); }, true);      // either of them has just shut it. Web views before version 133 cannot say whether a list is open
   stray = e => { if (clicked && isList(e)) { e.preventDefault(); leave(e.target); } };
 }
 return antinode;
