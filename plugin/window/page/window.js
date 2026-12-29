@@ -1,6 +1,7 @@
 {
 'use strict';
 const E = window.Engine, { M, C, RM, S, Q, TYPES } = E, $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), TAU = Math.PI * 2;
+const byKeys = el => { try { return el.matches(':focus-visible'); } catch { return true; } };      // reached with the keyboard. A Mac from before 2022 does not know the word, and there a click on a key does not count as reaching it
 const L = window.Library, field = $('kitname'); let naming = null;      // the player's own kits, and what is going on while one is being named
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), KEY = 'nodal-drum-window';      // from its first name, and it stays: it is where people's kits and settings already are
 const INKS = {
@@ -201,7 +202,7 @@ function makeKnob(host, o, css) {
   el.addEventListener('pointermove', e => { if (!drag) return; const d = (e.clientX - drag.x - (e.clientY - drag.y)) / (190 * Math.max(.8, u2)) * (e.shiftKey ? .2 : 1); drag.x = e.clientX; drag.y = e.clientY; if (!d) return; drag.v = clamp(drag.v + d, 0, 1); drag.moved = true; put(drag.v, drag.g); });
   const up = () => { if (!drag) return; const m = drag.moved; drag = null; showHeld(k); if (m) done(); };
   const near = () => { k.near = true; showHeld(k); }, away = () => { k.near = false; if (!drag && held === k) { letHeld(); paintLcd(performance.now()); } };      // pointing at a knob, or reaching it with the Tab key, shows what it is set to
-  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) near(); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') away(); }); el.addEventListener('focus', () => { if (!hand && el.matches(':focus-visible')) near(); }); el.addEventListener('blur', away);
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) near(); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') away(); }); el.addEventListener('focus', () => { if (!hand && byKeys(el)) near(); }); el.addEventListener('blur', away);
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('dblclick', () => { put(o.map.from(o.base()), undoName + (id = ++turns)); done(); });
   el.addEventListener('wheel', e => { e.preventDefault(); put(k.x() - Math.sign(e.deltaY) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); }, { passive: false });
@@ -341,7 +342,7 @@ let told = '', spot = ''; const spotOf = e => e.clientX + ',' + e.clientY; for (
 $('win').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const key = keyOf(e); if (key === told) return; told = key; if (spotOf(e) === spot) return;      // the pointer has not moved: the keys changed under it
   key ? showHeld(sayer(key), true) : hush(); });
 $('win').addEventListener('pointerleave', () => { told = ''; hush(); });
-$('win').addEventListener('focusin', e => { const key = keyOf(e); if (key && e.target.matches(':focus-visible')) showHeld(sayer(key)); });
+$('win').addEventListener('focusin', e => { const key = keyOf(e); if (key && byKeys(e.target)) showHeld(sayer(key)); });
 $('win').addEventListener('click', e => { const key = keyOf(e); if (['mute', 'reset', 'undo', 'redo'].includes(key)) showHeld(sayer(key)); });
 for (const id of ['kits', 'note']) $(id).addEventListener('change', () => showHeld(sayer(id)));
 

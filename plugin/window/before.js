@@ -3,6 +3,8 @@
 window.antinode = (() => {
 'use strict';
 const boot = BOOT, page = window.webkit?.messageHandlers?.antinode || window.chrome?.webview || window.__plugin, post = o => { try { page.postMessage(JSON.stringify(o)); } catch {} };
+/* A window made large on a big screen is no larger than fits on this one, or the corner that makes it smaller could not be reached. 100 is for the host's own bars. */
+{ const v = boot.state.view, w = screen.availWidth, h = screen.availHeight; if (v && v.zoom > 1 && w > 300 && h > 300) v.zoom = Math.max(1, Math.min(v.zoom, (h - 100) / 568, (w - 20) / (v.fold ? 580 : 964))); }
 let kits = boot.kits.map(k => ({ ...k, sent: true })), seen = null; const waiting = new Map(), WINDOW = 'nodal-drum-window', KITS_ = 'nodal-drum-kits';
 const antinode = {
   boot, post, state: null, onnews: () => {},      // state: called when the window has something to save
