@@ -183,12 +183,19 @@ const shelf = {
 };
 window.claude = { use: async name => name === 'db' ? { collection: () => shelf } : { id: async () => 'me' } };
 /* The keyboard belongs to the host, except while a name is being typed. The Tab key, the arrows and the like still work for those who use the window without a mouse. */
-const typing = e => e.target?.id === 'kitname'; for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { if (!typing(e) && (e.key.length === 1 || e.metaKey || e.ctrlKey)) e.stopImmediatePropagation(); }, true);
+const typing = e => e.target?.id === 'kitname'; for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { if (!typing(e) && (e.key.length === 1 || e.metaKey || e.ctrlKey)) { if (ev === 'keydown') stray(e); e.stopImmediatePropagation(); } }, true);
 /* On Windows the whole page can lose the keyboard for a moment, as when the plugin itself moves it here. The name still has its place in the page then, and typing is not over. */
 let named = false; const naming = on => { if (on !== named) post({ t: 'type', on: named = on }); }; addEventListener('focusin', e => { if (typing(e)) naming(true); }); addEventListener('focusout', e => { if (typing(e) && !(window.chrome?.webview && document.activeElement === e.target)) naming(false); });
 addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); }); addEventListener('dragstart', e => e.preventDefault());
 /* On Windows a click gives this window the keyboard. It is handed back as soon as the click is over, unless a list is open or a name is being typed. */
-if (window.chrome?.webview) { const rest = () => setTimeout(() => { const a = document.activeElement; if (a?.id !== 'kitname' && a?.tagName !== 'SELECT') window.chrome.webview.postMessage('rest'); }); addEventListener('pointerup', rest, true); addEventListener('change', e => { if (e.target.tagName === 'SELECT') { e.target.blur(); rest(); } }); }
+let stray = () => {}; if (window.chrome?.webview) {
+  const rest = () => setTimeout(() => { const a = document.activeElement; if (a?.id !== 'kitname' && a?.tagName !== 'SELECT') window.chrome.webview.postMessage('rest'); }), leave = list => { list.blur(); rest(); }, isList = e => e.target?.tagName === 'SELECT';
+  addEventListener('pointerup', rest, true); addEventListener('change', e => { if (isList(e)) leave(e.target); });
+  /* A list that is closed again with nothing new chosen says nothing, so while one that was clicked has the keyboard it is looked at now and then. An open list keeps its keys to itself: a letter that gets here was meant for the host, and would otherwise choose something. */
+  let clicked = false, looking = 0; const tells = CSS.supports('selector(:open)'); addEventListener('pointerdown', () => { clicked = true; }, true); addEventListener('keydown', e => { if (e.key === 'Tab') clicked = false; }, true);
+  addEventListener('focusin', e => { clearInterval(looking); const list = e.target; if (tells && clicked && isList(e)) looking = setInterval(() => { const here = document.activeElement === list; if (here && list.matches(':open')) return; clearInterval(looking); if (here) leave(list); }, 100); });
+  stray = e => { if (clicked && isList(e)) { e.preventDefault(); leave(e.target); } };
+}
 return antinode;
 })();
 </script>
@@ -274,7 +281,8 @@ const DRUMS = {
   timp:   { name: 'Timpani', beater: 'felt',    d: .656, depth: .41, sigma: .262, c: 122, heads: 1, body: 'closed', b0: .7, b1: .0026, low: [4, 0], glide: .03, snares: 0, hit: .74,
             shell: [[330, .2, .3], [720, .2, .25], [1240, .15, .2]] },
   conga:  { name: 'Conga', beater: 'hand',      d: .28,  depth: .70, sigma: 1.15, c: 142, heads: 1, body: 'open', b0: 5, b1: .012, low: [0, 2], glide: .07, snares: 0, hit: .5,
-            shell: [[470, .5, .1], [880, .5, .07], [1420, .4, .05]] },
+            shell: [[470, .5, .1], [8)AN~",
+R"AN~(80, .5, .07], [1420, .4, .05]] },
   frame:  { name: 'Frame drum', beater: 'hand', d: .46,  depth: .07, sigma: .55, c: 78,  heads: 1, body: 'open', b0: 5, b1: .012, low: [-1, 1], glide: .3, snares: 0, hit: .55,
             shell: [[360, .4, .08], [640, .4, .06], [1190, .4, .05]] }
 };
@@ -285,8 +293,7 @@ const DRUMS = {
    tap: the share of both that is heard off the skin, matched to recordings of toms, snares and bass drums. The hoop gives all of it.
    scatter: seconds over which many separate touches arrive. hold: how much it mutes a skin already ringing. */
 const BEATERS = {
-  stick:  { name: 'Drumstick',   contact: 3.6, order: 1.4, patch: .004, click: 1,   tap: .4,  lo: 500,  hi: 11000, len: .022, ga)AN~",
-R"AN~(in: 1,   hold: .04, own: [[1130, .10, .035], [2870, .13, .025], [4900, .10, .02]] },
+  stick:  { name: 'Drumstick',   contact: 3.6, order: 1.4, patch: .004, click: 1,   tap: .4,  lo: 500,  hi: 11000, len: .022, gain: 1,   hold: .04, own: [[1130, .10, .035], [2870, .13, .025], [4900, .10, .02]] },
   felt:   { name: 'Felt mallet', contact: 7,   order: 1.9,  patch: .017, click: .10, tap: 1,   lo: 200,  hi: 1500,  len: .03,  gain: 2, hold: .06, own: [] },
   hand:   { name: 'Open hand',   contact: 6, order: 1.6,  patch: .032, click: .3,  tap: 1,   lo: 300,  hi: 7000,  len: .02,  gain: 1.9, hold: .55, scatter: .003, own: [] },
   pedal:  { name: 'Kick beater', contact: 8,   order: 2,  patch: .02,  click: .5,  tap: .28, lo: 700,  hi: 8000,  len: .012, gain: 2.5, hold: .3, own: [] }
@@ -409,7 +416,8 @@ function strike(drum, hit) {
     const carry = lev * TAU * q.f * (1 - .55 / (1 + (700 / q.f) ** 4)) * (1 + 6.2 / (1 + (q.f / 400) ** 2));
     const add = (fn, ax, f) => {
       const g = drive * fn(m * (ang - ax)), eng = g * g * z.norm; E += eng;     // g is speed, so this is energy
-      const L = g * pick(-.38, ax, fn) * lev, R = g * pick(.38, ax, fn) * lev;
+      const L = g * pick(-.38, ax, fn) * lev, R = g * pi)AN~",
+R"AN~(ck(.38, ax, fn) * lev;
       parts.push({ f, alpha: q.alpha, L, R, up: g * carry * q.up * fn(m * (1.1 - ax)), round: g * carry * q.round, phase: 0, delay: late(), onset: Math.min(contact * .5, .22 / f), sus: 1, kind: 0, w: eng, g: g * lev, mode: q });
     };
     if (m && m <= 5 && n <= 2) {            // uneven tension splits each off-centre pattern into two that beat slowly
@@ -422,8 +430,7 @@ function strike(drum, hit) {
 
   const unit = hit.raw ? 0 : .27 * b.gain * Math.pow(loud / .75, 1.25 * (base.feel ?? 1) + .2), bite = Math.pow(over, .7);
   if (unit) {
-    // Above J_MAX the patterns crowd together: a sam)AN~",
-R"AN~(ple of them stands in for the rest.
+    // Above J_MAX the patterns crowd together: a sample of them stands in for the rest.
     const lo = drum.top, hi = 9500, N = 44;
     if (lo < hi * .8) for (let i = 0; i < N; i++) {
       const f = lo * Math.pow(hi / lo, (i + rnd()) / N), crowd = J_MAX * 1.5 * Math.sqrt(Math.log(hi / lo) / N / 2);
@@ -533,12 +540,12 @@ const CymbalModel = (() => {
     crash: { name: 'Crash', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .96, split: .016, fit: [{ W: [-36.5, -32.1, -19.3, -16.5, -17.8, -18.4, -15.1, -12.5, -2.9, -.1, -1.3, 1.1, 0, -3.7], a: [.2, .84, 3.52, 14.8, 9.48, 3.26, 1.12, .89, 1.65, 3.06, 5.89, 12.8, 27.7, 60], k: 10.8, p: .71, g: .16, til: .74, s: .39, rise: 19, stick: [-7.2, -5.6, -5.8] }] },
     ride: { name: 'Ride', d: .508, law: [11.6, 1.67, 16, 1.46], hit: .6, split: .012, fit: [{ W: [-50.7, -49.6, -44.4, -37, -35.9, -31.2, -21.9, -18.9, -13.6, -9.3, -6, -1.9, -1.5, -14.8], a: [.473, .836, 1.44, 2.52, 2.46, 1.98, 1.58, 1.75, 2.62, 3.82, 5.3, 6.48, 8.22, 10.6], k: .51, p: .19, g: 1, til: .16, s: .23, rise: 23, stick: [-6.3, 9.2, 19.4] }],
       zones: { bow: [-16.6, 8.1, .7, -3.8, -1.2, -4.6, -4.5, -1.6, -2.7, -.3, 3, 3.7, 4.4, 8.5], bell: [-17, 2.5, -1.2, .8, -5.4, -1.6, -1.2, -3.8, -2.2, -2.9, 5.7, 8.2, 6.4, 11.8], lift: [2.9, -5.3] } },
-    splash: { name: 'Splash', d: .254, law: [30, 1.75, 41, 1.56], hit: .95, split: .02, fit: [{ W: [-47.3, -40.4, -36.1, -17.2, -8.6, -12.4, -13.6, -15.3, -6.3, 1.2, .6, 1.1, -1.8, -8.5], a: [.2, .84, 3.5, 14.6, 12.1, 5.78, 2.77, 2.64, 4.96, 9.34, 16.1, 21.1, 27.7, 36.3], k: 12.9, p: .5, g: .25, til: .15, s: .26, rise: 21, stick: [-9.7, -9.7, -9.7] }] },
+    splash: { name: 'Splash', d: .254, l)AN~",
+R"AN~(aw: [30, 1.75, 41, 1.56], hit: .95, split: .02, fit: [{ W: [-47.3, -40.4, -36.1, -17.2, -8.6, -12.4, -13.6, -15.3, -6.3, 1.2, .6, 1.1, -1.8, -8.5], a: [.2, .84, 3.5, 14.6, 12.1, 5.78, 2.77, 2.64, 4.96, 9.34, 16.1, 21.1, 27.7, 36.3], k: 12.9, p: .5, g: .25, til: .15, s: .26, rise: 21, stick: [-9.7, -9.7, -9.7] }] },
     china: { name: 'China', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .95, split: .024, fit: [{ W: [-39.4, -38.2, -34.6, -37.2, -25.9, -19.1, -11.2, -8, -1.1, 2.6, 3.4, -.3, -3.7, -12.9], a: [1.38, 1.2, 1.05, .91, 1.15, 1.64, 2.35, 2.95, 3.23, 3.55, 3.9, 4.33, 4.81, 5.34], k: .14, p: .1, g: .32, til: 1, s: .13, rise: 21, stick: [-9.3, -9.3, -9.3] }] }
   };
   /* What a hit on the bow or the bell feeds each band, against one on the edge, in dB. Measured on an 18 inch crash ride. */
-  const ZONES = { bow: [-3, -4.4, -8.3, -12.1, -5.8, -11.7, -3.2, 0, -.4, -3.5, 5.3, 13.8, 16.4, 16.6], bell: [-7.9, -13, -5.3, -5.1, .1, -2.9, -3.9, 3.3, 5.2, 3.6, 6.7, 7.1, 7.7, 4.1], lift: [-1.3, -3.7] })AN~",
-R"AN~(;
+  const ZONES = { bow: [-3, -4.4, -8.3, -12.1, -5.8, -11.7, -3.2, 0, -.4, -3.5, 5.3, 13.8, 16.4, 16.6], bell: [-7.9, -13, -5.3, -5.1, .1, -2.9, -3.9, 3.3, 5.2, 3.6, 6.7, 7.1, 7.7, 4.1], lift: [-1.3, -3.7] };
   const RING = 4.9, BELL = .2, OCTAVES = 7, COMBS = 7;                                 // from this band up, 1.8 kHz, comb filters take over from sines
 
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -629,7 +636,8 @@ R"AN~(;
     return { amp: out, E: E.map(e => e / norm), keep: 1 - .05 * onBow - .12 * onEdge * v, tap: tap(v, fit.stick, onEdge, rnd) };
   }
   function tap(v, [own, from, to], onEdge, rnd) {              // the stick: three notes of its own wood and a very short tick
-    const parts = [], g = .035 * Math.pow(v / .75, 1.3) * (1 - .5 * onEdge), wooden = g * Math.pow(10, own / 20), step = Math.pow(10, (to - from) / 480); let quick = g * .22 * Math.pow(10, from / 20);
+    const parts = [], g = .035 * Math.pow(v / .75, 1.3) * (1 - .5 * onEdge), wooden = g * Math.pow(10, own / 20), step = Math.pow(10, (to - from) / 480); let quick = g * .22 * Math.pow(10, fr)AN~",
+R"AN~(om / 20);
     for (const [f, l, t] of [[1130, .5, .03], [2870, .8, .022], [4900, .6, .016]]) parts.push({ f: f * (.99 + .02 * rnd()), alpha: 6.9 / t, L: wooden * l, R: wooden * l, phase: 0, delay: 0, onset: 0, kind: 3, w: 0 });
     for (let i = 0; i < 24; i++) { const f = 2500 * Math.pow(4.5, (i + rnd()) / 24), s = rnd() < .5 ? -1 : 1, q = quick * (.4 + rnd()); quick *= step; parts.push({ f, alpha: 900, L: s * q, R: s * q * (.7 + .6 * rnd()), phase: 0, delay: 0, onset: 0, kind: 3, w: 0 }); }
     return parts;
@@ -638,8 +646,7 @@ R"AN~(;
   const message = (c, ch, level, release) => ({ type: 'plate', ch, level, release, f: c.f, a: c.a, gl: c.gl, gr: c.gr, band: c.band, k: c.k, p: c.pow, up: c.up, skip: c.skip, rattle: c.rattle, main: c.main, wash: c.wash });
   return { CYMBALS, NB, OCTAVES, BELL, COMBS, X, buildCymbal, strike, message, pitch, height, shape };
 })();
-if (typeof module !== 'undefined' && module.exports) module.exports = CymbalModel; else w)AN~",
-R"AN~(indow.CymbalModel = CymbalModel;
+if (typeof module !== 'undefined' && module.exports) module.exports = CymbalModel; else window.CymbalModel = CymbalModel;
 
 </script>
 <script>
@@ -759,7 +766,8 @@ const BEATS = {
     { drum: 'snare', r: .45, level: .8, steps: '...o.....x.o...o', places: '---7-----4-7---2' },
     { drum: 'tom', r: .17, level: .85, sound: { size: 27 }, steps: '................' },
     { drum: 'floor', r: .17, level: .9, steps: '.......o........' },
-    { cymbal: 'ride', r: .62, level: .39, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
+    { cymbal: 'ride', r: .62, level: .39, steps: 'x.Xxx.Xxx.Xxx.Xx', p)AN~",
+R"AN~(laces: '6-576-576-576-57' },
     { cymbal: 'hat', r: .5, level: .25, steps: '..x...x...x...x.' },
     { cymbal: 'crash', r: .95, level: .34, sound: { size: 41, rivets: .6 }, steps: 'o...............' } ] },
   heavy: { name: 'Heavy', bpm: 76, swing: 0, rows: [
@@ -771,8 +779,7 @@ const BEATS = {
     { cymbal: 'hat', r: .95, level: .45, sound: { open: .35 }, steps: '..x...x...x...x.' } ] },
   hands: { name: 'Hand drums', bpm: 106, swing: .12, rows: [
     { drum: 'conga', r: .55, level: .95, sound: { size: 25 }, steps: 'x.oX..xo.oX..xxo', places: '5-85--58-85--558' },
-    { drum: 'conga', r: .45, level: 1, sound: { size: 34 }, steps: '....x..x....X...)AN~",
-R"AN~(', places: '----4--2----4---' },
+    { drum: 'conga', r: .45, level: 1, sound: { size: 34 }, steps: '....x..x....X...', places: '----4--2----4---' },
     { drum: 'frame', r: .35, level: .9, steps: 'X.....x...x.....', places: '2-----5---3-----' },
     { drum: 'frame', r: .9, level: 1.2, sound: { size: 26 }, steps: '..x.o.x.o.x.o.xx', places: '--9-8-9-8-9-8-97' },
     { cymbal: 'ride', r: .1, level: .8, steps: 'x..x..x...x.x...' },
@@ -859,7 +866,8 @@ Object.assign(BEATS, {
     ['tom', 12, 8, .14, 1, { tight: 1.24, muffle: .28 }, 48], ['tom', 13, 9, .14, 1, { tight: 1.18, muffle: .28 }, 47], ['floor', 16, 16, .14, 1.05, { tight: 1.12, muffle: .28 }],
     ['hat', 14, null, .86, .46, { thick: 1.05 }], ['hat', 14, null, .94, .5, { thick: 1.05, open: .4 }, 46], ['crash', 14, null, .96, .5, {}], ['crash', 16, null, .96, .5, {}], ['crash', 18, null, .96, .62, {}] ], [2, 8, 5, 6, 9, 4, 7, 0, 1, 3]),
   /* A pocket-sized kit tuned low: a 16 inch bass drum, a 13 inch floor tom and a crisp snare. */
-  hiphop: kit('Hip-hop', { space: .26, walls: .55, close: 1.15, over: .8, away: .9, room: .23 }, [
+  hiphop: kit('Hip-hop', { space: .26, walls: .55, close: 1.15, over: .8, away)AN~",
+R"AN~(: .9, room: .23 }, [
     ['kick', 16, 14, .08, 1.2, { tight: .74, muffle: .4 }], ['snare', 14, 5, .16, 1, { tight: 1.22, muffle: .24, snares: .4 }],
     ['tom', 10, 7, .13, 1, { tight: .92, muffle: .24 }], ['floor', 13, 13, .13, 1.05, { tight: .82, muffle: .24 }],
     ['hat', 14, null, .88, .44, { thick: .95 }], ['hat', 14, null, .95, .5, { thick: .95, open: .5 }, 46], ['crash', 17, null, .96, .5, { thick: .88 }], ['ride', 20, null, .6, .37, { thick: .92, rivets: .15 }] ]),
@@ -868,8 +876,7 @@ Object.assign(BEATS, {
   bebop: kit('Bebop', { space: .42, walls: .58, close: .85, over: 1.15, away: 1, room: .18 }, [
     ['kick', 20, 14, .2, 1.25, { tight: 1.4, force: .7 }], ['snare', 14, 5.5, .35, 1.2, { tight: 1.26, snares: .34, force: .7 }],
     ['tom', 12, 8, .15, 1.15, { tight: 1.36, force: .7 }], ['floor', 14, 14, .15, 1.2, { tight: 1.3, force: .7 }],
-    ['ride', 20, null, .62, .6, { thick: .88 }], ['ride', 22, null, .7, .3, { t)AN~",
-R"AN~(hick: .84, rivets: .55 }], ['hat', 14, null, .5, .26, { thick: .9 }], ['crash', 18, null, .93, .5, { thick: .85 }] ], [3, 5, 4, 7, 6, 0, 2, 1]),
+    ['ride', 20, null, .62, .6, { thick: .88 }], ['ride', 22, null, .7, .3, { thick: .84, rivets: .55 }], ['hat', 14, null, .5, .26, { thick: .9 }], ['crash', 18, null, .93, .5, { thick: .85 }] ], [3, 5, 4, 7, 6, 0, 2, 1]),
   /* A big shallow bass drum, two floor toms and a hard, tight snare that has to reach the back of the hall. */
   bigband: kit('Big band', { space: .78, walls: .52, close: 1, over: 1.1, away: 1.1, room: .2 }, [
     ['kick', 24, 14, .18, 1.08, { tight: 1.26, muffle: .16 }], ['snare', 14, 5, .25, .92, { tight: 1.3, snares: .36, force: .85 }],
@@ -969,7 +976,8 @@ function wire(node) {
   const out = ctx.createChannelSplitter(3), lr = ctx.createChannelMerger(2); node.connect(out); source = { node, out, on: true }; out.connect(lr, 0, 0); out.connect(lr, 1, 1); lr.connect(bus);
   pour = ctx.createGain(); out.connect(pour, 2); if (echo) pour.connect(echo.conv);
 }
-/* In silence there is nothing to work out. Once everything has rung out, and the longest echo after it, the synthesizer is unplugged. The next message of any kind plugs it back in before it is sent. */
+/* In silence there is nothing to work out. Once everything has rung out, and the longest echo after it, the synthesize)AN~",
+R"AN~(r is unplugged. The next message of any kind plugs it back in before it is sent. */
 let source = null, dozing = 0;
 const rouse = () => { if (source && !source.on) { source.node.connect(source.out); source.on = true; } doze(); }, doze = () => { clearTimeout(dozing); const mine = source; dozing = setTimeout(() => { if (mine === source && mine.on && !Object.keys(heard).length) { mine.node.disconnect(); mine.on = false; } }, 6000); };
 /* The room's later echoes, built a few thousandths of a second at a time so the page never stops. A new room fades in over the old one, so moving the walls never clicks.
@@ -977,8 +985,7 @@ const rouse = () => { if (source && !source.on) { source.node.connect(source.out
 let building = 0, units = [], faded = 0;
 function setEcho() {
   if (!ctx) return; const mine = ++building, key = [house.V, ...house.t60].join(); if (echo && echo.key === key) return;      // a room that sounds the same as the last one keeps its echoes
-  const work = RM.pieces(house, ctx.s)AN~",
-R"AN~(ampleRate);
+  const work = RM.pieces(house, ctx.sampleRate);
   const step = () => { if (mine !== building) return; const t0 = performance.now(); let s; do s = work.next(); while (!s.done && performance.now() - t0 < 4); s.done ? hang(...s.value) : setTimeout(step); };
   const hang = (l, r) => { if (mine !== building) return; if (!basic) { echo = { key }; port({ type: 'echo', l, r }); return; } const left = faded - performance.now(); left > 0 ? setTimeout(hang, left, l, r) : hangEcho(l, r, key); };
   setTimeout(step);
@@ -1096,15 +1103,15 @@ function rebuild(w, resized) {
 }
 function set(w, key, v) { w.sound[key] = v; rebuild(w, key === 'size' || key === 'thick'); }
 function setPart(w, i, v) { w.sound[w.kind === 'drum' ? 'levels' : 'bands'][i] = v; rebuild(w); }
-function setKit(key, v) { S[key] = v; if (key === 'volume') setLevels(); else if (key === 'ring') setRing(); else if (key === 'space' || key === 'walls' || key === 'ceiling') setRoom(true); else setMics(); }
+function setKit(key, v) { S[key] = v; if (key === 'volume') setLevels(); else if (key === 'ring') setRing(); else if (key === 'space' || )AN~",
+R"AN~(key === 'walls' || key === 'ceiling') setRoom(true); else setMics(); }
 function moveMic(i, x, y) { const side = i & 1 ? 1 : -1; S[i < 2 ? 'overAt' : 'roomAt'] = [clamp(side * (x - RM.MIDDLE), .1, house.w / 2 - .2), clamp(y, house.y0 + .2, house.y1 - .2)]; setRoom(false); }
 function resetRoom() { Object.assign(S, home()); setMics(); setRoom(true); }
 function become(w, kind, t) {                                    // turn one piece into any other, on the same pad. A drum that becomes a cymbal, or the other way round, takes a new level too
   drop(channel(w)); const n = newRow(kind, t); if (kind !== w.kind) w.level = n.level; Object.assign(w, { kind, sound: n.sound, spot: n.spot, from: n.from, model: n.model, sent: null }); w.note = freeNote(w, Q.rows); placeKit();
 }
 function reset(w) { const t = typeOf(w); drop(channel(w)); w.sound = copy(w.from.sound); w.level = w.from.level; w.sent = null; w.spot = { r: TYPES[w.kind][t].hit, a: .7 }; rebuild(w); placeKit(); }
-const hasRoom = () => Q.rows.length < )AN~",
-R"AN~(MOST, reseat = () => { for (const w of Q.rows) w.seat = undefined; };
+const hasRoom = () => Q.rows.length < MOST, reseat = () => { for (const w of Q.rows) w.seat = undefined; };
 function add(kind, t) {
   if (!hasRoom()) return; const w = newRow(kind, t), at = kind === 'drum' ? Q.rows.filter(v => v.kind === 'drum').length : Q.rows.length;
   w.note = freeNote(w, Q.rows); Q.rows.splice(at, 0, w); Q.sel = at; reseat(); placeKit();
@@ -1204,7 +1211,8 @@ function save(name, kit, id) {
   }); return { id: r.id, name: r.name, done };
 }
 const rename = (id, name) => { const r = get(id); return r && save(name, r.kit, id); };
-function remove(id) { if (!get(id)) return; kits = kits.filter(r => r.id !== id); gone = [...gone, id].slice(-500); keep(); told(); send(id); }
+function remove(id) { if (!get(id)) return; kits = kits.filter(r => r.id !== id); gone = [...g)AN~",
+R"AN~(one, id].slice(-500); keep(); told(); send(id); }
 
 return { LONGEST, clean, same, list, get, named, save, rename, remove, ready, set onchange(f) { told = f; } };
 })();
@@ -1218,8 +1226,7 @@ window.Dots = (() => {
 'use strict';
 const scratch = document.createElement('canvas'), pen = scratch.getContext('2d', { willReadFrequently: true }), sheets = new WeakMap(); let work = null;
 const inks = {}, ink = css => { if (inks[css]) return inks[css]; const [r, g, b] = [1, 3, 5].map(i => parseInt(css.substr(i, 2), 16)); return inks[css] = { r, g, b, full: (255 << 24 | b << 16 | g << 8 | r) >>> 0 }; };
-/* A canvas w by h at a scale of )AN~",
-R"AN~(s. key says what the part that stays put depends on, and draw paints it, only when that has changed. */
+/* A canvas w by h at a scale of s. key says what the part that stays put depends on, and draw paints it, only when that has changed. */
 function sheet(cv, w, h, s, key, draw) {
   const W = Math.max(1, Math.round(w * s)), H = Math.max(1, Math.round(h * s)); let q = sheets.get(cv); if (!q) sheets.set(cv, q = { g: cv.getContext('2d', { willReadFrequently: true }), key: null }); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; q.key = null; }
   if (q.key !== key || q.s !== s) {
@@ -1308,7 +1315,8 @@ function shapeOf(kind, m, n) {                                   // one pattern 
   if (kind === 'drum') { const j = M.ZEROS.filter(z => z.m === m)[n - 1].j; t = Array.from({ length: 201 }, (_, i) => M.besselJ(m, j * i / 200)); } else t = Array.from({ length: 201 }, (_, i) => C.height(m, n, i / 200));
   const top = Math.max(...t.map(Math.abs)) || 1; return shapes[key] = { m, tab: Float32Array.from(t, v => { v /= top; return kind === 'drum' ? v : Math.sign(v) * Math.pow(Math.abs(v), .35); }) };
 }
-const octavePattern = (w, i) => { const f = 226 * Math.pow(2, i), n = [0, 0, 1, 1, 2, 3, 5][i]; let m = 2; while (C.pitch(w.model.law, m) < f && m < 200) m += .5; return [clamp(Math.round(m - 4.9 * n), n ? 0 : 2, 60), n]; };
+const octavePattern = (w, i) => { const f)AN~",
+R"AN~( = 226 * Math.pow(2, i), n = [0, 0, 1, 1, 2, 3, 5][i]; let m = 2; while (C.pitch(w.model.law, m) < f && m < 200) m += .5; return [clamp(Math.round(m - 4.9 * n), n ? 0 : 2, 60), n]; };
 const tabAt = (t, r) => t[Math.min(200, Math.round(r * 200))];
 /* The pattern a drum rests on: of four clear ones, the one this hit drives hardest. The rest only count if those are turned down. */
 const CLEAR = ['0,2', '1,2', '2,2', '3,1'];
@@ -1319,8 +1327,7 @@ function figure(w, r) {
 
 /* ---------- Dots ----------
    What moves is put down by dots.js. What keeps still, and the small discs on the knobs, are drawn as shapes. */
-const D = window.Dots, { dot, ink } = D, sharp = () => Math.min(devic)AN~",
-R"AN~(ePixelRatio || 1, 3);
+const D = window.Dots, { dot, ink } = D, sharp = () => Math.min(devicePixelRatio || 1, 3);
 const fit = (cv, w, h, k) => { const s = k * sharp(), W = Math.round(w * s), H = Math.round(h * s); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, w, h); return g; };
 const G57 = { 0: '3E5149453E', 1: '00427F4000', 2: '4261514946', 3: '2141454B31', 4: '1814127F10', 5: '2745454539', 6: '3C4A494930', 7: '0171090503', 8: '3649494936', 9: '064949291E', A: '7E1111117E', B: '7F49494936', C: '3E41414122', D: '7F4141221C', E: '7F49494941', F: '7F09090901', G: '3E4149497A', H: '7F0808087F', I: '00417F4100', J: '2040413F01', K: '7F08142241', L: '7F40404040', M: '7F020C027F', N: '7F0408107F', O: '3E4141413E', P: '7F09090906', Q: '3E4151215E', R: '7F09192946', S: '4649494931', T: '01017F0101', U: '3F4040403F', V: '1F2040201F', W: '3F4038403F', X: '6314081463', Y: '0708700807', Z: '6151494543', '.': '0060600000', '-': '0808080808', '–': '0808080808', '%': '2313086462', '#': '147F147F14', "'": '0000070000', '’': '0000070000', ',': '0050300000', '&': '3649552250', '!': '00005F0000', '?': '0201510906', '/': '2010080402', '+': '08083E0808', '(': '001C224100', ')': '0041221C00', ':': '0036360000', '*': '14083E0814', '=': '1414141414', '_': '4040404040', '@': '324979413E', '$': '242A7F2A12', '"': '0007000700' };
 function letters(s, put) { [...s.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()].forEach((ch, i) => { const q = G57[ch]; if (q) for (let c = 0; c < 5; c++) for (let r = 0; r < 7; r++) if (parseInt(q.substr(c * 2, 2), 16) >> r & 1) put(i * 6 + c, r); }); }
@@ -1391,15 +1398,15 @@ function excite(w, r, a, force, hit) {
   set.forEach((s, i) => {
     let amt, al; if (b) { const q = w.model.modes.find(q => q.z === s.z); if (!q) return; const k = M.MODE_KEYS.findIndex(k => k[0] === s.m && k[1] === s.n); amt = force * (r > 1 ? .15 : 1) * .5 / (s.z.norm * 4 * s.j) * Math.pow(1 + (q.f / fc) ** 2, -b.order / 3) * (k >= 0 ? w.sound.levels[k] : 1); al = Math.min(q.alpha / w.sound.decay, 14) * .55; }
     else { amt = force * .2 / (1 + s.n) / Math.sqrt(s.m + 1); al = clamp(w.model.ring * (.35 + .06 * s.m), .25, 14); }
-    const t = tabAt(s.tab, rr); c[i * 5 + 1] += t * Math.cos(s.m * a) * amt; c[i * 5 + 3] += t * Math.sin(s.m * a) * amt; c[i * 5 + 4] = al;
+    const t = tabAt(s.tab, rr); c[i * 5 + 1] += t * Math.cos(s.m * a) * amt; c[i * 5 )AN~",
+R"AN~(+ 3] += t * Math.sin(s.m * a) * amt; c[i * 5 + 4] = al;
   });
   let e = 0; for (let i = 0; i < c.length; i += 5) e += Math.hypot(c[i], c[i + 1], c[i + 2], c[i + 3]); v.top = e; v.env = 1; v.peak = 0; v.fig = figure(w, r); v.a = a; v.wave = v.struck = t0; v.dirty = true;
 }
 function swing(w, now) {                                         // brings it up to date in one step, however long it has been, and returns whether it is still moving
   const v = visOf(w), c = v.c, set = SETS[w.kind]; if (!c || !v.top) return false; const dt = Math.max(0, now - v.t) / 1000; v.t += dt * 1000; let e = 0;
   set.forEach((s, i) => { i *= 5; if (!c[i + 4]) return; const th = TAU * 1.5 * s.j / 2.405 * dt, co = Math.cos(th), si = Math.sin(th), d = Math.exp(-c[i + 4] * dt), x = c[i], y = c[i + 2]; c[i] = (x * co + c[i + 1] * si) * d; c[i + 1] = (c[i + 1] * co - x * si) * d; c[i + 2] = (y * co + c[i + 3] * si) * d; c[i + 3] = (c[i + 3] * co - y * si) * d; e += Math.hypot(c[i], c[i + 1], c[i + 2], c[i + 3]); });
-  v.env = )AN~",
-R"AN~(Math.min(1, e / v.top); if (v.env < .02) { c.fill(0); v.top = v.env = 0; } v.dirty = true; return v.top > 0;
+  v.env = Math.min(1, e / v.top); if (v.env < .02) { c.fill(0); v.top = v.env = 0; } v.dirty = true; return v.top > 0;
 }
 let moving = new Float32Array(1024), sizes = new Float32Array(1024);
 function paintPad(i, now) {
@@ -1466,15 +1473,15 @@ function makeKnob(host, o, css) {
 }
 function syncKnob(k) {
   const x = k.x(), t = k.text(), lit = x < .004 ? 1 : Math.min(13, 1 + Math.round(x * 12)), w = E.row(), looks = [x.toFixed(4), t, view.look, k.label?.(), k.pattern >= 0 && [w.kind, w.sound.bell, dial, sharp(), k.pattern, drum(w) || octavePattern(w, k.pattern)]].join('|'); if (looks === k.looks) return; k.looks = looks;      // only what has changed is drawn again
-  k.el.setAttribute('aria-valuenow', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t);
+  k.el.setAttribute('aria)AN~",
+R"AN~(-valuenow', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t);
   if (k.pattern >= 0) {
     const c = 28, g = fit(k.el.firstChild, 2 * c, 2 * c, dial), s = patternOf(w, k.pattern), R = 19.8;      // the same ring and the same size as the other knobs
     if (k.label) k.el.children[1].textContent = k.label();
     for (const on of [false, true]) { const d = []; for (let i = 0; i < 13; i++) if (i < lit === on) { const a = (135 + 22.5 * i) * Math.PI / 180; d.push([c + 24.2 * Math.cos(a), c + 24.2 * Math.sin(a)]); } round(g, d, 1.8, on ? T.ink : T.rest); }
     disc(g, w.kind, c, c, R, R / 6.1, (i, r, a) => Math.abs(s.tab[r] * Math.cos(s.m * a)), w.sound.bell); return;
   }
-  const [off, on, cap, dot] = k.el.querySelector('svg').children; off.setAttribute('d', ticks(lit, false)); on.setAttribute('d', ticks(lit, true)); cap.style.fill = T[k.cap]; cap.style.stroke = k.cap === 'b' ? T.b : T.line; dot.style.fill = k.cap === 'b' || k.cap === 'c' ? '#fff' : '#141414'; dot.setAttribute('transform', `r)AN~",
-R"AN~(otate(${(-135 + 270 * x).toFixed(1)} 24 24)`);
+  const [off, on, cap, dot] = k.el.querySelector('svg').children; off.setAttribute('d', ticks(lit, false)); on.setAttribute('d', ticks(lit, true)); cap.style.fill = T[k.cap]; cap.style.stroke = k.cap === 'b' ? T.b : T.line; dot.style.fill = k.cap === 'b' || k.cap === 'c' ? '#fff' : '#141414'; dot.setAttribute('transform', `rotate(${(-135 + 270 * x).toFixed(1)} 24 24)`);
 }
 /* The display shows the knob you are turning or pointing at, then goes back to the drum. */
 function showHeld(k, stay) { held = k; clearTimeout(heldTimer); if (!stay && !k.near) heldTimer = setTimeout(() => { held = null; paintLcd(performance.now()); }, 1600); paintLcd(performance.now()); }
@@ -1552,13 +1559,13 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select')) return; const pad = e.target.closest?.('.piece'), w = E.row(), n = 'asdfghjkl'.indexOf(k); let h;
   if (k.length === 1 && n >= 0) { if (e.repeat) return; h = strike(Q.sel, SPOTS[w.kind][n], w.spot.a, { hold: true }); }
   else if (/^[0-9]$/.test(k)) { const i = (+k + 9) % 10, v = Q.rows[i]; if (e.repeat || !v) return; h = strike(i, v.spot.r, v.spot.a, { hold: true }); }
-  else if ((pad && (k === 'enter' || k === ' ')) || (k === ' ' && !e.target.closest?.('button,input,[role=slider]'))) { e.preventDefault(); if (e.repeat) return; const i = pad ? +pad.dataset.i : Q.sel, v = Q.rows[i]; h = strike(i, v.spot.r, v.spot.a, { hold: true }); }
+  else if ((pad && (k === 'enter' || k === ' ')) || (k === ' ' && !e.target.closest?.('button,input,[role=slid)AN~",
+R"AN~(er]'))) { e.preventDefault(); if (e.repeat) return; const i = pad ? +pad.dataset.i : Q.sel, v = Q.rows[i]; h = strike(i, v.spot.r, v.spot.a, { hold: true }); }
   else if (pad && k.startsWith('arrow')) { e.preventDefault(); const i = +pad.dataset.i, v = Q.rows[i], d = .06; if (i !== Q.sel) pick(i); const x = v.spot.r * Math.sin(v.spot.a) + (k === 'arrowright' ? d : k === 'arrowleft' ? -d : 0), y = -v.spot.r * Math.cos(v.spot.a) + (k === 'arrowdown' ? d : k === 'arrowup' ? -d : 0); v.spot = { r: Math.min(drum(v) ? 1.08 : 1, Math.hypot(x, y)), a: Math.atan2(x, -y) }; if (!visOf(v).top) { visOf(v).fig = figure(v, v.spot.r); visOf(v).a = v.spot.a; } syncPad(i); save(); wake(); }
   if (h) { lift('k' + k); down.set('k' + k, h.id); }
 });
 addEventListener('keyup', e => lift('k' + e.key.toLowerCase()));
-$('pieces').addEventListener('click', e => { const el = e.target.closest('.piece'); if (el && !e.detail && !down.size) { const i = +el.dataset.i, w = Q.rows[i]; if (performance.now() - (visOf(w).struck || 0)AN~",
-R"AN~() > 400) strike(i, w.spot.r, w.spot.a); } });      // for screen readers, which click without a pointer or a key
+$('pieces').addEventListener('click', e => { const el = e.target.closest('.piece'); if (el && !e.detail && !down.size) { const i = +el.dataset.i, w = Q.rows[i]; if (performance.now() - (visOf(w).struck || 0) > 400) strike(i, w.spot.r, w.spot.a); } });      // for screen readers, which click without a pointer or a key
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, E.wake, { passive: true });
 
 /* ---------- Keys and menus ---------- */
@@ -1635,7 +1642,8 @@ $('scrap').addEventListener('click', () => {
 $('cancel').addEventListener('click', closeNaming);
 field.addEventListener('input', () => { calmDown(); letHeld(); nameKeys(); paintLcd(performance.now()); });
 $('naming').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeNaming(); } });
-/* A saved kit can change behind the one on the pads: by undoing, in another tab, or on another device. */
+/* A saved kit can change behind the one on the pads: by undoing, in)AN~",
+R"AN~( another tab, or on another device. */
 const plain = kit => JSON.stringify([kit.spill, kit.room, kit.rows.map(({ kind, sound, level, mute, note }) => [kind, sound, level, mute, note])], (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1) : v);
 function mend() { if (!Q.own) return; const r = L.get(Q.own.id); if (!r) Q.edited = true; else { Q.own.name = r.name; if (!Q.edited && plain(r.kit) !== plain(E.preset(r.name))) Q.edited = true; } }
 L.onchange = () => { mend(); if (notice?.id && L.get(notice.id)?.sent) { notice = null; tips(); } keysOn(); };
@@ -1643,8 +1651,7 @@ L.onchange = () => { mend(); if (notice?.id && L.get(notice.id)?.sent) { notice 
 /* ---------- The room ----------
    A plan to scale, drummer at the bottom. The floor is dots, and they swell as the sound of each hit passes, 45 times slower than life. */
 let FW = 572, FH = 476, lettered = 0; const EDGE = 10, waves = [], mics = [...document.querySelectorAll('.mic')], SLOW = 45;
-const scale = () => Math.min((FH - 2 * EDGE) / E.house.d, (FW - 2 * EDGE) / E.house.w), left = ())AN~",
-R"AN~( => (FW - E.house.w * scale()) / 2, toPlan = (x, y) => [left() + (x - E.house.x0) * scale(), FH - EDGE - (y - E.house.y0) * scale()], toRoom = (X, Y) => [(X - left()) / scale() + E.house.x0, (FH - EDGE - Y) / scale() + E.house.y0];
+const scale = () => Math.min((FH - 2 * EDGE) / E.house.d, (FW - 2 * EDGE) / E.house.w), left = () => (FW - E.house.w * scale()) / 2, toPlan = (x, y) => [left() + (x - E.house.x0) * scale(), FH - EDGE - (y - E.house.y0) * scale()], toRoom = (X, Y) => [(X - left()) / scale() + E.house.x0, (FH - EDGE - Y) / scale() + E.house.y0];
 const ring = (w, f) => { if (w.at && !calm.matches) { waves.push({ at: w.at, t: performance.now(), f }); if (waves.length > 8) waves.shift(); } };
 /* How far a pair of mics is from the snare, or from the first piece if there is no snare. */
 const micGap = i => { const w = Q.rows.find(w => type(w) === 'snare') || Q.rows[0]; return Math.min(...[i, i + 1].map(k => Math.hypot(...E.spots[k].map((v, j) => v - w.at[j])))).toFixed(1) + ' m from ' + rowName(w); };
@@ -1712,15 +1719,15 @@ const onward = () => { chained = true; raf = requestAnimationFrame(frame); }, wa
 /* How long a whole frame takes, with what the browser does after this code is done: a note to itself, which arrives once the picture is out. */
 const timed = new MessageChannel(); timed.port1.onmessage = () => { cost += (performance.now() - began - cost) * .15; };
 const humOf = w => Math.round(E.ringing(w) * 50) / 50;
-/* A fast screen asks for 120, 144 or even 240 pictures a second, which cost that much more and look the same. pace is how long the screen leaves between two,
+/* A fast screen asks for 120, 144 or even 240 pictures a second, which cost that much more and look the same. pace is how long the screen leaves betwee)AN~",
+R"AN~(n two,
    and each how many of them go by for every one drawn: whichever comes nearest to 60 a second with even gaps.
    Where drawing takes most of the time there is, more are left out, to leave the rest for playing. */
 function frame(now) {
   raf = 0; if (chained && now - beat > 1) pace += (now - beat - pace) * .1; beat = now; const each = Math.max(1, Math.round(1000 / 60 / pace - .01));
   if (skipped < each * Math.min(3, Math.floor(cost / 12)) + (chained ? each - 1 : 0)) { skipped++; return onward(); } skipped = 0;
   began = performance.now(); timed.port2.postMessage(0); const room = !$('plan').hidden, still = calm.matches; let busy = room && waves.length > 0, drawn = false;
-  Q.rows.forEach((w, i) => { const v = visOf(w); if (!room && !still && (swing(w, now) || now - v.wave < 420)) { busy = v.dirty = true; } if (v.dirty && !room && pads[i]) { v.dirty = false; if (paintPad(i, now)) drawn = true; } const h = humOf(w); if (pads[i] && v.hum !== h) { v.hum = h; pads[i].firstChild.style.setPropert)AN~",
-R"AN~(y('--hum', h); } });
+  Q.rows.forEach((w, i) => { const v = visOf(w); if (!room && !still && (swing(w, now) || now - v.wave < 420)) { busy = v.dirty = true; } if (v.dirty && !room && pads[i]) { v.dirty = false; if (paintPad(i, now)) drawn = true; } const h = humOf(w); if (pads[i] && v.hum !== h) { v.hum = h; pads[i].firstChild.style.setProperty('--hum', h); } });
   lcdNext = 0; if (!view.fold || root.hasAttribute('data-stack')) paintLcd(began); if (paintFloor(now)) drawn = true;
   /* Late in a ring, one frame after another comes out the same. After three of those it only looks in twenty times a second, until something moves again. Nor does the mark on the display need more than a look when it is due. */
   quiet = drawn ? 0 : quiet + 1; if (busy && quiet < 3) return onward();
