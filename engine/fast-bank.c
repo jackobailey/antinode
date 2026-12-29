@@ -207,7 +207,7 @@ typedef struct { double x, y, c, s, a; float L, R; int wait; } Tick;
 typedef struct { int n, dead, bytes; double fade; Piece *seat; Tick *P; } Tap;
 
 static Piece piece[PIECES]; static int order[PIECES], pieces, LONG, WRAP, mixed; static Voice voice[MAX_VOICES + LEAVING + 1], *voices[MAX_VOICES + LEAVING + 1]; static int nv; static Tap tap[MAX_VOICES + 1], *taps[MAX_VOICES + 1]; static int nt;
-static double level = 1, ring, ringTo, ringWas, SWELL, fader[5] = { 1 }, faderTo[5] = { 1 }, cut[8], thin; static float co[4][4][3][4];
+static double level = 1, ring, ringTo, ringWas, SWELL, fader[5] = { 1 }, faderTo[5] = { 1 }, cut[8], thin; static float co[4][4][3][4]; static double leak[NB - FROM][NB];
 static double box[8192]; static float outL[STEP], outR[STEP], outT[STEP], heard[PIECES][NB]; static uint8_t what[PIECES];
 OUT(box) double *get_box(void) { return box; }
 OUT(outL) float *get_L(void) { return outL; }
@@ -216,10 +216,11 @@ OUT(outT) float *get_T(void) { return outT; }
 OUT(heard) float *get_heard(void) { return &heard[0][0]; }
 OUT(what) uint8_t *get_what(void) { return what; }
 
-/* box holds, for each comb band, five numbers for each of four filter sections. They only depend on the sample rate. */
+/* box holds, for each comb band, five numbers for each of four filter sections, and then how much of an even noise gets into it from where each of the bands is. They only depend on the sample rate. */
 OUT(begin) void begin(double r) {
   rate = r; dt = STEP / r; SWELL = 1 - rise(-STEP / r / .022); thin = 1 - rise(-TAU * 49 / r); LONG = 1; while (LONG < r * .13) LONG *= 2; WRAP = LONG - 1;
   for (int side = 0; side < 2; side++) for (int b = 0; b < NB - FROM; b++) for (int q = 0; q < 4; q++) { const double *c = box + b * 20 + q * 5; float (*t)[4] = co[side * 2 + (b >> 2)][q]; t[0][b & 3] = q ? t[0][b & 3] : c[0] * c[5] * c[10] * c[15]; t[1][b & 3] = c[3]; t[2][b & 3] = c[4]; }
+  __builtin_memcpy(leak, box + (NB - FROM) * 20, sizeof leak);
 }
 
 /* ---------- Pieces of the kit ---------- */
@@ -463,7 +464,13 @@ static void bandsOf(Plate *p, int which, const float *g0, const float *dg) {
 static void stepWash(Plate *p, const double *flow) {
   double mix = 0, tot = 1e-30, pa = 0, G[NB]; for (int b = FROM; b < NB; b++) { double w = p->E[b] * p->W[b] * p->W[b]; tot += w; mix += w * least(1, flow[b] * .5); pa += p->P[b] * w; } pa /= tot; if (tot < 1e-13) return;
   double fresh = least(.5, mix / tot) * pa, amp = root(fresh * p->tot / (COMBS * STEP)) * 3.4641; float g0[2][4] = { 0 }, dg[2][4] = { 0 };      /* strong flow keeps stirring the patterns */
-  p->P[0] = p->P[0] * p->loss[0] + fresh; for (int b = FROM; b < NB; b++) { p->P[b] = p->P[b] * p->loss[b] + fresh; G[b] = p->W[b] * p->level * root(p->E[b] / (most(p->P[b], pa * 1e-5) * p->K[b] + 1e-30)); if (p->jump) p->G1[b] = G[b]; int j = b - FROM; g0[j >> 2][j & 3] = p->G1[b]; dg[j >> 2][j & 3] = (G[b] - p->G1[b]) / STEP; p->G1[b] = G[b]; } p->jump = 0;
+  for (int b = 0; b < NB; b++) p->P[b] = p->P[b] * p->loss[b] + fresh;
+  for (int b = FROM; b < NB; b++) {
+    /* What is lower fades more slowly, and a little of it gets through every filter. When a band has faded so far that this is most of what is in it, turning it up as if it held nothing but its own would make the cymbal swell up again. */
+    double all = 0; for (int k = 0; k < NB; k++) all += p->P[k] * leak[b - FROM][k];
+    G[b] = p->W[b] * p->level * root(p->E[b] / (most(most(p->P[b], pa * 1e-5) * p->K[b], all * .5) + 1e-30)); if (p->jump) p->G1[b] = G[b]; int j = b - FROM; g0[j >> 2][j & 3] = p->G1[b]; dg[j >> 2][j & 3] = (G[b] - p->G1[b]) / STEP; p->G1[b] = G[b];
+  }
+  p->jump = 0;
   echoes(p, amp); for (int h = 0; h < 2; h++) bandsOf(p, h, g0[h], dg[h]);
 }
 /* Most of a cymbal's sines are soon too weak to hear, and only a few ring on. Those still ringing are kept side by side in arrays of their own, in capitals, sorted by band,

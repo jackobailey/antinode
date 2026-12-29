@@ -11,7 +11,7 @@
 namespace antinode {
 constexpr int MOST = 12;                                             /* pieces in a kit */
 /* The band-pass filters of the cymbals' combs. The same for every cymbal, and only the sample rate matters. */
-struct Filters { double rate = 0, co[(NB - COMBED) * 20], K[NB], mid[NB]; void make(double rate); };
+struct Filters { double rate = 0, co[(NB - COMBED) * 20], leak[(NB - COMBED) * NB], K[NB], mid[NB]; void make(double rate); };      /* K: how much of an even noise each comb band lets through. leak: how much of that comes from where each of the bands is */
 
 struct Sitting { DrumPlace drum; CymbalPlace cymbal; };              /* what a hit in one place needs worked out ahead */
 /* Nobody hits the very same spot twice. A key pressed again and again lands on these in no order, a couple of centimetres apart: a drum always hit in one place sounds like a recording of itself. */

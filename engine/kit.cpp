@@ -13,15 +13,15 @@ const std::vector<Preset> &presets() {
 }
 /* ---------- Cymbal filters: see fastBank in tests/reference/fast-bank.js ---------- */
 void Filters::make(double r) {
-  rate = r; std::memset(co, 0, sizeof co); const auto power = [&](int o, double nu) { double g = 1; const double c = std::cos(TAU * nu), s = std::sin(TAU * nu), c2 = std::cos(2 * TAU * nu), s2 = std::sin(2 * TAU * nu); for (int i = o; i < o + 20; i += 5) { const double nr = co[i] + co[i + 2] * c2, ni = co[i + 2] * s2, dr = 1 + co[i + 3] * c + co[i + 4] * c2, di = co[i + 3] * s + co[i + 4] * s2; g *= (nr * nr + ni * ni) / (dr * dr + di * di); } return g; };
-  for (int b = 0; b < NB; b++) K[b] = mid[b] = 0;
+  rate = r; std::memset(co, 0, sizeof co); std::memset(leak, 0, sizeof leak); const auto power = [&](int o, double nu) { double g = 1; const double c = std::cos(TAU * nu), s = std::sin(TAU * nu), c2 = std::cos(2 * TAU * nu), s2 = std::sin(2 * TAU * nu); for (int i = o; i < o + 20; i += 5) { const double nr = co[i] + co[i + 2] * c2, ni = co[i + 2] * s2, dr = 1 + co[i + 3] * c + co[i + 4] * c2, di = co[i + 3] * s + co[i + 4] * s2; g *= (nr * nr + ni * ni) / (dr * dr + di * di); } return g; };
+  for (int b = 0; b < NB; b++) { K[b] = 0; mid[b] = b ? 160 * std::pow(2, b / 2. + .25) : 0; }
   for (int b = COMBED; b < NB; b++) {
     const int o = (b - COMBED) * 20; const double e0 = std::min(rate * .4, 160 * std::pow(2, b / 2.)), e1 = std::min(e0 * SQRT2, rate * .47), w0 = std::tan(PI * e0 / rate), w1 = std::tan(PI * e1 / rate), bw = w1 - w0, c2 = w0 * w1; mid[b] = std::min(std::sqrt(e0 * e1), rate * .45);
     for (int n = 0; n < 4; n += 2) {
       const double a = (n ? 7 : 5) * PI / 8, pr = std::cos(a) * bw / 2, pi = std::sin(a) * bw / 2, dr = pr * pr - pi * pi - c2, di = 2 * pr * pi, m = std::sqrt(std::hypot(dr, di)), th = std::atan2(di, dr) / 2, rr = m * std::cos(th), ri = m * std::sin(th);
       for (int k = 0; k < 2; k++) { const double p = k ? pr - rr : pr + rr, y = k ? pi - ri : pi + ri, A = 1 - 2 * p + p * p + y * y; const int i = o + (n + k) * 5; co[i] = bw / A; co[i + 2] = -bw / A; co[i + 3] = 2 * (p * p + y * y - 1) / A; co[i + 4] = (1 + 2 * p + p * p + y * y) / A; }
     }
-    double k = 0; for (int i = 0; i < 400; i++) k += power(o, (i + .5) / 800); K[b] = k / 400;
+    double k = 0, *from = leak + (b - COMBED) * NB; for (int i = 0; i < 400; i++) { const double nu = (i + .5) / 800, g = power(o, nu); k += g; from[(int)clamp(std::floor(2 * std::log2(nu * rate / 160)), 0, NB - 1)] += g / 400; } K[b] = k / 400;
   }
 }
 /* Everything the synthesizer needs to keep a cymbal ringing, in the order it reads it: see plate() in tests/reference/fast-bank.js. */
@@ -29,7 +29,7 @@ static std::vector<double> packPlate(const Filters &F, const Cymbal &c, double l
   const double rate = F.rate; double len[ECHOES], mean = 0; for (int i = 0; i < ECHOES; i++) { len[i] = std::max(8., roundUp(c.D[i] * rate)); mean += len[i]; } mean = mean / ECHOES / rate; const double slow = std::min(c.lo, .35 / mean), want = std::exp(-std::min(c.hi - slow, .7 / mean) * mean);
   const auto cut = [&](double pole, double f) { return (1 - pole) / std::sqrt(1 - 2 * pole * std::cos(TAU * f / rate) + pole * pole); }; double lo = 0, hi = .95; for (int k = 0; k < 30; k++) { const double q = (lo + hi) / 2; if (cut(q, 10000) > want) lo = q; else hi = q; }
   std::vector<double> o; o.reserve(8 + 5 * NB + 2 * ECHOES + 5 * c.modes.size()); for (double v : { c.k, c.pow, c.skip, c.rattle, release, c.main, level, lo }) o.push_back(v); const auto put = [&](const double *p, size_t n) { o.insert(o.end(), p, p + n); }; put(c.up, NB); put(c.w, NB); put(c.a, NB); put(F.K, NB);
-  for (int b = 0; b < NB; b++) o.push_back(std::exp(-2 * (b < COMBED ? slow : -std::log(std::exp(-slow * mean) * cut(lo, F.mid[b])) / mean) * 64 / rate)); put(len, ECHOES); for (double d : len) o.push_back(std::exp(-slow * d / rate));
+  for (int b = 0; b < NB; b++) o.push_back(std::exp(-2 * (b ? -std::log(std::exp(-slow * mean) * cut(lo, F.mid[b])) / mean : slow) * 64 / rate)); put(len, ECHOES); for (double d : len) o.push_back(std::exp(-slow * d / rate));
   for (const Pattern &q : c.modes) o.push_back(q.f); put(c.fades.data(), c.fades.size()); put(c.gl.data(), c.gl.size()); put(c.gr.data(), c.gr.size()); for (const Pattern &q : c.modes) o.push_back(q.band); return o;
 }
 

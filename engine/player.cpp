@@ -4,7 +4,7 @@ namespace antinode {
 Player::Player() { parts.reserve(MOST_PARTS); amps.resize(MOST_MODES); stirs.resize(MOST * 256); std::memset(L, 0, sizeof L); std::memset(R, 0, sizeof R); }
 Player::~Player() { delete now; delete coming; delete walls; delete done; }
 void Player::begin(double r) {
-  rate = r; bank = Bank::make(); Filters f; f.make(r); std::memcpy(bank->box, f.co, sizeof f.co); bank->begin(r); delete now; delete coming; delete walls; delete done; now = nullptr; coming = walls = done = nullptr; lives = downs = 0; quiet = 0; restAfter = (long)(6 * r / 64); started = false; zeros(); height(2, 0, .5);      /* the tables are made here, not at the first hit */
+  rate = r; bank = Bank::make(); Filters f; f.make(r); std::memcpy(bank->box, f.co, sizeof f.co); std::memcpy(bank->box + (NB - COMBED) * 20, f.leak, sizeof f.leak); bank->begin(r); delete now; delete coming; delete walls; delete done; now = nullptr; coming = walls = done = nullptr; lives = downs = 0; quiet = 0; restAfter = (long)(6 * r / 64); started = false; zeros(); height(2, 0, .5);      /* the tables are made here, not at the first hit */
 }
 void Player::put(const double *p, int n, int at) { if (n) std::memcpy(bank->box + at, p, n * sizeof(double)); }
 Player::Live *Player::find(uint64_t ch) { for (int i = 0; i < lives; i++) if (live[i].ch == ch) return live + i; return nullptr; }
