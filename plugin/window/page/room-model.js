@@ -56,7 +56,7 @@ function paths(R, spots, at, drum) {
 const tail = (R, rate) => { const g = pieces(R, rate); let s = g.next(); while (!s.done) s = g.next(); return s.value; };
 function* pieces(R, rate) {
   const T = PICK.map(k => k.reduce((s, i) => s + R.t60[i], 0) / k.length), sec = clamp(Math.max(...T.slice(1)) * .95, .15, 4), n = Math.ceil(sec * rate), first = Math.cbrt(7 * 3 * R.V / (4 * Math.PI)) / C0, many = 4 * Math.PI * C0 ** 3 / R.V / rate, full = rate / Math.sqrt(many), even = Math.sqrt(many) / C0 * 1.2247, out = [], rest = new Float32Array(n), part = new Float32Array(n);
-  // Once there is an echo in every sample (from `full` on) they grow in number just as fast as they fade, so from there it is even.
+  // Once there is an echo in every sample (from `full` on) they grow in number just as fast as they fade, so from there it is even. (It is 3 dB below where a perfect join would put it. The rooms were matched to recordings as they are, so it stays.)
   for (let c = 0; c < 2; c++) {
     const r = rng(77 + c * 1013), sum = new Float32Array(n), i0 = Math.min(n - 1, Math.round(first * rate));
     for (let i = i0; i < n; i++) {

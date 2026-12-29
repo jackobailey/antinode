@@ -200,7 +200,7 @@ typedef struct {
   float *buf, g[COMBS], lp[COMBS], z[4][8][4]; double pole, P[NB], K[NB], G1[NB], W[NB], A[NB], loss[NB];
 } Plate;
 typedef struct { int from, mic, late; float g; } Path;
-typedef struct { int used, seated, gone, at, idle, np, no, drum; double taut, turn, left, right, near, carry, air, blend; float *a, *b; Path P[32], O[32]; Plate *plate; Hum *hum; } Piece;
+typedef struct { int used, seated, gone, at, idle, np, no, nn, drum; double taut, turn, left, right, near, carry, air, blend; float *a, *b; Path P[32], O[32], N[32]; Plate *plate; Hum *hum; } Piece;
 typedef struct { double x, y, c, s, w0, a, d, e, g, delay, onset, w, f, big; float L, R, up, round; int begun, low; } Part;
 typedef struct { int id, n[4], dead, wires, bytes; Piece *seat, *drum; double t, off, release, glide, energy, choke, choked, loud, size, tune, tuneTo, main; Part *P; } Voice;
 typedef struct { double x, y, c, s, a; float L, R; int wait; } Tick;
@@ -251,8 +251,9 @@ OUT(drop) void drop(int i) {
   int k = 0; while (order[k] != i) k++; for (; k < pieces - 1; k++) order[k] = order[k + 1]; order[pieces - 1] = i;      /* those taken out come last, in the order they went */
 }
 OUT(place) void place(int i, int n, double left, double right, double near, double carry, double air, double blend) {
-  Piece *s = piece + i; sit(s); if (s->np && s->idle < LONG) { for (int k = 0; k < s->np; k++) s->O[k] = s->P[k]; s->no = s->np; s->turn = 0; }      /* a mic has moved: slide from the old paths to the new ones */
-  if (n > 32) n = 32; for (int k = 0; k < n; k++) { const double *m = box + k * 4; s->P[k] = (Path){ m[0], m[1], least(LONG - STEP, __builtin_floor(m[2] * rate + .5)), m[3] }; } s->np = n; s->left = left; s->right = right; s->near = near; s->carry = carry; s->air = air; s->blend = blend;
+  /* A mic has moved: slide from the old paths to the new ones. If it moves again before it has got there, the newest place waits in N until it has: turning back half way would break the sound off. */
+  Piece *s = piece + i; sit(s); const int busy = s->no && s->idle < LONG; Path *to = busy ? s->N : s->P; if (!busy) { s->no = s->nn = 0; if (s->np && s->idle < LONG) { __builtin_memcpy(s->O, s->P, sizeof s->P); s->no = s->np; s->turn = 0; } }
+  if (n > 32) n = 32; for (int k = 0; k < n; k++) { const double *m = box + k * 4; to[k] = (Path){ m[0], m[1], least(LONG - STEP, __builtin_floor(m[2] * rate + .5)), m[3] }; } if (busy) s->nn = n; else s->np = n; s->left = left; s->right = right; s->near = near; s->carry = carry; s->air = air; s->blend = blend;
 }
 OUT(mics) void mics(double close, double over, double room, double tail, double straight) { double t[5] = { close, over, room, tail, straight }; for (int i = 0; i < 5; i++) { faderTo[i] = t[i]; if (!mixed) fader[i] = t[i]; } mixed = 1; }
 OUT(ring) void set_ring(double x) { ringTo = x; }
@@ -577,7 +578,7 @@ static void hear(Piece *s) {
   }
   if (!pos) { __builtin_memcpy(s->a + LONG, s->a, STEP * 4); __builtin_memcpy(s->b + LONG, s->b, STEP * 4); }      /* the start again after the end, so that reading never has to stop and go back */
   float q[4]; SAVE(q, loud); s->idle = (double)q[0] + q[1] + q[2] + q[3] > 1e-13 ? 0 : s->idle + STEP; s->at = (pos + STEP) & WRAP; if (!s->np) return;
-  if (s->no) { readPaths(s, s->O, s->no, pos, 1 - s->turn, -1. / 8); readPaths(s, s->P, s->np, pos, s->turn, 1. / 8); s->turn += 1. / 8; if (s->turn > .999) s->no = 0; } else readPaths(s, s->P, s->np, pos, 1, 0);
+  if (s->no) { readPaths(s, s->O, s->no, pos, 1 - s->turn, -1. / 8); readPaths(s, s->P, s->np, pos, s->turn, 1. / 8); s->turn += 1. / 8; if (s->turn > .999) { s->no = 0; if (s->nn) { __builtin_memcpy(s->O, s->P, sizeof s->P); __builtin_memcpy(s->P, s->N, sizeof s->N); s->no = s->np; s->np = s->nn; s->nn = 0; s->turn = 0; } } } else readPaths(s, s->P, s->np, pos, 1, 0);
 }
 /* Overheads miss most of the deepest bass: they are aimed mics hung well above the drums, and get a low cut besides. */
 static void lowCut(float *l, float *r, double *z) {
