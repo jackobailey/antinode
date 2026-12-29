@@ -23,7 +23,7 @@ struct Seen {                                                        /* one piec
   float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0;
   double main() const { return drum ? dm->mainF() : cm->main; }
 };
-struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; };      /* keys: for each different drum in the kit, the piece that hums for it */
+struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; signed char stand[128]; };      /* keys: for each different drum in the kit, the piece that hums for it. stand: which row a note plays when no drum has it, or -1 */
 struct Echo { std::vector<float> l, r; };
 
 /* ---------- What can be turned ----------
@@ -56,6 +56,7 @@ class Kit {
   void setPart(int row, int i, double v);
   std::string rowName(int row) const;
   House house() const { return houseOf(S.space, S.walls, S.ceiling); }
+  int standIn(int note) const;                                       /* for a note no drum has: the row that plays it, or -1 */
   std::shared_ptr<Shot> shot(const Filters &);                       /* rebuilds what has changed */
   void refit() { for (Row &w : rows) w.plateModel = 0; }            /* after the sample rate has changed */
  private:

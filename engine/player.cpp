@@ -55,8 +55,9 @@ int Player::glow(uint64_t *ch, float *how) {
 void Player::letGo(int id) { if (id) bank->release(id, false); }
 /* How hard a key is played. At 100, where most programs start, it is just as the force knob says. */
 void Player::note(int n, double velocity) {
-  if (!now || velocity <= 0) return; const double hard = std::pow(velocity * 1.27, 1.3);
-  for (size_t i = 0; i < now->rows.size(); i++) if (now->rows[i].note == n) { const Seen &w = now->rows[i]; const int k = std::min(ABOUT - 1, (int)(luck() * ABOUT)); const int id = hit((int)i, w.at->r[k], w.a + .7 * (luck() - .5), clamp(w.force * hard, .02, 2), &w.at->at[k]); if (!id) continue; if (downs == 64) { bank->release(down[0].id, false); std::memmove(down, down + 1, 63 * sizeof(Down)); downs--; } down[downs++] = { id, n, 0, false }; }
+  if (!now || velocity <= 0 || n < 0 || n > 127) return; const double hard = std::pow(velocity * 1.27, 1.3);
+  const auto play = [&](size_t i) { const Seen &w = now->rows[i]; const int k = std::min(ABOUT - 1, (int)(luck() * ABOUT)); const int id = hit((int)i, w.at->r[k], w.a + .7 * (luck() - .5), clamp(w.force * hard, .02, 2), &w.at->at[k]); if (!id) return; if (downs == 64) { bank->release(down[0].id, false); std::memmove(down, down + 1, 63 * sizeof(Down)); downs--; } down[downs++] = { id, n, 0, false }; };
+  bool own = false; for (size_t i = 0; i < now->rows.size(); i++) if (now->rows[i].note == n) { own = true; play(i); } if (!own && now->stand[n] >= 0) play(now->stand[n]);
 }
 void Player::noteOff(int n) { for (int i = 0; i < downs; i++) if (down[i].note == n) down[i].off = true; }
 void Player::silence() { bank->silence(); downs = 0; }

@@ -46,6 +46,18 @@ int Kit::freeNote(const Row &w, const std::vector<Row> &all) const {
   for (int n : first) if (!used(n)) return n; for (int n = 60; n < 108; n++) if (!used(n)) return n; return 60;
 }
 void Kit::notes(std::vector<Row> &all) const { for (Row &w : all) if (w.note < 0) w.note = freeNote(w, all); }
+/* Electronic kits and drum clips use more notes than a kit has drums: 40 and 37 for the rim of the snare, 44 for a foot on the hi-hat, 22 and 26 for its edge, six different toms. Such a note goes to the first of these that is there: the same sort of drum, still on a usual note of its own. A drum that was moved to another note answers only to that. */
+int Kit::standIn(int note) const {
+  struct Kin { int note; bool drum; int types; int on[6]; }; const auto of = [](int a, int b = -1, int c = -1) { return 1 << a | (b < 0 ? 0 : 1 << b) | (c < 0 ? 0 : 1 << c); };
+  static const int kick = of(KICK), snare = of(SNARE), toms = of(TOM, FLOOR), hat = of(HAT), ride = of(RIDE, HAT), crash = of(CRASH, SPLASH, CHINA);
+  static const Kin KIN[] = { { 35, true, kick, { 36 } }, { 36, true, kick, { 35 } }, { 37, true, snare, { 38, 40 } }, { 38, true, snare, { 40, 37 } }, { 40, true, snare, { 38, 37 } },
+    { 41, true, toms, { 43, 45, 47, 48, 50 } }, { 43, true, toms, { 41, 45, 47, 48, 50 } }, { 45, true, toms, { 43, 47, 41, 48, 50 } }, { 47, true, toms, { 48, 45, 50, 43, 41 } }, { 48, true, toms, { 50, 47, 45, 43, 41 } }, { 50, true, toms, { 48, 47, 45, 43, 41 } },
+    { 22, false, hat, { 42, 44, 46 } }, { 42, false, hat, { 44, 46 } }, { 44, false, hat, { 42, 46 } }, { 26, false, hat, { 46, 44, 42 } }, { 46, false, hat, { 44, 42 } },
+    { 51, false, ride, { 59, 53, 42, 44, 46 } }, { 53, false, ride, { 51, 59, 42, 44, 46 } }, { 59, false, ride, { 51, 53, 42, 44, 46 } },
+    { 49, false, crash, { 57, 55, 52 } }, { 57, false, crash, { 49, 55, 52 } }, { 55, false, crash, { 57, 49, 52 } }, { 52, false, crash, { 57, 49, 55 } } };
+  for (const Kin &k : KIN) if (k.note == note) for (int n : k.on) if (n) for (size_t i = 0; i < rows.size(); i++) if (rows[i].note == n && rows[i].drum == k.drum && k.types >> rows[i].type() & 1) return (int)i;
+  return -1;
+}
 
 /* ---------- Reading and writing ---------- */
 template <class T> struct Field { const char *name; double T::*at; };
@@ -165,6 +177,7 @@ std::shared_ptr<Shot> Kit::shot(const Filters &F) {
     }
     o.rows.push_back(std::move(q));
   }
+  for (int n = 0; n < 128; n++) o.stand[n] = (signed char)standIn(n);
   return made;
 }
 }
