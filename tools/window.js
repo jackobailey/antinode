@@ -14,7 +14,7 @@ const win = store(swap('window.js', read('window.js'), [
   ['stack = W < 620 && innerHeight > W;', 'stack = false;'],
   ['const z = Math.max(.35, Math.min(view.zoom, (W - 44) / (view.fold ? HALF : FULL), Math.max(300, innerHeight - 32) / TALL));', 'const z = view.zoom;'],
   ['if (from) set((e.clientX - from.off - from.cx) * 2 / from.w);', 'if (from) set((e.clientX - from.off) / from.w);'],
-  ['const old = Q.rows.map(w => ({ t: type(w), vis: w.vis }));', 'const old = Q.rows.map(w => ({ t: type(w), vis: w.vis, id: w.id }));'],
+  ['old = Q.rows.map(w => ({ t: type(w), vis: w.vis }));', 'old = Q.rows.map(w => ({ t: type(w), vis: w.vis, id: w.id }));'],
   ['if (old[i]?.t === type(w)) w.vis = old[i].vis;', 'if (old[i]?.t === type(w)) { w.vis = old[i].vis; w.id = old[i].id; }'],
   ['This browser does not let the page keep anything, and your Claude account could not be reached.', 'The folder for your kits could not be written to.'],
   ['window.__window = { E, view, strike, drawKit, visOf };', () => own('after.js') + 'window.__window = { E, view, strike, drawKit, visOf };']].map(([a, b]) => [a, typeof b === 'function' ? b() : b])));

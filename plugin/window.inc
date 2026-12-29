@@ -1290,10 +1290,11 @@ const all = () => ({ ...E.state(), view: { ...view } }), keep = () => { clearTim
 let saving = 0; const save = () => { if (!saving) saving = setTimeout(keep, 12); }; let keepNow = () => { if (saving) keep(); };
 addEventListener('pagehide', () => keepNow()); document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(); });
 let past = [], future = [], gesture = '';
-const snap = () => JSON.stringify(E.state());
+const turnedByHost = new Map(); let hostTurns = 0;                // in the plugin: what the host has turned, and when. Undo leaves that alone
+const snap = () => { const s = E.state(); s.rows.forEach((r, i) => { r.id = Q.rows[i].id; }); return JSON.stringify({ ...s, hostTurns }); };
 /* Call before a change. Everything done in one gesture, such as one turn of a knob, is undone together. */
 function remember(g = '') { if (g && g === gesture) return; gesture = g; past.push(snap()); if (past.length > 60) past.shift(); future = []; keysOn(); }
-function step(from, to) { if (!from.length) return; to.push(snap()); gesture = ''; const old = Q.rows.map(w => ({ t: type(w), vis: w.vis, id: w.id })); E.restore(JSON.parse(from.pop())); mend(); Q.rows.forEach((w, i) => { if (old[i]?.t === type(w)) { w.vis = old[i].vis; w.id = old[i].id; } }); held = null; draw(); save(); }
+function step(from, to) { if (!from.length) return; to.push(snap()); gesture = ''; const back = JSON.parse(from.pop()), old = Q.rows.map(w => ({ t: type(w), vis: w.vis, id: w.id })); for (const t of turnedByHost.values()) if (t.n > back.hostTurns) t.put(back); E.restore(back); mend(); Q.rows.forEach((w, i) => { if (old[i]?.t === type(w)) { w.vis = old[i].vis; w.id = old[i].id; } }); held = null; draw(); save(); }
 const touched = () => { Q.edited = true; };      // whatever a saved kit keeps has been changed
 
 /* ---------- Shapes: how far each point of a skin or a cymbal swings ---------- */
@@ -1318,10 +1319,10 @@ function figure(w, r) {
 
 /* ---------- Dots ----------
    What moves is put down by dots.js. What keeps still, and the small discs on the knobs, are drawn as shapes. */
-const D = window.Dots, { dot, ink } = D, sharp = () => Math.min(devicePixelRatio || 1, 3);
+const D = window.Dots, { dot, ink } = D, sharp = () => Math.min(devic)AN~",
+R"AN~(ePixelRatio || 1, 3);
 const fit = (cv, w, h, k) => { const s = k * sharp(), W = Math.round(w * s), H = Math.round(h * s); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, w, h); return g; };
-const G57 = { 0: '3E5149453E', 1)AN~",
-R"AN~(: '00427F4000', 2: '4261514946', 3: '2141454B31', 4: '1814127F10', 5: '2745454539', 6: '3C4A494930', 7: '0171090503', 8: '3649494936', 9: '064949291E', A: '7E1111117E', B: '7F49494936', C: '3E41414122', D: '7F4141221C', E: '7F49494941', F: '7F09090901', G: '3E4149497A', H: '7F0808087F', I: '00417F4100', J: '2040413F01', K: '7F08142241', L: '7F40404040', M: '7F020C027F', N: '7F0408107F', O: '3E4141413E', P: '7F09090906', Q: '3E4151215E', R: '7F09192946', S: '4649494931', T: '01017F0101', U: '3F4040403F', V: '1F2040201F', W: '3F4038403F', X: '6314081463', Y: '0708700807', Z: '6151494543', '.': '0060600000', '-': '0808080808', '–': '0808080808', '%': '2313086462', '#': '147F147F14', "'": '0000070000', '’': '0000070000', ',': '0050300000', '&': '3649552250', '!': '00005F0000', '?': '0201510906', '/': '2010080402', '+': '08083E0808', '(': '001C224100', ')': '0041221C00', ':': '0036360000', '*': '14083E0814', '=': '1414141414', '_': '4040404040', '@': '324979413E', '$': '242A7F2A12', '"': '0007000700' };
+const G57 = { 0: '3E5149453E', 1: '00427F4000', 2: '4261514946', 3: '2141454B31', 4: '1814127F10', 5: '2745454539', 6: '3C4A494930', 7: '0171090503', 8: '3649494936', 9: '064949291E', A: '7E1111117E', B: '7F49494936', C: '3E41414122', D: '7F4141221C', E: '7F49494941', F: '7F09090901', G: '3E4149497A', H: '7F0808087F', I: '00417F4100', J: '2040413F01', K: '7F08142241', L: '7F40404040', M: '7F020C027F', N: '7F0408107F', O: '3E4141413E', P: '7F09090906', Q: '3E4151215E', R: '7F09192946', S: '4649494931', T: '01017F0101', U: '3F4040403F', V: '1F2040201F', W: '3F4038403F', X: '6314081463', Y: '0708700807', Z: '6151494543', '.': '0060600000', '-': '0808080808', '–': '0808080808', '%': '2313086462', '#': '147F147F14', "'": '0000070000', '’': '0000070000', ',': '0050300000', '&': '3649552250', '!': '00005F0000', '?': '0201510906', '/': '2010080402', '+': '08083E0808', '(': '001C224100', ')': '0041221C00', ':': '0036360000', '*': '14083E0814', '=': '1414141414', '_': '4040404040', '@': '324979413E', '$': '242A7F2A12', '"': '0007000700' };
 function letters(s, put) { [...s.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()].forEach((ch, i) => { const q = G57[ch]; if (q) for (let c = 0; c < 5; c++) for (let r = 0; r < 7; r++) if (parseInt(q.substr(c * 2, 2), 16) >> r & 1) put(i * 6 + c, r); }); }
 { let d = ''; letters('Antinode', (c, r) => { d += `M${c + .5} ${r + .5}h.01`; }); $('name').innerHTML = `<svg viewBox=".09 .09 46.82 6.82" aria-hidden="true"><path stroke-width=".82" d="${d}"/></svg>`; }
 /* The black behind a display, with its round corners already in the picture, so that the browser need not cut them again at every frame. */
@@ -1397,12 +1398,12 @@ function excite(w, r, a, force, hit) {
 function swing(w, now) {                                         // brings it up to date in one step, however long it has been, and returns whether it is still moving
   const v = visOf(w), c = v.c, set = SETS[w.kind]; if (!c || !v.top) return false; const dt = Math.max(0, now - v.t) / 1000; v.t += dt * 1000; let e = 0;
   set.forEach((s, i) => { i *= 5; if (!c[i + 4]) return; const th = TAU * 1.5 * s.j / 2.405 * dt, co = Math.cos(th), si = Math.sin(th), d = Math.exp(-c[i + 4] * dt), x = c[i], y = c[i + 2]; c[i] = (x * co + c[i + 1] * si) * d; c[i + 1] = (c[i + 1] * co - x * si) * d; c[i + 2] = (y * co + c[i + 3] * si) * d; c[i + 3] = (c[i + 3] * co - y * si) * d; e += Math.hypot(c[i], c[i + 1], c[i + 2], c[i + 3]); });
-  v.env = Math.min(1, e / v.top); if (v.env < .02) { c.fill(0); v.top = v.env = 0; } v.dirty = true; return v.top > 0;
+  v.env = )AN~",
+R"AN~(Math.min(1, e / v.top); if (v.env < .02) { c.fill(0); v.top = v.env = 0; } v.dirty = true; return v.top > 0;
 }
 let moving = new Float32Array(1024), sizes = new Float32Array(1024);
 function paintPad(i, now) {
-  const w = Q.rows[i], v = visOf(w), s = seats[i], bell = w.sound.bell, { x, y, R } = discOf(w, s), cv = pads[i].lastChil)AN~",
-R"AN~(d, key = [w.kind, x, y, R, bell, view.look].join(), G = grid(w.kind, R, 6, w.sound.bell), n = G.n, shown = hover >= 0 && i === Q.sel ? patternOf(w, hover) : null, fig = shown || v.fig, lit = ink(drum(w) ? T.lit : T.hole);
+  const w = Q.rows[i], v = visOf(w), s = seats[i], bell = w.sound.bell, { x, y, R } = discOf(w, s), cv = pads[i].lastChild, key = [w.kind, x, y, R, bell, view.look].join(), G = grid(w.kind, R, 6, w.sound.bell), n = G.n, shown = hover >= 0 && i === Q.sel ? patternOf(w, hover) : null, fig = shown || v.fig, lit = ink(drum(w) ? T.lit : T.hole);
   if (v.still?.fig !== fig || v.still.a !== v.a || v.still.G !== G) v.still = { fig, a: v.a, G, v: Float32Array.from({ length: n }, (_, d) => Math.abs(fig.tab[G.r[d]] * Math.cos(fig.m * (G.a[d] - v.a)))) }; const still = v.still.v;
   const live = v.top && !shown && !calm.matches ? v.env : 0, size = sizes.length >= n ? sizes : sizes = new Float32Array(n * 2);
   if (live) {
@@ -1472,11 +1473,11 @@ function syncKnob(k) {
     for (const on of [false, true]) { const d = []; for (let i = 0; i < 13; i++) if (i < lit === on) { const a = (135 + 22.5 * i) * Math.PI / 180; d.push([c + 24.2 * Math.cos(a), c + 24.2 * Math.sin(a)]); } round(g, d, 1.8, on ? T.ink : T.rest); }
     disc(g, w.kind, c, c, R, R / 6.1, (i, r, a) => Math.abs(s.tab[r] * Math.cos(s.m * a)), w.sound.bell); return;
   }
-  const [off, on, cap, dot] = k.el.querySelector('svg').children; off.setAttribute('d', ticks(lit, false)); on.setAttribute('d', ticks(lit, true)); cap.style.fill = T[k.cap]; cap.style.stroke = k.cap === 'b' ? T.b : T.line; dot.style.fill = k.cap === 'b' || k.cap === 'c' ? '#fff' : '#141414'; dot.setAttribute('transform', `rotate(${(-135 + 270 * x).toFixed(1)} 24 24)`);
+  const [off, on, cap, dot] = k.el.querySelector('svg').children; off.setAttribute('d', ticks(lit, false)); on.setAttribute('d', ticks(lit, true)); cap.style.fill = T[k.cap]; cap.style.stroke = k.cap === 'b' ? T.b : T.line; dot.style.fill = k.cap === 'b' || k.cap === 'c' ? '#fff' : '#141414'; dot.setAttribute('transform', `r)AN~",
+R"AN~(otate(${(-135 + 270 * x).toFixed(1)} 24 24)`);
 }
 /* The display shows the knob you are turning or pointing at, then goes back to the drum. */
-function showHeld(k, stay) { held = k; clearTimeout(heldTimer); if (!stay && !k.near) heldTimer = setTimeout(() => { held = null; paintLcd(performance.now()); }, 1600); paintLcd(performan)AN~",
-R"AN~(ce.now()); }
+function showHeld(k, stay) { held = k; clearTimeout(heldTimer); if (!stay && !k.near) heldTimer = setTimeout(() => { held = null; paintLcd(performance.now()); }, 1600); paintLcd(performance.now()); }
 const letHeld = () => { held = null; clearTimeout(heldTimer); };
 
 let again; const audition = () => { clearTimeout(again); again = setTimeout(() => { const w = E.row(); strike(Q.sel, w.spot.r, w.spot.a, { fresh: true, quiet: true }); }, 30); };
@@ -1556,12 +1557,12 @@ addEventListener('keydown', e => {
   if (h) { lift('k' + k); down.set('k' + k, h.id); }
 });
 addEventListener('keyup', e => lift('k' + e.key.toLowerCase()));
-$('pieces').addEventListener('click', e => { const el = e.target.closest('.piece'); if (el && !e.detail && !down.size) { const i = +el.dataset.i, w = Q.rows[i]; if (performance.now() - (visOf(w).struck || 0) > 400) strike(i, w.spot.r, w.spot.a); } });      // for screen readers, which click without a pointer or a key
+$('pieces').addEventListener('click', e => { const el = e.target.closest('.piece'); if (el && !e.detail && !down.size) { const i = +el.dataset.i, w = Q.rows[i]; if (performance.now() - (visOf(w).struck || 0)AN~",
+R"AN~() > 400) strike(i, w.spot.r, w.spot.a); } });      // for screen readers, which click without a pointer or a key
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, E.wake, { passive: true });
 
 /* ---------- Keys and menus ---------- */
-$('undo').addEventListener('click', () => step(past, future)AN~",
-R"AN~()); $('redo').addEventListener('click', () => step(future, past));
+$('undo').addEventListener('click', () => step(past, future)); $('redo').addEventListener('click', () => step(future, past));
 $('kitpick').addEventListener('change', e => {
   const kit = e.target.value, own = kit.startsWith('own:'), r = own && L.get(kit.slice(4)); if (!kit || (own && !r)) return keysOn(); remember(); const built = own ? E.loadOwn(r) : E.loadKit(kit);
   if (built === null) { past.pop(); menu = ''; keysOn(); setTimeout(say, 0, r.name, 'cannot be read'); return; } if (!notice?.stay) notice = null; letHeld(); draw(); save(); built ? setTimeout(audition, 260) : audition(); });
@@ -1642,9 +1643,9 @@ L.onchange = () => { mend(); if (notice?.id && L.get(notice.id)?.sent) { notice 
 /* ---------- The room ----------
    A plan to scale, drummer at the bottom. The floor is dots, and they swell as the sound of each hit passes, 45 times slower than life. */
 let FW = 572, FH = 476, lettered = 0; const EDGE = 10, waves = [], mics = [...document.querySelectorAll('.mic')], SLOW = 45;
-const scale = () => Math.min((FH - 2 * EDGE) / E.house.d, (FW - 2 * EDGE) / E.house.w), left = () => (FW - E.house.w * scale()) / 2, toPlan = (x, y) => [left() + (x - E.house.x0) * scale(), FH - EDGE - (y - E.house.y0) * scale()], toRoom = (X, Y) => [(X - left()) / scale() + E.house.x0, (FH - EDGE - Y) / scale() + E.house.y0];
-const ring = (w, f) => { if (w.at && !calm.matches) { waves.push({ at: w.at, t: performance.now())AN~",
-R"AN~(, f }); if (waves.length > 8) waves.shift(); } };
+const scale = () => Math.min((FH - 2 * EDGE) / E.house.d, (FW - 2 * EDGE) / E.house.w), left = ())AN~",
+R"AN~( => (FW - E.house.w * scale()) / 2, toPlan = (x, y) => [left() + (x - E.house.x0) * scale(), FH - EDGE - (y - E.house.y0) * scale()], toRoom = (X, Y) => [(X - left()) / scale() + E.house.x0, (FH - EDGE - Y) / scale() + E.house.y0];
+const ring = (w, f) => { if (w.at && !calm.matches) { waves.push({ at: w.at, t: performance.now(), f }); if (waves.length > 8) waves.shift(); } };
 /* How far a pair of mics is from the snare, or from the first piece if there is no snare. */
 const micGap = i => { const w = Q.rows.find(w => type(w) === 'snare') || Q.rows[0]; return Math.min(...[i, i + 1].map(k => Math.hypot(...E.spots[k].map((v, j) => v - w.at[j])))).toFixed(1) + ' m from ' + rowName(w); };
 function plan() {
@@ -1718,10 +1719,10 @@ function frame(now) {
   raf = 0; if (chained && now - beat > 1) pace += (now - beat - pace) * .1; beat = now; const each = Math.max(1, Math.round(1000 / 60 / pace - .01));
   if (skipped < each * Math.min(3, Math.floor(cost / 12)) + (chained ? each - 1 : 0)) { skipped++; return onward(); } skipped = 0;
   began = performance.now(); timed.port2.postMessage(0); const room = !$('plan').hidden, still = calm.matches; let busy = room && waves.length > 0, drawn = false;
-  Q.rows.forEach((w, i) => { const v = visOf(w); if (!room && !still && (swing(w, now) || now - v.wave < 420)) { busy = v.dirty = true; } if (v.dirty && !room && pads[i]) { v.dirty = false; if (paintPad(i, now)) drawn = true; } const h = humOf(w); if (pads[i] && v.hum !== h) { v.hum = h; pads[i].firstChild.style.setProperty('--hum', h); } });
+  Q.rows.forEach((w, i) => { const v = visOf(w); if (!room && !still && (swing(w, now) || now - v.wave < 420)) { busy = v.dirty = true; } if (v.dirty && !room && pads[i]) { v.dirty = false; if (paintPad(i, now)) drawn = true; } const h = humOf(w); if (pads[i] && v.hum !== h) { v.hum = h; pads[i].firstChild.style.setPropert)AN~",
+R"AN~(y('--hum', h); } });
   lcdNext = 0; if (!view.fold || root.hasAttribute('data-stack')) paintLcd(began); if (paintFloor(now)) drawn = true;
-  /* Late in a ring, one frame after another comes out the same. After three of those it only looks in twenty times a second, until something moves again. Nor does the mark on the display ne)AN~",
-R"AN~(ed more than a look when it is due. */
+  /* Late in a ring, one frame after another comes out the same. After three of those it only looks in twenty times a second, until something moves again. Nor does the mark on the display need more than a look when it is due. */
   quiet = drawn ? 0 : quiet + 1; if (busy && quiet < 3) return onward();
   const rest = Math.min(busy ? 50 : Infinity, lcdNext ? Math.max(8, lcdNext + 1 - performance.now()) : Infinity); if (rest < Infinity) { clearTimeout(tick); tick = setTimeout(wake, rest); }
 }
@@ -1739,12 +1740,12 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
 /* ---------- In the plugin ----------
    Runs at the end of window.js, inside it. The kit here is a picture of the plugin's kit: every change made here is sent there, and every change made there, by the host or by automation, is put in here. */
 {
-  const P = window.antinode, picture = E.hit, glow = new Map(), copyOf = v => JSON.parse(JSON.stringify(v)), kinds = new WeakMap(); let known = P.boot.state, size = '', kept = '';
+  const P = window.antinode, picture = E.hit, glow = new Map(), copyOf = v => JSON.parse(JSON.stringify(v)), kinds = new WeakMap(); let known = P.boot.state, letter = P.boot.letter, posts = 0, size = '', kept = '';
   /* Each piece has a number that both sides know it by. One that has been turned into something else is a new piece. */
   const number = (rows, l) => rows.forEach((w, i) => { w.id = l[i].ch; E.sawId(w.id); kinds.set(w, type(w)); }), renumber = () => { for (const w of Q.rows) { if (kinds.has(w) && kinds.get(w) !== type(w)) w.id = E.newId(); kinds.set(w, type(w)); } };
   number(Q.rows, known.rows); E.reseat();
   P.state = () => {
-    renumber(); const s = copyOf(all()); s.rows.forEach((r, i) => { r.ch = Q.rows[i].id; }); known = s; P.post({ t: 'state', state: s });
+    renumber(); const s = copyOf(all()); s.rows.forEach((r, i) => { r.ch = Q.rows[i].id; }); known = s; P.post({ t: 'state', state: s, letter, post: ++posts });
     const v = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold }); if (kept && v !== kept) P.post({ t: 'look', view: JSON.parse(v) }); kept = v;      // the next new Antinode opens looking like this one
   };
   const flush = () => { if (saving) keep(); };
@@ -1757,16 +1758,17 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
   /* Only what is different from what this side last knew is taken over, so a knob in hand does not jump. */
   function adopt(s) {
     const was = known; known = s; const alike = s.rows.length === Q.rows.length && s.rows.every((r, i) => r.ch === Q.rows[i].id && r.sound[r.kind] === type(Q.rows[i]));
-    if (!alike) { E.restore(s); number(Q.rows, s.rows); E.reseat(); mend(); past = []; future = []; letHeld(); draw(); return; }
+    if (!alike) { E.restore(s); number(Q.rows, s.rows); E.reseat(); mend(); past = []; future = []; turnedByHost.clear(); letHeld(); draw(); return; }
     s.rows.forEach((r, i) => {
       const w = Q.rows[i], k = was.rows.find(q => q.ch === r.ch) || {}, keys = Object.keys(r.sound).filter(f => !same(r.sound[f], k.sound?.[f])); for (const f of keys) w.sound[f] = copyOf(r.sound[f]);
-      const built = keys.filter(f => f !== 'force'); if (built.length) { const f = ['size', 'thick'].find(q => built.includes(q)) || built[0]; E.set(w, f, w.sound[f]); visOf(w).dirty = true; } for (const f of ['level', 'mute', 'note']) if (r[f] !== k[f]) w[f] = r[f]; if (keys.length || r.mute !== k.mute) syncPad(i);
+      const byHost = (f, put) => turnedByHost.set(w.id + ' ' + f, { n: ++hostTurns, put: o => { const q = o.rows.find(q => q.id === w.id && q.sound[q.kind] === r.sound[r.kind]); if (q) put(q); } }); for (const f of keys) byHost(f, q => { q.sound[f] = copyOf(r.sound[f]); });
+      const built = keys.filter(f => f !== 'force'); if (built.length) { const f = ['size', 'thick'].find(q => built.includes(q)) || built[0]; E.set(w, f, w.sound[f]); visOf(w).dirty = true; } for (const f of ['level', 'mute', 'note']) if (r[f] !== k[f]) { w[f] = r[f]; byHost(f, q => { q[f] = r[f]; }); } if (keys.length || r.mute !== k.mute) syncPad(i);
     });
-    let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; }
+    let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = copyOf(s[k]); } }); }
     Q.edited = s.edited; if (JSON.stringify(E.spots) && room) plan(); sync(); wake();
   }
   P.onnews = m => {
-    if (m.state) adopt(m.state);
+    if (m.state) { flush(); if (m.heard === posts) { letter = m.letter; adopt(m.state); } }      // written before what this side last said was read: it is out of date, and another is on its way
     if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
     if (m.glow) { glow.clear(); for (const [ch, v] of m.glow) glow.set(ch, v); E.onsound?.(); }
   };

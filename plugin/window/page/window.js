@@ -39,10 +39,11 @@ const all = () => ({ ...E.state(), view: { ...view } }), keep = () => { clearTim
 let saving = 0; const save = () => { clearTimeout(saving); saving = setTimeout(keep, 400); }, keepNow = () => { if (saving) keep(); };
 addEventListener('pagehide', keepNow); document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(); });
 let past = [], future = [], gesture = '';
-const snap = () => JSON.stringify(E.state());
+const turnedByHost = new Map(); let hostTurns = 0;                // in the plugin: what the host has turned, and when. Undo leaves that alone
+const snap = () => { const s = E.state(); s.rows.forEach((r, i) => { r.id = Q.rows[i].id; }); return JSON.stringify({ ...s, hostTurns }); };
 /* Call before a change. Everything done in one gesture, such as one turn of a knob, is undone together. */
 function remember(g = '') { if (g && g === gesture) return; gesture = g; past.push(snap()); if (past.length > 60) past.shift(); future = []; keysOn(); }
-function step(from, to) { if (!from.length) return; to.push(snap()); gesture = ''; const old = Q.rows.map(w => ({ t: type(w), vis: w.vis })); E.restore(JSON.parse(from.pop())); mend(); Q.rows.forEach((w, i) => { if (old[i]?.t === type(w)) w.vis = old[i].vis; }); held = null; draw(); save(); }
+function step(from, to) { if (!from.length) return; to.push(snap()); gesture = ''; const back = JSON.parse(from.pop()), old = Q.rows.map(w => ({ t: type(w), vis: w.vis })); for (const t of turnedByHost.values()) if (t.n > back.hostTurns) t.put(back); E.restore(back); mend(); Q.rows.forEach((w, i) => { if (old[i]?.t === type(w)) w.vis = old[i].vis; }); held = null; draw(); save(); }
 const touched = () => { Q.edited = true; };      // whatever a saved kit keeps has been changed
 
 /* ---------- Shapes: how far each point of a skin or a cymbal swings ---------- */
