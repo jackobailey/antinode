@@ -64,8 +64,13 @@ static void *more(uint32_t size) {
   top_of = end; return (void *)p;
 }
 #endif
+#ifdef EXACT
+static Block take(uint32_t n) { return (Block){ exact(n) }; }
+static void give(void *p, uint32_t n) { ::free(p); }
+#else
 static Block take(uint32_t n) { int k = sizeOf(n); if (spare[k]) { void *p = spare[k]; spare[k] = *(void **)p; return (Block){ p }; } return (Block){ more(1u << k) }; }
 static void give(void *p, uint32_t n) { if (!p) return; int k = sizeOf(n); *(void **)p = spare[k]; spare[k] = p; }
+#endif
 
 /* ---------- Small sums ---------- */
 static uint32_t seed = 1; static double rate, dt;
@@ -644,7 +649,7 @@ static ONCE void leaveRoom(Room *e) { if (!e) return; for (int p = 1; p < e->par
 /* A new room, n samples long, the first of them silent. Its echo is then handed over a block at a time through box: left, then right. Says how long the blocks are. */
 OUT(room) int new_room(int n, int silent) {
   int B = STEP; while (B * 2 <= silent && B < SIDE) B *= 2; if (rooms[1] && rooms[1]->built < rooms[1]->parts) { leaveRoom(rooms[1]); rooms[1] = 0; } if (rooms[1]) { leaveRoom(rooms[0]); rooms[0] = rooms[1]; rooms[1] = 0; }
-  Room *e = take(sizeof(Room)); blank(e, sizeof(Room)); e->B = B; e->parts = (n + B - 1) / B; e->built = 1; const int P = e->parts; e->bytes = B * 4 * (2 + 4 + 2) + P * (B * 8 + 4 + 2 + 1) + 64; float *f = take(e->bytes); blank(f, e->bytes);
+  Room *e = take(sizeof(Room)); blank(e, sizeof(Room)); e->B = B; e->parts = (n + B - 1) / B; e->built = 1; const int P = e->parts; e->bytes = B * 4 * (2 + 4 + 2) + P * (B * 8 + sizeof(float *) + 2 + 1) + 64; float *f = take(e->bytes); blank(f, e->bytes);
   e->in = f; e->acc = f + 2 * B; e->outL = f + 6 * B; e->outR = f + 7 * B; e->X = f + 8 * B; e->H = (float **)(e->X + P * 2 * B); e->top = (uint16_t *)(e->H + P); e->full = (uint8_t *)(e->top + P); e->next = 2; rooms[1] = e; return B;
 }
 OUT(fading) int fading(void) { return rooms[0] && rooms[1] && rooms[1]->built >= rooms[1]->parts; }

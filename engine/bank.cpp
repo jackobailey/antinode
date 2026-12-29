@@ -3,6 +3,7 @@
 #include "simd.h"
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <new>
 #pragma GCC diagnostic ignored "-Wnarrowing"
 #pragma GCC diagnostic ignored "-Wpedantic"
@@ -24,6 +25,9 @@ struct Synth {
   /* One stretch of memory, asked for before any sound is made. The system only really gives out the parts that are used. */
   void *more(uint32_t size) { if (next + size > end) return last(size); void *p = next; next += size; return p; }
   /* The last resort is never reached by any kit (tests/memory). Each piece remembers the one before, so that all of them can be given back at the end. */
+#ifdef EXACT
+  void *exact(uint32_t n) { void *p = nullptr; if (posix_memalign(&p, 64, n)) return nullptr; std::memset(p, 0xa5, n); return p; }      /* for the tests: a block of just the size asked for, full of rubbish, so that a step outside it is caught. They are not all given back at the end */
+#endif
   struct alignas(64) Extra { Extra *before; } *extra = nullptr;
   void *last(uint32_t size) { Extra *e = (Extra *)::malloc(sizeof(Extra) + size); if (!e) return nullptr; e->before = extra; extra = e; return e + 1; }
 #include "fast-bank.c"
