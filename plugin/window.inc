@@ -1302,7 +1302,7 @@ const turnedByHost = new Map(); let hostTurns = 0;                // in the plug
 const snap = () => { const s = E.state(); s.rows.forEach((r, i) => { r.id = Q.rows[i].id; }); return JSON.stringify({ ...s, hostTurns }); };
 /* Call before a change. Everything done in one gesture, such as one turn of a knob, is undone together. */
 function remember(g = '') { if (g && g === gesture) return; gesture = g; past.push(snap()); if (past.length > 60) past.shift(); future = []; keysOn(); }
-function step(from, to) { if (!from.length) return; to.push(snap()); gesture = ''; const back = JSON.parse(from.pop()), old = Q.rows.map(w => ({ t: type(w), vis: w.vis, id: w.id })); for (const t of turnedByHost.values()) if (t.n > back.hostTurns) t.put(back); E.restore(back); mend(); Q.rows.forEach((w, i) => { if (old[i]?.t === type(w)) { w.vis = old[i].vis; w.id = old[i].id; } }); held = null; draw(); save(); }
+function step(from, to) { if (!from.length) return; to.push(snap()); gesture = ''; const back = JSON.parse(from.pop()), old = Q.rows.map(w => ({ t: type(w), vis: w.vis })); for (const t of turnedByHost.values()) if (t.n > back.hostTurns) t.put(back); E.restore(back); mend(); Q.rows.forEach((w, i) => { if (old[i]?.t === type(w)) w.vis = old[i].vis; w.id = back.rows[i].id; }); held = null; draw(); save(); }
 const touched = () => { Q.edited = true; };      // whatever a saved kit keeps has been changed
 
 /* ---------- Shapes: how far each point of a skin or a cymbal swings ---------- */
@@ -1313,8 +1313,8 @@ for (const s of SETS.cymbal) { const t = Array.from({ length: 201 }, (_, i) => C
 const shapes = {};
 function shapeOf(kind, m, n) {                                   // one pattern on its own, scaled to 1. Cymbals barely move near the middle, so theirs is lifted there to be seen
   const key = kind + m + ',' + n; if (shapes[key]) return shapes[key]; let t;
-  if (kind === 'drum') { const j = M.ZEROS.filter(z => z.m === m)[n - 1].j; t = Array.from({ length: 201 }, (_, i) => M.besselJ(m, j * i / 200)); })AN~",
-R"AN~( else t = Array.from({ length: 201 }, (_, i) => C.height(m, n, i / 200));
+  if (kind === 'drum') { const j = M.ZEROS.filter(z => z.m === m)[n - 1].j; t = Array.from({ length: 201 }, (_, i) => M.besselJ(m, j * i / 200)); } else t )AN~",
+R"AN~(= Array.from({ length: 201 }, (_, i) => C.height(m, n, i / 200));
   const top = Math.max(...t.map(Math.abs)) || 1; return shapes[key] = { m, tab: Float32Array.from(t, v => { v /= top; return kind === 'drum' ? v : Math.sign(v) * Math.pow(Math.abs(v), .35); }) };
 }
 const octavePattern = (w, i) => { const f = 226 * Math.pow(2, i), n = [0, 0, 1, 1, 2, 3, 5][i]; let m = 2; while (C.pitch(w.model.law, m) < f && m < 200) m += .5; return [clamp(Math.round(m - 4.9 * n), n ? 0 : 2, 60), n]; };
@@ -1398,8 +1398,8 @@ const where = w => { const r = w.spot.r; return drum(w) ? r > 1 ? 'on the rim' :
 function excite(w, r, a, force, hit) {
   const v = visOf(w), set = SETS[w.kind], rr = Math.min(r, .97), t0 = performance.now(); swing(w, t0); v.t = t0; v.c = v.c || new Float32Array(set.length * 5); const c = v.c, b = drum(w) && M.BEATERS[M.DRUMS[type(w)].beater], fc = b && .59 / hit.contact;
   set.forEach((s, i) => {
-    let amt, al; if (b) { const q = w.model.modes.find(q => q.z === s.z); if (!q) return; con)AN~",
-R"AN~(st k = M.MODE_KEYS.findIndex(k => k[0] === s.m && k[1] === s.n); amt = force * (r > 1 ? .15 : 1) * .5 / (s.z.norm * 4 * s.j) * Math.pow(1 + (q.f / fc) ** 2, -b.order / 3) * (k >= 0 ? w.sound.levels[k] : 1); al = Math.min(q.alpha / w.sound.decay, 14) * .55; }
+    let amt, al; if (b) { const q = w.model.modes.find(q => q.z === s.z); if (!q) return; const k = M)AN~",
+R"AN~(.MODE_KEYS.findIndex(k => k[0] === s.m && k[1] === s.n); amt = force * (r > 1 ? .15 : 1) * .5 / (s.z.norm * 4 * s.j) * Math.pow(1 + (q.f / fc) ** 2, -b.order / 3) * (k >= 0 ? w.sound.levels[k] : 1); al = Math.min(q.alpha / w.sound.decay, 14) * .55; }
     else { amt = force * .2 / (1 + s.n) / Math.sqrt(s.m + 1); al = clamp(w.model.ring * (.35 + .06 * s.m), .25, 14); }
     const t = tabAt(s.tab, rr); c[i * 5 + 1] += t * Math.cos(s.m * a) * amt; c[i * 5 + 3] += t * Math.sin(s.m * a) * amt; c[i * 5 + 4] = al;
   });
@@ -1468,11 +1468,12 @@ function makeKnob(host, o, css) {
   el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) near(); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') away(); }); el.addEventListener('focus', () => { if (!hand && byKeys(el)) near(); }); el.addEventListener('blur', away);
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('dblclick', () => { put(o.map.from(o.base()), undoName + (id = ++turns)); done(); });
-  /* A notch of a mouse's wheel is one big step, a stroke on a trackpad dozens of tiny ones. With Shift, for fine steps, a Mac says that the wheel went sideways. */
-  el.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!d) return; put(k.x() - Math.sign(d) * clamp(Math.abs(d) * (e.deltaMode ? 33 : 1) / 40, .15, 1) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); }, { passive: false });
-  el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) return; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); });
-  if (o.pattern >= 0) { const on = () => { hover = o.pattern; visOf(E.row()).dirty = true; wake(); }, off = () => { if (drag) return; ho)AN~",
-R"AN~(ver = -1; visOf(E.row()).dirty = true; wake(); }; el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); }); }
+  /* A notch of a mouse's wheel is one big step, a stroke on a trackpad dozens of tiny ones. A slow notch is tiny too on a Mac, but comes by itself, and then counts for half a step at least. With Shift, for fine steps, a Mac says that the wheel went sideways. */
+  let rolled = -1e9;
+  el.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!d) return; const alone = e.timeStamp - rolled > 150; rolled = e.timeStamp; put(k.x() - Math.sign(d) * clamp(Math.abs(d) * (e.deltaMode ? 33 : 1) / 40, alone ? .5 : .15, 1) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); }, { passive: false });
+  el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) return; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = se)AN~",
+R"AN~(tTimeout(() => { id = ++turns; done(); }, 350); });
+  if (o.pattern >= 0) { const on = () => { hover = o.pattern; visOf(E.row()).dirty = true; wake(); }, off = () => { if (drag) return; hover = -1; visOf(E.row()).dirty = true; wake(); }; el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); }); }
   k.drop = () => { drag = null; }; return k;
 }
 function syncKnob(k) {
@@ -1553,11 +1554,11 @@ const spotIn = (i, e) => { const b = pads[i].getBoundingClientRect(), k = b.widt
 const down = new Map();
 $('pieces').addEventListener('pointerdown', e => {
   const el = e.target.closest('.piece'); if (!el || e.button) return; const i = +el.dataset.i, w = Q.rows[i], s = spotIn(i, e), on = s.r <= (drum(w) ? 1.12 : 1.06), force = e.pointerType === 'pen' && e.pressure > 0 ? clamp(e.pressure * 1.4, .08, 1) : 0;
-  const h = strike(i, on ? Math.min(s.r, drum(w) ? 1.08 : 1) : w.spot.r, on ? s.a : w.spot.a, { hold: true, force }); if (h) down.set('p' + e.pointerId, h.id);
+  const h = strike(i, on ? Math.min(s.r, drum(w) ? 1.08 : 1)AN~",
+R"AN~() : w.spot.r, on ? s.a : w.spot.a, { hold: true, force }); if (h) down.set('p' + e.pointerId, h.id);
 });
 const lift = k => { if (down.has(k)) { E.letGo(down.get(k)); down.delete(k); } };
-f)AN~",
-R"AN~(or (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => lift('p' + e.pointerId));
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => lift('p' + e.pointerId));
 $('pieces').addEventListener('contextmenu', e => e.preventDefault());
 const allUp = () => { for (const k of [...down.keys()]) lift(k); }; addEventListener('blur', allUp); document.addEventListener('visibilitychange', () => { if (document.hidden) allUp(); });
 const SPOTS = { drum: [0, .16, .32, .46, .6, .73, .85, .95, 1.06], cymbal: [.05, .14, .24, .38, .52, .65, .78, .9, 1] };
@@ -1638,10 +1639,10 @@ async function report(r, word, before) {
   say(r.name, 'saving', true); if (!notice?.stay) notice = null; tips(); draw(); save(); const where = await r.done;
   if (where === 'nowhere') { if (Q.own?.id === r.id) { Q.own = before; Q.edited = true; } keysOn(); save(); if (!notice?.stay) notice = { bad: true, text: `“${r.name}” is not saved. The folder for your kits could not be written to.` }; }
   else if (where === 'browser' && !notice?.stay) notice = { id: r.id, text: `“${r.name}” is saved in this browser only. Clearing the browser’s data would remove it.` };
-  tips(); say(r.name, where === 'account' ? word : where === 'browser' ? 'saved here only' : 'not saved');
+  tips(); )AN~",
+R"AN~(say(r.name, where === 'account' ? word : where === 'browser' ? 'saved here only' : 'not saved');
 }
-$('save').addEventListener('click', () => { const r = mine(); openNaming(r ? r.name : fre)AN~",
-R"AN~(eName(Q.own ? Q.own.name : 'my ' + BEATS[Q.kit].name.toLowerCase()), true); });
+$('save').addEventListener('click', () => { const r = mine(); openNaming(r ? r.name : freeName(Q.own ? Q.own.name : 'my ' + BEATS[Q.kit].name.toLowerCase()), true); });
 $('naming').addEventListener('submit', e => { e.preventDefault(); const name = typedName(), before = Q.own; if (!name) return; const r = L.save(name, E.preset(name), namesake(name)?.id); E.saved(r.id, r.name); closeNaming(); report(r, 'saved', before); });
 $('rename').addEventListener('click', () => { const name = typedName(), before = { ...Q.own }; if (!name || !mine()) return; const r = L.rename(Q.own.id, name); Q.own.name = r.name; closeNaming(); report(r, 'renamed', before); });
 /* Deleting asks once more, on the same key. What is on the pads stays there, so it can still be saved again. */
@@ -1715,8 +1716,8 @@ function layout() {
 }
 { let from = null; const g = $('grip'), set = z => { view.zoom = clamp(z, .6, 2); layout(); redraw(); save(); };
   g.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); const b = $('win').getBoundingClientRect(); from = { cx: b.left + b.width / 2, w: view.fold ? HALF : FULL, off: e.clientX - b.right }; try { g.setPointerCapture(e.pointerId); } catch {} });
-  g.addEventListener('pointermove', e => { if (from) set((e.clientX - from.off) / from.w); }); g.addEventListener('pointerup', () => { from = null; }); g.addEventListener('pointercancel', () => { from = null; )AN~",
-R"AN~(});
+  g.addEventListener()AN~",
+R"AN~('pointermove', e => { if (from) set((e.clientX - from.off) / from.w); }); g.addEventListener('pointerup', () => { from = null; }); g.addEventListener('pointercancel', () => { from = null; });
   g.addEventListener('dblclick', () => set(1)); g.addEventListener('keydown', e => { const d = { ArrowRight: .05, ArrowUp: .05, ArrowLeft: -.05, ArrowDown: -.05 }[e.key]; if (d) { e.preventDefault(); set(u + d); } }); }
 let wide = innerWidth;                                          // a phone's keyboard makes the page shorter, not narrower, and nothing should move for that
 function redraw() { for (const w of Q.rows) visOf(w).dirty = true; sync(); plan(); }
@@ -1779,7 +1780,7 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
       const byHost = (f, put) => turnedByHost.set(w.id + ' ' + f, { n: ++hostTurns, put: o => { const q = o.rows.find(q => q.id === w.id && q.sound[q.kind] === r.sound[r.kind]); if (q) put(q); } }); for (const f of keys) byHost(f, q => { q.sound[f] = copyOf(r.sound[f]); });
       const built = keys.filter(f => f !== 'force'); if (built.length) { const f = ['size', 'thick'].find(q => built.includes(q)) || built[0]; E.set(w, f, w.sound[f]); visOf(w).dirty = true; } for (const f of ['level', 'mute', 'note']) if (r[f] !== k[f]) { w[f] = r[f]; byHost(f, q => { q[f] = r[f]; }); } if (keys.length || r.mute !== k.mute) syncPad(i);
     });
-    let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = copyOf(s[k]); } }); }
+    let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; for (const h of [0, 1]) if (s[k][h] !== was[k][h]) turnedByHost.set(k + h, { n: ++hostTurns, put: o => { o[k][h] = s[k][h]; } }); }
     Q.edited = s.edited; if (JSON.stringify(E.spots) && room) plan(); sync(); wake();
   }
   P.onnews = m => {

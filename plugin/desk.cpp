@@ -125,7 +125,7 @@ void Desk::tellKnobs(const std::vector<int> &l) { for (int i : l) byWindow[i] = 
 void Desk::merge(const Json &j, int read) {
   std::vector<int> moved; bool renamed = false, other = false; const auto plain = [](Json s) { for (const char *k : { "view", "sel", "edited" }) s.put(k, Json()); for (auto &p : s.all) if (p.first == "rows") for (Json &w : p.second.list) w.put("spot", Json()); return s.text(); };
   {
-    std::lock_guard<std::mutex> g(lock); takeTurns(); Kit next = kit; if (!next.restore(j, true)) return; Known &was = known[read % 32].letter == read ? known[read % 32] : known[letter % 32]; if (was.letter != letter) stale = true;      /* a letter passed this one on the way, so the window is told once more how things stand */
+    std::lock_guard<std::mutex> g(lock); takeTurns(); Kit next = kit; if (!next.restore(j, true)) return; Known &was = base; if (was.letter != read) was = known[read % 32].letter == read ? known[read % 32] : known[letter % 32]; if (was.letter != letter) stale = true;      /* a letter passed this one on the way, so the window is told once more how things stand */
     const std::string mine = shapeOf(kit), theirs = shapeOf(next); if (mine != was.shape && theirs == was.shape) { stale = true; return; }      /* the host has put on another kit meanwhile */
     double before[KNOBS], now[KNOBS], said[KNOBS]; values(kit, before); values(next, now); std::copy(now, now + KNOBS, said); const auto differ = [](double a, double b) { return std::fabs(a - b) > 1e-9 * (1 + std::fabs(a)); };
     for (int i = 1; i < KNOBS; i++) if ((theirs == mine || knobAt(i) < PAD) && differ(before[i], was.knobs[i]) && !differ(now[i], was.knobs[i])) { next.set(knobAt(i), before[i]); now[i] = before[i]; stale = true; }
@@ -136,7 +136,7 @@ void Desk::merge(const Json &j, int read) {
 }
 void Desk::hear(const std::string &message) {
   Json j; if (!Json::read(message, j)) return; const std::string &t = j["t"].str;
-  if (t == "state") { merge(j["state"], (int)j["letter"].in(0, 2e9, 0)); heard = (int)j["post"].in(0, 2e9, 0); }
+  if (t == "state") { heard = (int)j["post"].in(0, 2e9, 0); merge(j["state"], (int)j["letter"].in(0, 2e9, 0)); }      /* heard first: the host is told things in there, and may let a letter leave meanwhile */
   else if (t == "hit") {
     Hand h{}; h.ch = (uint64_t)j["ch"].in(1, 1e15, 0); h.token = (int)j["id"].in(0, 2e9, 0); h.r = (float)j["r"].in(0, 1.2, 0); h.a = (float)j["a"].in(-10, 10, 0); h.force = (float)j["f"].in(.02, 2, .75); h.fresh = j["fresh"].num != 0; if (!h.ch) return; std::lock_guard<std::mutex> p(stage); if (!player) return; auto s = std::make_unique<Sitting>();
     { std::lock_guard<std::mutex> g(lock); Row *w = nullptr; for (Row &v : kit.rows) if (v.ch == h.ch) w = &v; if (!w) return; if (w->drum) placeOn(h.r, s->drum); else if (w->cm) placeOn(h.r, *w->cm, s->cymbal); else s.reset(); } h.at = s.get();      /* changed this very moment and not worked out yet: it sounds where it is usually hit */
