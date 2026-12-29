@@ -1,12 +1,12 @@
 #!/bin/bash
 # Makes Antinode.vst3 and Antinode.component, each for both kinds of Mac, with Xcode's tools: bash tools/xcode.sh
 set -e; cd "$(dirname "$0")/.."; VER=$(cat VERSION); IFS=. read -r a b c <<< "$VER"; NUM=$((a * 65536 + b * 256 + c)); O=build/out; mkdir -p $O/o
-FLAGS="-arch arm64 -arch x86_64 -mmacosx-version-min=10.15 -std=c++17 -O2 -fvisibility=hidden -fvisibility-inlines-hidden -ffp-contract=off -fno-math-errno -fno-strict-aliasing -DRELEASE=1 -Ithird/vst3sdk -w"
+FLAGS="-arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -std=c++17 -O2 -fvisibility=hidden -fvisibility-inlines-hidden -ffp-contract=off -fno-math-errno -fno-strict-aliasing -DRELEASE=1 -Ithird/vst3sdk -w"
 jobs=(); for f in engine/*.cpp plugin/{desk,store,page,pane-mac}.cpp; do xcrun clang++ $FLAGS -c "$f" -o "$O/o/$(basename "$f" .cpp).o" & jobs+=($!); done
 xcrun clang++ $FLAGS "-DVERSION=\"$VER\"" -c plugin/vst.cpp -o $O/vst.o & jobs+=($!); xcrun clang++ $FLAGS -fobjc-arc -DOS_OBJECT_USE_OBJC=0 -c plugin/au.mm -o $O/au.o & jobs+=($!); for j in "${jobs[@]}"; do wait $j; done
 
 bundle() { # name, its object, what else the list of facts says, frameworks...
-  local B="$O/Antinode.$1" obj="$2" more="$3"; shift 3; rm -rf "$B"; mkdir -p "$B/Contents/MacOS" "$B/Contents/Resources"; xcrun clang++ -arch arm64 -arch x86_64 -mmacosx-version-min=10.15 -bundle -Wl,-dead_strip -Wl,-x $O/o/*.o "$obj" "$@" -o "$B/Contents/MacOS/Antinode"
+  local B="$O/Antinode.$1" obj="$2" more="$3"; shift 3; rm -rf "$B"; mkdir -p "$B/Contents/MacOS" "$B/Contents/Resources"; xcrun clang++ -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -bundle -Wl,-dead_strip -Wl,-x $O/o/*.o "$obj" "$@" -o "$B/Contents/MacOS/Antinode"
   printf 'BNDL????' > "$B/Contents/PkgInfo"; cat LICENCES.txt > "$B/Contents/Resources/LICENCES.txt"; cat > "$B/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -20,7 +20,7 @@ bundle() { # name, its object, what else the list of facts says, frameworks...
 <key>CFBundleSignature</key><string>????</string>
 <key>CFBundleShortVersionString</key><string>$VER</string>
 <key>CFBundleVersion</key><string>$VER</string>
-<key>LSMinimumSystemVersion</key><string>10.15</string>
+<key>LSMinimumSystemVersion</key><string>11.0</string>
 <key>NSHighResolutionCapable</key><true/>
 $more
 </dict></plist>

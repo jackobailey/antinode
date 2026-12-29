@@ -22,7 +22,7 @@ cat > "$T/about.xml" <<P
   <title>Antinode</title>
   <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
   <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
-  <volume-check><allowed-os-versions><os-version min="10.15"/></allowed-os-versions></volume-check>
+  <volume-check><allowed-os-versions><os-version min="11.0"/></allowed-os-versions></volume-check>
   <choices-outline><line choice="all"/></choices-outline>
   <choice id="all" title="Antinode"><pkg-ref id="audio.antinode.plugins"/></choice>
   <pkg-ref id="audio.antinode.plugins" version="$VER">plugins.pkg</pkg-ref>

@@ -3,7 +3,7 @@
 set -e; cd "$(dirname "$0")/.."; ZIG="$1"; OUT="$2"; VER=$(cat VERSION); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FLAGS="-std=c++17 -O2 -fvisibility=hidden -fvisibility-inlines-hidden -ffp-contract=off -fno-math-errno -fno-strict-aliasing -fno-sanitize=all -DRELEASE=1 -DVERSION=\"$VER\" -Ithird/vst3sdk -w -g0"
 one() { local f p=(); mkdir -p "$T/$1"; for f in engine/*.cpp plugin/{desk,store,vst,page,pane-mac}.cpp; do $ZIG c++ -target $2 $FLAGS -c "$f" -o "$T/$1/$(basename "$f" .cpp).o" & p+=($!); done; for f in "${p[@]}"; do wait $f; done; $ZIG c++ -target $2 -shared -s -o "$T/$1.dylib" "$T/$1"/*.o -Wl,-dead_strip -Wl,-install_name,@rpath/Antinode; }
-one arm aarch64-macos.11.0; one intel x86_64-macos.10.15
+one arm aarch64-macos.11.0; one intel x86_64-macos.11.0
 B="$OUT/Antinode.vst3"; rm -rf "$B"; mkdir -p "$B/Contents/MacOS" "$B/Contents/Resources"; python3 tools/fat.py "$B/Contents/MacOS/Antinode" "$T/arm.dylib" "$T/intel.dylib"; chmod +x "$B/Contents/MacOS/Antinode"; printf 'BNDL????' > "$B/Contents/PkgInfo"; cp LICENCES.txt "$B/Contents/Resources/"
 cat > "$B/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
@@ -18,7 +18,7 @@ cat > "$B/Contents/Info.plist" <<P
 <key>CFBundleSignature</key><string>????</string>
 <key>CFBundleShortVersionString</key><string>$VER</string>
 <key>CFBundleVersion</key><string>$VER</string>
-<key>LSMinimumSystemVersion</key><string>10.15</string>
+<key>LSMinimumSystemVersion</key><string>11.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
