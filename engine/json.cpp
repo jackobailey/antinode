@@ -26,6 +26,14 @@ void write(const Json &j, std::string &o) {
     case Json::THING: { o += '{'; bool first = true; for (const auto &p : j.all) { if (!first) o += ','; first = false; quote(p.first, o); o += ':'; write(p.second, o); } o += '}'; break; }
   }
 }
+/* How many bytes the letter here takes, or 0 if it is not proper UTF-8. */
+size_t letterAt(const std::string &s, size_t i) {
+  const auto at = [&](size_t k) { return i + k < s.size() ? (unsigned)(unsigned char)s[i + k] : 0u; }; const auto more = [&](size_t k, unsigned lo = 0x80, unsigned hi = 0xbf) { return at(k) >= lo && at(k) <= hi; }; const unsigned c = at(0);
+  if (c < 0x80) return 1; if (c >= 0xc2 && c < 0xe0) return more(1) ? 2 : 0; if (c >= 0xe0 && c < 0xf0) return more(1, c == 0xe0 ? 0xa0 : 0x80, c == 0xed ? 0x9f : 0xbf) && more(2) ? 3 : 0;
+  return c >= 0xf0 && c < 0xf5 && more(1, c == 0xf0 ? 0x90 : 0x80, c == 0xf4 ? 0x8f : 0xbf) && more(2) && more(3) ? 4 : 0;
+}
+/* A file from somewhere else may hold anything, and a Mac shows no window at all if a single byte of what it is given is not proper text. What is not becomes a question mark in a diamond. */
+void mend(std::string &s) { size_t i = 0, n; while (i < s.size() && (n = letterAt(s, i))) i += n; if (i >= s.size()) return; std::string o(s, 0, i); while (i < s.size()) if ((n = letterAt(s, i))) { o.append(s, i, n); i += n; } else { o += "\xef\xbf\xbd"; i++; } s = std::move(o); }
 struct Reader {
   const char *p, *end; int deep = 0;
   void space() { while (p < end && (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r')) p++; }
@@ -34,12 +42,12 @@ struct Reader {
   bool hex(unsigned &c) { if (end - p < 4) return false; c = 0; for (int i = 0; i < 4; i++) { const char h = *p++; c = c * 16 + (h >= '0' && h <= '9' ? h - '0' : h >= 'a' && h <= 'f' ? h - 'a' + 10 : h >= 'A' && h <= 'F' ? h - 'A' + 10 : 1u << 20); } return c < 0x10000; }
   bool text(std::string &o) {
     if (p >= end || *p != '"') return false; p++;
-    while (p < end && *p != '"') { if (*p != '\\') { o += *p++; continue; } if (++p >= end) return false; const char c = *p++; unsigned u, v; switch (c) { case 'n': o += '\n'; break; case 't': o += '\t'; break; case 'r': o += '\r'; break; case 'b': o += '\b'; break; case 'f': o += '\f'; break; case 'u': if (!hex(u)) return false; if (u >= 0xd800 && u < 0xdc00 && end - p >= 6 && p[0] == '\\' && p[1] == 'u') { p += 2; if (!hex(v)) return false; u = 0x10000 + ((u - 0xd800) << 10) + (v - 0xdc00); } letter(u, o); break; default: o += c; } }
-    if (p >= end) return false; p++; return true;
+    while (p < end && *p != '"') { if (*p != '\\') { o += *p++; continue; } if (++p >= end) return false; const char c = *p++; unsigned u, v; switch (c) { case 'n': o += '\n'; break; case 't': o += '\t'; break; case 'r': o += '\r'; break; case 'b': o += '\b'; break; case 'f': o += '\f'; break; case 'u': if (!hex(u)) return false; if (u >= 0xd800 && u < 0xdc00 && end - p >= 6 && p[0] == '\\' && p[1] == 'u') { const char *q = p; p += 2; if (!hex(v)) return false; if (v >= 0xdc00 && v < 0xe000) u = 0x10000 + ((u - 0xd800) << 10) + (v - 0xdc00); else p = q; } letter(u >= 0xd800 && u < 0xe000 ? 0xfffd : u, o); break; default: o += c; } }
+    if (p >= end) return false; p++; mend(o); return true;
   }
   bool value(Json &j) {
     if (++deep > 40) return false; space(); if (p >= end) return false; bool ok = false;
-    if (*p == '{') { p++; j.kind = Json::THING; space(); if (p < end && *p == '}') { p++; ok = true; } else for (;;) { space(); std::string k; Json v; if (!text(k)) break; space(); if (p >= end || *p++ != ':' || !value(v)) break; j.all.emplace_back(std::move(k), std::move(v)); space(); if (p >= end) break; const char c = *p++; if (c == '}') { ok = true; break; } if (c != ',') break; } }
+    if (*p == '{') { p++; j.kind = Json::THING; space(); if (p < end && *p == '}') { p++; ok = true; } else for (;;) { space(); std::string k; Json v; if (!text(k)) break; space(); if (p >= end || *p++ != ':' || !value(v)) break; if (k != "__proto__") j.all.emplace_back(std::move(k), std::move(v)); space(); if (p >= end) break; const char c = *p++; if (c == '}') { ok = true; break; } if (c != ',') break; } }
     else if (*p == '[') { p++; j.kind = Json::LIST; space(); if (p < end && *p == ']') { p++; ok = true; } else for (;;) { Json v; if (!value(v)) break; j.list.push_back(std::move(v)); space(); if (p >= end) break; const char c = *p++; if (c == ']') { ok = true; break; } if (c != ',') break; } }
     else if (*p == '"') { j.kind = Json::TEXT; ok = text(j.str); } else if (word("true")) { j = Json(true); ok = true; } else if (word("false")) { j = Json(false); ok = true; } else if (word("null")) ok = true;
     else { const char *q = p; while (q < end && (std::strchr("+-.eE", *q) || (*q >= '0' && *q <= '9')) && *q) q++; if (q > p) { std::istringstream s(std::string(p, q)); s.imbue(std::locale::classic()); double v = 0; if (s >> v) { j = Json(v); ok = true; } p = q; } }
