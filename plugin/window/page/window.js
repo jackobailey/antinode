@@ -84,7 +84,7 @@ function grid(kind, R, pitch, bell = 1) {
   const at = [...new Set(r)], far = r.map(v => at.indexOf(v)), f = l => Float32Array.from(l); return grids[key] = { n: x.length, x: f(x), y: f(y), r, a, at, far: Uint8Array.from(far), turn: [] };      // at: the few different distances from the middle, and far: which of them each dot is at
 }
 /* The cosine and sine of m times each dot's angle, which every frame needs and which never change. */
-const turned = (G, m) => G.turn[m] ||= { c: Float32Array.from(G.a, a => Math.cos(m * a)), s: Float32Array.from(G.a, a => Math.sin(m * a)) };
+const turned = (G, m) => G.turn[m] = G.turn[m] || { c: Float32Array.from(G.a, a => Math.cos(m * a)), s: Float32Array.from(G.a, a => Math.sin(m * a)) };
 function disc(g, kind, cx, cy, R, pitch, value, bell = 1) {                // value(i, r, a): 0 to 1, how big dot i is
   const dr = kind === 'drum', G = grid(kind, R, pitch, bell), k = pitch / 6; g.fillStyle = dr ? T.screen : T.metal; g.strokeStyle = dr ? T.edge : T.rim; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, R - .6, 0, TAU); g.fill(); g.stroke();
   const still = new Path2D(), moving = new Path2D(); for (let i = 0; i < G.x.length; i++) { const v = value(i, G.r[i], G.a[i]), x = cx + G.x[i], y = cy + G.y[i], p = v < .12 ? still : moving, q = (v < .12 ? .85 : 1.05 + 1.5 * Math.min(1, v)) * k; p.moveTo(x + q, y); p.arc(x, y, q, 0, TAU); }
@@ -116,7 +116,7 @@ const cell = ([c, r, w, h]) => `--c:${c};--r:${r};--w:${w};--h:${h}`;
 function discOf(w, [, , sw, sh]) { const W = px(sw), H = px(sh), top = 5 * gap, end = 2 * gap, max = Math.min(W - 2 * end, H - top - end), real = clamp(Math.sqrt(8 / Q.rows.length), .9, 2.2) * (drum(w) ? 160 * Math.pow(w.sound.size / 56, .72) : 155 * Math.pow(w.sound.size / 51, .95)), d = real / Math.pow(1 + Math.pow(real / max, 6), 1 / 6); return { x: W / 2, y: (top + H - end) / 2, R: d / 2 }; }
 
 let pads = [], names = [], seats = [], held = null, hover = -1, heldTimer = 0;
-const visOf = w => w.vis ||= { c: null, top: 0, env: 0, peak: 0, fig: figure(w, w.spot.r), a: w.spot.a, wave: 0 };
+const visOf = w => w.vis = w.vis || { c: null, top: 0, env: 0, peak: 0, fig: figure(w, w.spot.r), a: w.spot.a, wave: 0 };
 const kinds = (kind, before = '') => Object.entries(TYPES[kind]).map(([k, t]) => `<option value="${before}${k}">${t.name.toLowerCase()}</option>`).join('');
 const both = () => E.KINDS.map(k => `<optgroup label="${k}s">${kinds(k, k + ':')}</optgroup>`).join('');
 function drawKit() {
@@ -133,7 +133,7 @@ const where = w => { const r = w.spot.r; return drum(w) ? r > 1 ? 'on the rim' :
 
 /* A hit sets the real patterns swinging, slowed down enough to see. As they fade, the dots settle into the pattern the hit drove hardest. */
 function excite(w, r, a, force, hit) {
-  const v = visOf(w), set = SETS[w.kind], rr = Math.min(r, .97), t0 = performance.now(); swing(w, t0); v.t = t0; v.c ||= new Float32Array(set.length * 5); const c = v.c, b = drum(w) && M.BEATERS[M.DRUMS[type(w)].beater], fc = b && .59 / hit.contact;
+  const v = visOf(w), set = SETS[w.kind], rr = Math.min(r, .97), t0 = performance.now(); swing(w, t0); v.t = t0; v.c = v.c || new Float32Array(set.length * 5); const c = v.c, b = drum(w) && M.BEATERS[M.DRUMS[type(w)].beater], fc = b && .59 / hit.contact;
   set.forEach((s, i) => {
     let amt, al; if (b) { const q = w.model.modes.find(q => q.z === s.z); if (!q) return; const k = M.MODE_KEYS.findIndex(k => k[0] === s.m && k[1] === s.n); amt = force * (r > 1 ? .15 : 1) * .5 / (s.z.norm * 4 * s.j) * Math.pow(1 + (q.f / fc) ** 2, -b.order / 3) * (k >= 0 ? w.sound.levels[k] : 1); al = Math.min(q.alpha / w.sound.decay, 14) * .55; }
     else { amt = force * .2 / (1 + s.n) / Math.sqrt(s.m + 1); al = clamp(w.model.ring * (.35 + .06 * s.m), .25, 14); }
@@ -240,7 +240,7 @@ function drawPanel() {
   for (const b of $('tabs').children) { b.setAttribute('aria-pressed', b.dataset.tab === view.tab); if (b.dataset.tab === 'patterns') b.textContent = drum(w) ? 'nodes' : 'octaves'; }
   if (view.tab === 'sound') {
     const list = ORDER[type(w)] || ORDER[w.kind];
-    list.forEach((key, i) => { const css = cell([i % 3 * 2, 4 + Math.floor(i / 3) * 2, 2, 2]); if (key === 'level') return knobs.push(makeKnob(box, { name: 'level', cap: 'c', map: lin(0, 1.5), show: pct, get: () => E.row().level, set: v => { E.row().level = v; }, base: () => E.row().from.level, after: audition, small: true }, css)); let [name, cap, map, show] = SOUND[key]; map ||= exp(.03, drum(w) ? 8 : 20); knobs.push(makeKnob(box, { name, cap, map, show: v => show(v, E.row()), get: () => E.row().sound[key], set: v => E.set(E.row(), key, v), base: () => E.row().from.sound[key], after: audition, ring: true, small: true }, css)); });
+    list.forEach((key, i) => { const css = cell([i % 3 * 2, 4 + Math.floor(i / 3) * 2, 2, 2]); if (key === 'level') return knobs.push(makeKnob(box, { name: 'level', cap: 'c', map: lin(0, 1.5), show: pct, get: () => E.row().level, set: v => { E.row().level = v; }, base: () => E.row().from.level, after: audition, small: true }, css)); let [name, cap, map, show] = SOUND[key]; map = map || exp(.03, drum(w) ? 8 : 20); knobs.push(makeKnob(box, { name, cap, map, show: v => show(v, E.row()), get: () => E.row().sound[key], set: v => E.set(E.row(), key, v), base: () => E.row().from.sound[key], after: audition, ring: true, small: true }, css)); });
   } else if (view.tab === 'patterns') {
     const n = drum(w) ? M.MODE_KEYS.length : C.OCTAVES, list = drum(w) ? 'levels' : 'bands';
     for (let i = 0; i < n; i++) {
@@ -426,7 +426,7 @@ let micMoves = 0; mics.forEach((el, i) => {
   el.addEventListener('pointerdown', e => { if (e.button) return; const b = $('floor').getBoundingClientRect(), k = b.width / FW, [X, Y] = toPlan(...E.spots[i]); drag = { k, dx: (e.clientX - b.left) / k - X, dy: (e.clientY - b.top) / k - Y, x: e.clientX, y: e.clientY, on: false, g: 'mic' + ++micMoves }; try { el.setPointerCapture(e.pointerId); } catch {} });
   el.addEventListener('pointermove', e => { if (!drag || (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4)) return; drag.on = true; const b = $('floor').getBoundingClientRect(); move(...toRoom((e.clientX - b.left) / drag.k - drag.dx, (e.clientY - b.top) / drag.k - drag.dy), drag.g); });
   el.addEventListener('pointerup', e => { const d = drag; drag = null; if (d?.on) audition(); else if (d) { hitAt(e); setTimeout(() => lift('p' + e.pointerId), 90); } }); el.addEventListener('pointercancel', () => { drag = null; });      // a click goes through to whatever is under the mic
-  el.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const s = e.shiftKey ? .5 : .1; move(E.spots[i][0] + d[0] * s, E.spots[i][1] + d[1] * s, 'mickey' + (keyed ||= ++micMoves)); clearTimeout(wait); wait = setTimeout(() => { keyed = 0; }, 350); });
+  el.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const s = e.shiftKey ? .5 : .1; move(E.spots[i][0] + d[0] * s, E.spots[i][1] + d[1] * s, 'mickey' + (keyed = keyed || ++micMoves)); clearTimeout(wait); wait = setTimeout(() => { keyed = 0; }, 350); });
 });
 
 /* ---------- Size of the window ---------- */

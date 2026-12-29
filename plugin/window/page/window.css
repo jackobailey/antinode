@@ -11,7 +11,7 @@ html,body{height:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:500 16px/1.4 'Host Grotesk',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:100%;overflow-x:clip;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:none;text-size-adjust:none}
 #frame{position:relative;flex:none;margin-top:16px}
 #win{position:relative;width:calc(20*var(--s) + var(--g));height:calc(11*var(--s) + 10*var(--g));background:var(--body);overflow:hidden;font-size:calc(13*var(--u));line-height:calc(16*var(--u));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#kit{position:absolute;inset:0}
+#kit{position:absolute;top:0;right:0;bottom:0;left:0}
 #panel{position:absolute;left:calc(12*var(--s));top:0;width:calc(8*var(--s) + var(--g));height:100%}
 /* --t is where the first row starts, --y the height of a row: the same as a step, except in the settings on a phone. */
 .cell{position:absolute;left:calc(var(--g) + var(--s)*var(--c));top:calc(var(--t) + var(--y)*var(--r) + var(--g)*var(--drop,0));width:calc(var(--s)*var(--w) - var(--g));height:calc(var(--y)*var(--h) - var(--g));border-radius:calc(2*var(--g));background:var(--mod);color:var(--ink);margin:0;border:0;padding:0;font:inherit;text-align:left}
@@ -25,29 +25,30 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 .key{background:var(--key);color:var(--key-ink);display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
 .key svg{width:calc(16*var(--u));height:calc(16*var(--u));flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .menu{justify-content:space-between;padding:0 calc(2*var(--g) + 1*var(--u)) 0 calc(2*var(--g))}
-.menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;rotate:45deg}
+.menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;transform:rotate(45deg)}
 #keys>*,#tabs>*{--drop:1;--r:10;--w:1;--h:1}
 #kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#mute{--c:8}#reset{--c:9}#undo{--c:10}#redo{--c:11}#look{--c:18}#fold{--c:19}
 #tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4}
 #fold .half{fill:currentColor}[data-fold] #fold .half{fill:none}
 .key[aria-pressed=true]{background:var(--key-on);color:var(--key-on-ink)}
-.key:active{translate:0 calc(1*var(--u))}
-.key:disabled{color:var(--key-off);cursor:default;translate:none}
+.key:active{transform:translate(0,calc(1*var(--u)))}
+.key:disabled{color:var(--key-off);cursor:default;transform:none}
 /* Saving a kit: the twelve steps under the pads become a name, what to do with it, and a way out. A kit that is already yours can be renamed and deleted too. */
 #naming>*{--drop:1;--r:10;--w:2;--h:1}#kitname{--c:0;--w:9}#keep{--c:9}#cancel{--c:11;--w:1}#rename,#scrap{display:none}
 #naming.mine #kitname{--w:5}#naming.mine #keep{--c:5}#naming.mine #rename{--c:7;display:flex}#naming.mine #scrap{--c:9;display:flex}
 #kitname{padding:0 calc(2*var(--g));background:var(--mod);color:var(--ink);user-select:text;-webkit-user-select:text;appearance:none;-webkit-appearance:none}#kitname::placeholder{color:var(--ink);opacity:.55}
 #scrap.sure{background:var(--red);color:#fff}[data-look=black] #scrap.sure{color:#000}
-[data-naming] #keys>:not(#naming,#look,#fold),[data-fold] [data-naming] :is(#look,#fold){display:none}
-.pick select{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;opacity:0;font:500 16px 'Host Grotesk',system-ui,sans-serif}
+[data-naming] #keys>:not(#naming,#look,#fold),[data-fold] [data-naming] #look,[data-fold] [data-naming] #fold{display:none}
+.pick select{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;border-radius:inherit;opacity:0;font:500 16px 'Host Grotesk',system-ui,sans-serif}
 .pick:has(select:disabled){color:var(--key-off)}
-.screen{background:var(--screen)}#mics{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}#mics>*{pointer-events:auto}
-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.screen{background:var(--screen)}#mics{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;overflow:hidden;pointer-events:none}#mics>*{pointer-events:auto}
+canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none}
 .piece{cursor:pointer;touch-action:none}
 /* A pad's name is a menu of its own, lying over the pad so that clicking it never hits the drum. The arrow shows on the chosen pad and under the pointer. */
 .who{position:absolute;left:calc(var(--g) + var(--s)*var(--c));top:calc(var(--t) + var(--y)*var(--r));height:calc(7*var(--g));padding:0 calc(2*var(--g)) var(--g);display:flex;align-items:center;gap:calc(6*var(--u));white-space:nowrap;border-radius:calc(2*var(--g));z-index:1}
 #note::after{flex:none;margin-left:calc(3*var(--u))}.who::after{flex:none;opacity:0}.who.on::after,.who:hover::after,.who:focus-within::after{opacity:1}
-.piece i{position:absolute;right:calc(2*var(--g));top:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:color-mix(in srgb,var(--ink) calc(var(--hum,0)*100%),var(--rest))}
+.piece i{position:absolute;right:calc(2*var(--g));top:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--rest)}
+@supports (color:color-mix(in srgb,red,red)){.piece i{background:color-mix(in srgb,var(--ink) calc(var(--hum,0)*100%),var(--rest))}}
 .piece[aria-pressed=true]{background:var(--sel)}.piece[aria-pressed=true] i{background:var(--red)}
 .piece.muted canvas{opacity:.3}
 #lcd{--c:0;--r:0;--w:8;--h:3}
@@ -59,7 +60,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-ev
 .knob{--d:calc(1.5*var(--s) - 5*var(--g));cursor:ns-resize;touch-action:none;display:block}
 /* A name at the top and a knob below it, the same size on every page (--d, 52 at 100%): with its ring it leaves two gaps either side in the narrowest block, a step and a half wide. What it is set to shows on the display. */
 .knob span{white-space:nowrap;position:absolute;left:calc(2*var(--g));top:var(--g);line-height:calc(16*var(--u))}
-.knob svg,.knob canvas{inset:auto;position:absolute;left:50%;top:calc(50% + 10*var(--u));width:var(--d);height:var(--d);translate:-50% -50%;overflow:visible;pointer-events:none}.knob canvas{width:calc(var(--d)*56/52);height:calc(var(--d)*56/52)}
+.knob svg,.knob canvas{position:absolute;left:50%;top:calc(50% + 10*var(--u));right:auto;bottom:auto;width:var(--d);height:var(--d);transform:translate(-50%,-50%);overflow:visible;pointer-events:none}.knob canvas{width:calc(var(--d)*56/52);height:calc(var(--d)*56/52)}
 .knob .on{stroke:var(--ink)}.knob .off{stroke:var(--rest)}.knob path{fill:none;stroke-linecap:round}
 /* The knobs under the display are one block, four across and three down. The fourth column belongs to the whole kit and stays put on every tab. */
 #master .knob{--c:6;--w:2;--h:2}#master>:nth-child(1){--r:4}#master>:nth-child(2){--r:6}#master>:nth-child(3){--r:8}
@@ -75,7 +76,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-ev
 [data-stack] body{display:block}[data-stack] #frame{margin:0}[data-stack] #grip,[data-stack] #fold,[data-stack] #tips:not(.fail){display:none}
 /* --z is a step in the settings, which are eight steps across the same width that holds twelve for the kit. The gap is the same in both. --kh is the height of the kit with its keys. */
 [data-stack] #win{--kh:calc(11.5*var(--s) + 10*var(--g));width:100%;height:auto;overflow:visible;background:var(--body);font-size:calc(14.5*var(--u))}
-[data-stack] #kit{position:relative;inset:auto;height:var(--kh)}[data-stack] #win::before{bottom:auto;height:calc(1.5*var(--s) + var(--g))}[data-stack] #panel,[data-stack] #look{--u:var(--v);--s:var(--z);--y:calc(.875*var(--z))}[data-stack] #panel{--t:var(--g);position:relative;left:0;width:100%;height:calc(11*var(--y) + 2*var(--g));font-size:calc(13*var(--u));line-height:calc(16*var(--u))}
+[data-stack] #kit{position:relative;top:auto;right:auto;bottom:auto;left:auto;height:var(--kh)}[data-stack] #win::before{bottom:auto;height:calc(1.5*var(--s) + var(--g))}[data-stack] #panel,[data-stack] #look{--u:var(--v);--s:var(--z);--y:calc(.875*var(--z))}[data-stack] #panel{--t:var(--g);position:relative;left:0;width:100%;height:calc(11*var(--y) + 2*var(--g));font-size:calc(13*var(--u));line-height:calc(16*var(--u))}
 [data-stack] #keys>*,[data-stack] #naming>*{--h:1.5}[data-stack] .who{min-width:calc(16*var(--g))}[data-stack] .mic{width:calc(66*var(--u));height:calc(66*var(--u));margin:calc(-33*var(--u))}
 [data-stack] #keys>#look{--c:6;--w:2;--h:1;--t:calc(var(--kh) + var(--g))}
 /* A smaller field makes a phone zoom in on it. */

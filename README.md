@@ -14,7 +14,7 @@ There are no samples in it. Every hit is worked out from how real skins and cymb
 &nbsp;
 <a href="https://github.com/jackobailey/antinode/releases/latest/download/Antinode-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-dark.svg"><img src="docs/images/windows-light.svg" alt="Download for Windows"></picture></a>
 
-<sub>Mac: VST®3 and Audio Unit, macOS 10.15 or later<br>Windows: VST3, Windows 10 or 11, 64-bit (Intel or AMD)</sub>
+<sub>Mac: VST®3 and Audio Unit, macOS 11 or later (Apple or Intel)<br>Windows: VST3, Windows 10 or 11, 64-bit (Intel or AMD)</sub>
 
 [![Downloads](https://img.shields.io/github/downloads/jackobailey/antinode/total?style=flat-square&label=downloads&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases)
 [![Version](https://img.shields.io/github/v/release/jackobailey/antinode?style=flat-square&label=version&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases/latest)

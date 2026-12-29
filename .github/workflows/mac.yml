@@ -2,12 +2,13 @@
 name: Mac
 on:
   workflow_dispatch:
+    inputs: { macos: { description: "Which Mac to use, such as macos-15", default: macos-latest } }
   workflow_call:
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.macos || 'macos-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7

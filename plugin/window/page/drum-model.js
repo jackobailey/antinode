@@ -204,7 +204,7 @@ function strike(drum, hit) {
   let E = 0;
   for (const q of drum.modes) {
     const { z, m, n } = q, ang = hit.angle;
-    let sh = at.get(z); if (sh === undefined) at.set(z, sh = besselJ(m, z.j * r)); const wide = q.wide ??= spread(z.j / a);
+    let sh = at.get(z); if (sh === undefined) at.set(z, sh = besselJ(m, z.j * r)); const wide = q.wide = q.wide ?? spread(z.j / a);
     const li = keyOf(m, n), lev = li >= 0 && levels[li] != null ? levels[li] : 1;
     const drive = amp * skin * sh * q.u1 * push(q.f) * wide / (area * z.norm);
     // How it reaches two close microphones, 22 degrees either side of the player. Close mics favour the lows.

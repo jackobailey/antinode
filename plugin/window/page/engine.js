@@ -221,7 +221,7 @@ function add(kind, t) {
 function remove(w) { if (Q.rows.length < 2) return; const i = Q.rows.indexOf(w); drop(channel(w)); Q.rows.splice(i, 1); Q.sel = Math.min(i, Q.rows.length - 1); reseat(); placeKit(); }
 
 /* ---------- Whole kits and saving ---------- */
-const kitRows = k => { const rows = BEATS[k].rows.map(b => newRow(b.drum ? 'drum' : 'cymbal', b.drum || b.cymbal, { sound: b.sound, spot: { r: b.r, a: .7 }, level: b.level, note: b.note, seat: b.seat })); for (const w of rows) w.note ??= freeNote(w, rows); return rows; };
+const kitRows = k => { const rows = BEATS[k].rows.map(b => newRow(b.drum ? 'drum' : 'cymbal', b.drum || b.cymbal, { sound: b.sound, spot: { r: b.r, a: .7 }, level: b.level, note: b.note, seat: b.seat })); for (const w of rows) w.note = w.note ?? freeNote(w, rows); return rows; };
 function use(rows, sel) { for (const w of Q.rows) drop(channel(w)); Q.rows = rows; const tom = rows.findIndex(w => typeOf(w) === 'tom'); Q.sel = rows[sel] ? sel : Math.max(0, tom); placeKit(); warm(); }
 /* Put a kit on the pads, in its own room. Says whether the room was rebuilt, since new echoes take a moment. */
 function settle(rows) { Q.edited = false; const at = home(), moved = Object.keys(at).some(i => String(at[i]) !== String(S[i])), built = ['space', 'walls', 'ceiling'].some(i => at[i] !== S[i]); Object.assign(S, at); use(rows, -1); if (moved) { setMics(); setRoom(built); } return built; }
@@ -236,7 +236,7 @@ const state = () => copy({ ...S, kit: Q.kit, own: Q.own, edited: Q.edited, sel: 
 /* Take in a saved kit, keeping only what makes sense. */
 const fits = (kind, t, o) => { const s = stock(kind, t); for (const k of FIELDS[kind]) { const v = o?.[k]; if (k !== kind && typeof v === typeof s[k] && (typeof v !== 'number' || isFinite(v)) && (!Array.isArray(s[k]) || (Array.isArray(v) && v.length === s[k].length && v.every(x => typeof x === 'number' && isFinite(x))))) s[k] = copy(v); } return s; };
 const readRows = list => { const rows = (Array.isArray(list) ? list : []).filter(w => TYPES[w?.kind]?.[w.sound?.[w.kind]]).slice(0, MOST).map(w => { const t = w.sound[w.kind], sound = fits(w.kind, t, w.sound), level = num(w.level, 0, 1.5, .9);
-    return newRow(w.kind, t, { sound, spot: { r: num(w.spot?.r, 0, 1.16, .3), a: num(w.spot?.a, -10, 10, .7) }, level, mute: w.mute, note: num(w.note, 0, 127, undefined), seat: num(w.seat, 0, MOST - 1, undefined), from: { sound: fits(w.kind, t, w.from?.sound || sound), level: num(w.from?.level, 0, 1.5, level) } }); }); for (const w of rows) w.note ??= freeNote(w, rows); return rows; };
+    return newRow(w.kind, t, { sound, spot: { r: num(w.spot?.r, 0, 1.16, .3), a: num(w.spot?.a, -10, 10, .7) }, level, mute: w.mute, note: num(w.note, 0, 127, undefined), seat: num(w.seat, 0, MOST - 1, undefined), from: { sound: fits(w.kind, t, w.from?.sound || sound), level: num(w.from?.level, 0, 1.5, level) } }); }); for (const w of rows) w.note = w.note ?? freeNote(w, rows); return rows; };
 function readRoom(d, or) { const at = { room: num(d?.room, 0, .7, or.room) }; for (const [k, top] of [['space', 1], ['walls', 1], ['ceiling', 1], ['close', 3], ['over', 3], ['away', 3]]) at[k] = num(d?.[k], 0, top, or[k]); for (const k of ['overAt', 'roomAt']) at[k] = [num(d?.[k]?.[0], .1, 8, or[k][0]), num(d?.[k]?.[1], -2, 18, or[k][1])]; return at; }
 function restore(d) {
   if (!d || typeof d !== 'object') return false; const rows = readRows(d.rows); if (!rows.length) return false;
