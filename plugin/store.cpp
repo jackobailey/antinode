@@ -30,10 +30,10 @@ Store::Store() {
 #endif
 }
 static bool readAll(const fs::path &p, std::string &out) { std::ifstream f(p, std::ios::binary); if (!f) return false; std::ostringstream s; s << f.rdbuf(); out = s.str(); return true; }
-/* On Windows a file cannot be replaced or deleted while another program has it open, as one that looks for viruses does for a moment. So it is tried again, for a fifth of a second. */
+/* On Windows a file cannot be replaced or deleted while another program has it open, as one that looks for viruses does for a moment. So it is tried again, for half a second. */
 template <class F> static bool insist(F &&f) {
 #ifdef _WIN32
-  for (int i = 0; i < 20; i++) { std::error_code e; f(e); if (!e) return true; std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+  for (int i = 0; i < 50; i++) { std::error_code e; f(e); if (!e) return true; std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
 #endif
   std::error_code e; f(e); return !e;
 }
