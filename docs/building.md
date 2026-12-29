@@ -15,7 +15,7 @@
 - `pictures.js` and `pictures.py` make the pictures on the front page.
 
 ## Making a new version
-Say what is new in `docs/release.md`, change `VERSION` and push. GitHub builds both versions, tests them, and makes the release. The files are always called `Antinode-Mac.pkg` and `Antinode-Windows.zip`, so the links on the front page never change.
+Say what is new in `docs/release.md`, with the number of the new version somewhere in it, change `VERSION` and push. GitHub builds both versions, tests them, and makes the release. The files are always called `Antinode-Mac.pkg` and `Antinode-Windows.zip`, so the links on the front page never change.
 
 ## Tests
 `bash tests/run.sh build/run` runs these, on Linux:

@@ -31,14 +31,14 @@ Store::Store() {
 }
 static bool readAll(const fs::path &p, std::string &out) { std::ifstream f(p, std::ios::binary); if (!f) return false; std::ostringstream s; s << f.rdbuf(); out = s.str(); return true; }
 /* On Windows a file cannot be replaced or deleted while another program has it open, as one that looks for viruses does for a moment. So it is tried again, for half a second. */
-template <class F> static bool insist(F &&f) {
+template <class F> static bool insist(F &&f, int tries = 50) {
 #ifdef _WIN32
-  for (int i = 0; i < 50; i++) { std::error_code e; f(e); if (!e) return true; std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+  for (int i = 0; i < tries; i++) { std::error_code e; f(e); if (!e) return true; std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
 #endif
   std::error_code e; f(e); return !e;
 }
 /* Written beside the old one first and then put in its place, so that a crash or a full disk never leaves half a kit. */
-static bool writeAll(const fs::path &p, const std::string &text) { std::error_code e; fs::create_directories(p.parent_path(), e); fs::path half = p; half += ".new"; { std::ofstream f(half, std::ios::binary | std::ios::trunc); f << text; f.flush(); if (!f) { f.close(); fs::remove(half, e); return false; } } if (insist([&](std::error_code &no) { fs::rename(half, p, no); })) return true; fs::remove(half, e); return false; }
+static bool writeAll(const fs::path &p, const std::string &text, int tries = 50) { std::error_code e; fs::create_directories(p.parent_path(), e); fs::path half = p; half += ".new"; { std::ofstream f(half, std::ios::binary | std::ios::trunc); f << text; f.flush(); if (!f) { f.close(); fs::remove(half, e); return false; } } if (insist([&](std::error_code &no) { fs::rename(half, p, no); }, tries)) return true; fs::remove(half, e); return false; }
 static bool goodId(const std::string &s) { if (s.empty() || s.size() > 60) return false; for (char c : s) if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return false; return true; }
 /* A file is one kit in the form library.js describes, plus the id and the time. One without an id, from someone else, gets one from its name. */
 static std::string idOf(const std::string &stem) { unsigned long long h = 1469598103934665603ull; for (unsigned char c : stem) h = (h ^ c) * 1099511628211ull; return "f" + std::to_string(h); }
@@ -77,5 +77,5 @@ bool Store::save(const Json &r) {
 }
 bool Store::remove(const std::string &id) { std::lock_guard<std::mutex> g(lock); bool any = false; for (const File &f : all(folder)) if (f.id() == id) any |= insist([&](std::error_code &e) { fs::remove(f.p, e); }); if (any) changes++; return any; }
 Json Store::look() { std::lock_guard<std::mutex> g(lock); std::string text; Json j; return readAll(at(folder) / "window.json", text) && Json::read(text, j) ? j : Json(); }
-void Store::keepLook(const Json &j) { std::lock_guard<std::mutex> g(lock); writeAll(at(folder) / "window.json", j.text() + "\n"); }
+void Store::keepLook(const Json &j) { std::lock_guard<std::mutex> g(lock); writeAll(at(folder) / "window.json", j.text() + "\n", 3); }      /* not worth holding the window up for: the next change writes it again */
 }
