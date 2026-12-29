@@ -191,10 +191,9 @@ addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); }); a
 let stray = () => {}; if (window.chrome?.webview) {
   const rest = () => setTimeout(() => { const a = document.activeElement; if (a?.id !== 'kitname' && a?.tagName !== 'SELECT') window.chrome.webview.postMessage('rest'); }), leave = list => { list.blur(); rest(); }, isList = e => e.target?.tagName === 'SELECT';
   addEventListener('pointerup', rest, true); addEventListener('change', e => { if (isList(e)) leave(e.target); });
-  /* A list that is closed again with nothing new chosen says nothing, so while one that was clicked has the keyboard it is looked at now and then. An open list keeps its keys to itself: a letter that gets here was meant for the host, and would otherwise choose something. */
+  /* A list that is closed again with nothing new chosen says nothing, so while one that was clicked has the keyboard it is looked at now and then. An open list keeps its keys to itself: a letter that gets here was meant for the host, and would otherwise choose something. Web views before version 133 cannot say whether a list is open, and there only that first letter gives the keyboard back. */
   let clicked = false, looking = 0; const tells = CSS.supports('selector(:open)'); addEventListener('pointerdown', () => { clicked = true; }, true); addEventListener('keydown', e => { if (e.key === 'Tab') clicked = false; }, true);
   addEventListener('focusin', e => { clearInterval(looking); const list = e.target; if (tells && clicked && isList(e)) looking = setInterval(() => { const here = document.activeElement === list; if (here && list.matches(':open')) return; clearInterval(looking); if (here) leave(list); }, 100); });
-  addEventListener('keyup', e => { if (clicked && isList(e) && (e.key === 'Escape' || e.key === 'Enter')) leave(e.target); }, true);      // either of them has just shut it. Web views before version 133 cannot say whether a list is open
   stray = e => { if (clicked && isList(e)) { e.preventDefault(); leave(e.target); } };
 }
 return antinode;
@@ -280,9 +279,9 @@ const DRUMS = {
   kick:   { name: 'Bass drum', beater: 'pedal',  d: .56,  depth: .45, sigma: .46, c: 39.5, heads: 2, sigma2: .36, c2: .9, b0: 16.4, b1: .016, low: [-2.1, -2.2], glide: 1.9, snares: 0, hit: .12, lift: 1.18, feel: .3, note: 36, desk: [0, 7.1, -10.1, -15.5, -1.1, -1.9, -2.1, -4.9, -2.4], gel: 7.5, send: [0, 12, 6, 6],
             shell: [[260, .5, .1], [410, .5, .09], [680, .4, .08], [1300, .4, .05]] },
   timp:   { name: 'Timpani', beater: 'felt',    d: .656, depth: .41, sigma: .262, c: 122, heads: 1, body: 'closed', b0: .7, b1: .0026, low: [4, 0], glide: .03, snares: 0, hit: .74,
-            shell: [[330, .2)AN~",
-R"AN~(, .3], [720, .2, .25], [1240, .15, .2]] },
-  conga:  { name: 'Conga', beater: 'hand',      d: .28,  depth: .70, sigma: 1.15, c: 142, heads: 1, body: 'open', b0: 5, b1: .012, low: [0, 2], glide: .07, snares: 0, hit: .5,
+            shell: [[330, .2, .3], [720, .2, .25], [1240, .15, .2]] },
+  conga:  { name: 'Conga', beater: 'hand',      d: .28,  depth: .70, sig)AN~",
+R"AN~(ma: 1.15, c: 142, heads: 1, body: 'open', b0: 5, b1: .012, low: [0, 2], glide: .07, snares: 0, hit: .5,
             shell: [[470, .5, .1], [880, .5, .07], [1420, .4, .05]] },
   frame:  { name: 'Frame drum', beater: 'hand', d: .46,  depth: .07, sigma: .55, c: 78,  heads: 1, body: 'open', b0: 5, b1: .012, low: [-1, 1], glide: .3, snares: 0, hit: .55,
             shell: [[360, .4, .08], [640, .4, .06], [1190, .4, .05]] }
@@ -414,10 +413,10 @@ function strike(drum, hit) {
     // How it reaches two close microphones, 22 degrees either side of the player. Close mics favour the lows.
     const pick = (mic, ax, fn) => TAU * q.f * Math.sqrt(1 + (150 / q.f) ** 2) * q.near * fn(m * (mic - ax));
     // The lift below 400 Hz was fitted to three kits recorded with every mic on its own track: real drums send out more low sound than two ideal skins would.
-    const carry = lev * TAU * q.f * (1 - .55 / (1 + (70)AN~",
-R"AN~(0 / q.f) ** 4)) * (1 + 6.2 / (1 + (q.f / 400) ** 2));
+    const carry = lev * TAU * q.f * (1 - .55 / (1 + (700 / q.f) ** 4)) * (1 + 6.2 / (1 + (q.f / 400) ** 2));
     const add = (fn, ax, f) => {
-      const g = drive * fn(m * (ang - ax)), eng = g * g * z.norm; E += eng;     // g is speed, so this is energy
+      const g = drive * fn(m)AN~",
+R"AN~( * (ang - ax)), eng = g * g * z.norm; E += eng;     // g is speed, so this is energy
       const L = g * pick(-.38, ax, fn) * lev, R = g * pick(.38, ax, fn) * lev;
       parts.push({ f, alpha: q.alpha, L, R, up: g * carry * q.up * fn(m * (1.1 - ax)), round: g * carry * q.round, phase: 0, delay: late(), onset: Math.min(contact * .5, .22 / f), sus: 1, kind: 0, w: eng, g: g * lev, mode: q });
     };
@@ -539,9 +538,9 @@ const CymbalModel = (() => {
       { W: [-53.9, -47.1, -30, -8.5, -19.1, -23.1, -22.3, -18.5, -13, -6, -.2, 6.1, 6.4, 2.3], a: [1.45, 4.48, 13.8, 42.8, 33.2, 16.2, 7.92, 5.54, 5.57, 5.59, 6.47, 11.5, 20.4, 36.4], k: .34, p: .1, g: -.59, til: -.91, s: .61, rise: 34, stick: [-1.6, 7.4, 12.9] },
       { W: [-46.1, -42.4, -39.2, -10.9, -14.3, -20.4, -17.3, -12.8, -4.5, 5.8, 12.2, 18, 19.9, 13], a: [.864, 2.69, 8.38, 25.9, 19.9, 9.53, 4.56, 3.48, 4.18, 5.04, 6.38, 9.41, 13.9, 20.4], k: .14, p: .1, g: -.58, til: .35, s: .31, rise: 28, stick: [6.5, 11.5, 19.9] }] },
     crash: { name: 'Crash', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .96, split: .016, fit: [{ W: [-36.5, -32.1, -19.3, -16.5, -17.8, -18.4, -15.1, -12.5, -2.9, -.1, -1.3, 1.1, 0, -3.7], a: [.2, .84, 3.52, 14.8, 9.48, 3.26, 1.12, .89, 1.65, 3.06, 5.89, 12.8, 27.7, 60], k: 10.8, p: .71, g: .16, til: .74, s: .39, rise: 19, stick: [-7.2, -5.6, -5.8] }] },
-    ride: { name: 'Ride', d: .508, law: [11.6, 1.67, 16, 1.46], hit: .6, split: .012, fit: [{ W: [-50.7, -49.6, -44.4, -37, -35.9, -31.2, -21.9, -18.9, -13.6, -9.3, -6, -1.9, -1.5, -14.8], a: [.473, .836, 1.44, 2.52, 2.46, 1.98, 1.58, 1.75, 2.62, 3.82, 5.3, 6.48, 8.22, 10.6], k: .51, p: .19, g: 1, til: .16, s: .23, rise: 23, stick: [-6.3, 9.2,)AN~",
-R"AN~( 19.4] }],
-      zones: { bow: [-16.6, 8.1, .7, -3.8, -1.2, -4.6, -4.5, -1.6, -2.7, -.3, 3, 3.7, 4.4, 8.5], bell: [-17, 2.5, -1.2, .8, -5.4, -1.6, -1.2, -3.8, -2.2, -2.9, 5.7, 8.2, 6.4, 11.8], lift: [2.9, -5.3] } },
+    ride: { name: 'Ride', d: .508, law: [11.6, 1.67, 16, 1.46], hit: .6, split: .012, fit: [{ W: [-50.7, -49.6, -44.4, -37, -35.9, -31.2, -21.9, -18.9, -13.6, -9.3, -6, -1.9, -1.5, -14.8], a: [.473, .836, 1.44, 2.52, 2.46, 1.98, 1.58, 1.75, 2.62, 3.82, 5.3, 6.48, 8.22, 10.6], k: .51, p: .19, g: 1, til: .16, s: .23, rise: 23, stick: [-6.3, 9.2, 19.4] }],
+      zones: { bow: [-16.6, 8.1, .7, -3.8, -1.2, -4.6, -4.5, -1.6, -2.7, -.3, 3, 3.7, 4.4, 8.5], bell: [)AN~",
+R"AN~(-17, 2.5, -1.2, .8, -5.4, -1.6, -1.2, -3.8, -2.2, -2.9, 5.7, 8.2, 6.4, 11.8], lift: [2.9, -5.3] } },
     splash: { name: 'Splash', d: .254, law: [30, 1.75, 41, 1.56], hit: .95, split: .02, fit: [{ W: [-47.3, -40.4, -36.1, -17.2, -8.6, -12.4, -13.6, -15.3, -6.3, 1.2, .6, 1.1, -1.8, -8.5], a: [.2, .84, 3.5, 14.6, 12.1, 5.78, 2.77, 2.64, 4.96, 9.34, 16.1, 21.1, 27.7, 36.3], k: 12.9, p: .5, g: .25, til: .15, s: .26, rise: 21, stick: [-9.7, -9.7, -9.7] }] },
     china: { name: 'China', d: .457, law: [10.1, 1.75, 14.1, 1.56], hit: .95, split: .024, fit: [{ W: [-39.4, -38.2, -34.6, -37.2, -25.9, -19.1, -11.2, -8, -1.1, 2.6, 3.4, -.3, -3.7, -12.9], a: [1.38, 1.2, 1.05, .91, 1.15, 1.64, 2.35, 2.95, 3.23, 3.55, 3.9, 4.33, 4.81, 5.34], k: .14, p: .1, g: .32, til: 1, s: .13, rise: 21, stick: [-9.3, -9.3, -9.3] }] }
   };
@@ -636,9 +635,9 @@ R"AN~( 19.4] }],
     for (let i = 0; i < n; i++) out[i] *= Math.sqrt(E[band[i]] / norm / (sum[band[i]] + 1e-12));
     return { amp: out, E: E.map(e => e / norm), keep: 1 - .05 * onBow - .12 * onEdge * v, tap: tap(v, fit.stick, onEdge, rnd) };
   }
-  function tap(v, [own, from, to], onEdge, rnd) {             )AN~",
-R"AN~( // the stick: three notes of its own wood and a very short tick
-    const parts = [], g = .035 * Math.pow(v / .75, 1.3) * (1 - .5 * onEdge), wooden = g * Math.pow(10, own / 20), step = Math.pow(10, (to - from) / 480); let quick = g * .22 * Math.pow(10, from / 20);
+  function tap(v, [own, from, to], onEdge, rnd) {              // the stick: three notes of its own wood and a very short tick
+    const parts = [], g = .035 * Math.pow(v / .75,)AN~",
+R"AN~( 1.3) * (1 - .5 * onEdge), wooden = g * Math.pow(10, own / 20), step = Math.pow(10, (to - from) / 480); let quick = g * .22 * Math.pow(10, from / 20);
     for (const [f, l, t] of [[1130, .5, .03], [2870, .8, .022], [4900, .6, .016]]) parts.push({ f: f * (.99 + .02 * rnd()), alpha: 6.9 / t, L: wooden * l, R: wooden * l, phase: 0, delay: 0, onset: 0, kind: 3, w: 0 });
     for (let i = 0; i < 24; i++) { const f = 2500 * Math.pow(4.5, (i + rnd()) / 24), s = rnd() < .5 ? -1 : 1, q = quick * (.4 + rnd()); quick *= step; parts.push({ f, alpha: 900, L: s * q, R: s * q * (.7 + .6 * rnd()), phase: 0, delay: 0, onset: 0, kind: 3, w: 0 }); }
     return parts;
@@ -764,9 +763,9 @@ const BEATS = {
     { cymbal: 'ride', r: .6, level: .33, steps: '................' } ] },
   swing: { name: 'Swing', bpm: 84, swing: .5, rows: [
     { drum: 'kick', r: .1, level: .8, steps: 'o...o...o...o..x' },
-    { drum: 'snare', r: .45, level: .8, steps: '...o.....x.o...o', pl)AN~",
-R"AN~(aces: '---7-----4-7---2' },
-    { drum: 'tom', r: .17, level: .85, sound: { size: 27 }, steps: '................' },
+    { drum: 'snare', r: .45, level: .8, steps: '...o.....x.o...o', places: '---7-----4-7---2' },
+    { drum: 'tom', r: .17, level: .85, sound: { size: 27 }, steps: '................' })AN~",
+R"AN~(,
     { drum: 'floor', r: .17, level: .9, steps: '.......o........' },
     { cymbal: 'ride', r: .62, level: .39, steps: 'x.Xxx.Xxx.Xxx.Xx', places: '6-576-576-576-57' },
     { cymbal: 'hat', r: .5, level: .25, steps: '..x...x...x...x.' },
@@ -865,9 +864,9 @@ Object.assign(BEATS, {
   reggae: kit('Reggae', { space: .3, walls: .49, close: 1.12, over: .8, away: .8, room: .28 }, [
     ['kick', 22, 14, .1, 1.3, { tight: .92, muffle: .62 }], ['snare', 14, 6.5, .22, 1, { tight: 1.66, snares: 0, decay: 2.6 }],
     ['tom', 12, 8, .14, 1, { tight: 1.24, muffle: .28 }, 48], ['tom', 13, 9, .14, 1, { tight: 1.18, muffle: .28 }, 47], ['floor', 16, 16, .14, 1.05, { tight: 1.12, muffle: .28 }],
-    ['hat', 14, null, .86, .46, { thick: 1.05 }], ['hat', 14, null, .94, .5, { thick: 1.05, open: .4 }, 46], ['crash', 14, null, .96, .5, {}], ['crash', 16, null, .96,)AN~",
-R"AN~( .5, {}], ['crash', 18, null, .96, .62, {}] ], [2, 8, 5, 6, 9, 4, 7, 0, 1, 3]),
-  /* A pocket-sized kit tuned low: a 16 inch bass drum, a 13 inch floor tom and a crisp snare. */
+    ['hat', 14, null, .86, .46, { thick: 1.05 }], ['hat', 14, null, .94, .5, { thick: 1.05, open: .4 }, 46], ['crash', 14, null, .96, .5, {}], ['crash', 16, null, .96, .5, {}], ['crash', 18, null, .96, .62, {}] ], [2, 8, 5, 6, 9, 4, 7, 0, 1, 3]),
+  /* A pocket-sized kit tuned low: )AN~",
+R"AN~(a 16 inch bass drum, a 13 inch floor tom and a crisp snare. */
   hiphop: kit('Hip-hop', { space: .26, walls: .55, close: 1.15, over: .8, away: .9, room: .23 }, [
     ['kick', 16, 14, .08, 1.2, { tight: .74, muffle: .4 }], ['snare', 14, 5, .16, 1, { tight: 1.22, muffle: .24, snares: .4 }],
     ['tom', 10, 7, .13, 1, { tight: .92, muffle: .24 }], ['floor', 13, 13, .13, 1.05, { tight: .82, muffle: .24 }],
@@ -974,9 +973,9 @@ async function openSound() {
 let basic = false;
 function wire(node) {
   if (!basic) { source = { node, out: bus, on: true }; node.connect(bus); return; }
-  const out = ctx.createChannelSplitter(3), lr = ctx.createChannelMerger(2); node.connect(out); source = { node, out, on: true }; out.connect()AN~",
-R"AN~(lr, 0, 0); out.connect(lr, 1, 1); lr.connect(bus);
-  pour = ctx.createGain(); out.connect(pour, 2); if (echo) pour.connect(echo.conv);
+  const out = ctx.createChannelSplitter(3), lr = ctx.createChannelMerger(2); node.connect(out); source = { node, out, on: true }; out.connect(lr, 0, 0); out.connect(lr, 1, 1); lr.connect(bus);
+  pour = ctx.createGain(); out.connect(pour, 2); if (echo) pour.)AN~",
+R"AN~(connect(echo.conv);
 }
 /* In silence there is nothing to work out. Once everything has rung out, and the longest echo after it, the synthesizer is unplugged. The next message of any kind plugs it back in before it is sent. */
 let source = null, dozing = 0;
@@ -1102,9 +1101,9 @@ function rebuild(w, resized) {
   else if (resized) send({ type: 'tune', ch: channel(w), main: w.model.main });            // glide what is ringing; the new set of sines goes out with the next hit
   else if (w.sent) sendCymbal(w);
 }
-function set(w, key, v) { w.sound[key] = v; rebuild(w, key === 'size' ||)AN~",
-R"AN~( key === 'thick'); }
-function setPart(w, i, v) { w.sound[w.kind === 'drum' ? 'levels' : 'bands'][i] = v; rebuild(w); }
+function set(w, key, v) { w.sound[key] = v; rebuild(w, key === 'size' || key === 'thick'); }
+function setPart(w, i, v) { w.sound[w.kind === 'drum' ? 'levels' : 'bands'][i] = v; rebuild(w))AN~",
+R"AN~(; }
 function setKit(key, v) { S[key] = v; if (key === 'volume') setLevels(); else if (key === 'ring') setRing(); else if (key === 'space' || key === 'walls' || key === 'ceiling') setRoom(true); else setMics(); }
 function moveMic(i, x, y) { const side = i & 1 ? 1 : -1; S[i < 2 ? 'overAt' : 'roomAt'] = [clamp(side * (x - RM.MIDDLE), .1, house.w / 2 - .2), clamp(y, house.y0 + .2, house.y1 - .2)]; setRoom(false); }
 function resetRoom() { Object.assign(S, home()); setMics(); setRoom(true); }
@@ -1208,11 +1207,11 @@ function save(name, kit, id) {
   kits = [...kits.filter(k => k.id !== r.id), r]; const here = keep(); told();
   const done = soon(ready.then(() => send(r.id)), here ? 5000 : 15000).then(there => {
     if (there || here) return there ? 'account' : 'browser';
-    if (get(r.id)?.at === r.at) { kits = kits.filter(k => k.id !== r.id); if (old) kits.push(old); tol)AN~",
-R"AN~(d(); } return 'nowhere';
+    if (get(r.id)?.at === r.at) { kits = kits.filter(k => k.id !== r.id); if (old) kits.push(old); told(); } return 'nowhere';
   }); return { id: r.id, name: r.name, done };
 }
-const rename = (id, name) => { const r = get(id); return r && save(name, r.kit, id); };
+const rename = (id, name) => { const r = )AN~",
+R"AN~(get(id); return r && save(name, r.kit, id); };
 function remove(id) { if (!get(id)) return; kits = kits.filter(r => r.id !== id); gone = [...gone, id].slice(-500); keep(); told(); send(id); }
 
 return { LONGEST, clean, same, list, get, named, save, rename, remove, ready, set onchange(f) { told = f; } };
@@ -1314,8 +1313,8 @@ for (const s of SETS.cymbal) { const t = Array.from({ length: 201 }, (_, i) => C
 const shapes = {};
 function shapeOf(kind, m, n) {                                   // one pattern on its own, scaled to 1. Cymbals barely move near the middle, so theirs is lifted there to be seen
   const key = kind + m + ',' + n; if (shapes[key]) return shapes[key]; let t;
-  if (kind === 'drum') { const j)AN~",
-R"AN~( = M.ZEROS.filter(z => z.m === m)[n - 1].j; t = Array.from({ length: 201 }, (_, i) => M.besselJ(m, j * i / 200)); } else t = Array.from({ length: 201 }, (_, i) => C.height(m, n, i / 200));
+  if (kind === 'drum') { const j = M.ZEROS.filter(z => z.m === m)[n - 1].j; t = Array.from({ length: 201 }, (_, i) => M.besselJ(m, j * i / 200)); })AN~",
+R"AN~( else t = Array.from({ length: 201 }, (_, i) => C.height(m, n, i / 200));
   const top = Math.max(...t.map(Math.abs)) || 1; return shapes[key] = { m, tab: Float32Array.from(t, v => { v /= top; return kind === 'drum' ? v : Math.sign(v) * Math.pow(Math.abs(v), .35); }) };
 }
 const octavePattern = (w, i) => { const f = 226 * Math.pow(2, i), n = [0, 0, 1, 1, 2, 3, 5][i]; let m = 2; while (C.pitch(w.model.law, m) < f && m < 200) m += .5; return [clamp(Math.round(m - 4.9 * n), n ? 0 : 2, 60), n]; };
@@ -1398,9 +1397,9 @@ const where = w => { const r = w.spot.r; return drum(w) ? r > 1 ? 'on the rim' :
 /* A hit sets the real patterns swinging, slowed down enough to see. As they fade, the dots settle into the pattern the hit drove hardest. */
 function excite(w, r, a, force, hit) {
   const v = visOf(w), set = SETS[w.kind], rr = Math.min(r, .97), t0 = performance.now(); swing(w, t0); v.t = t0; v.c = v.c || new Float32Array(set.length * 5); const c = v.c, b = drum(w) && M.BEATERS[M.DRUMS[type(w)].beater], fc = b && .59 / hit.contact;
-  se)AN~",
-R"AN~(t.forEach((s, i) => {
-    let amt, al; if (b) { const q = w.model.modes.find(q => q.z === s.z); if (!q) return; const k = M.MODE_KEYS.findIndex(k => k[0] === s.m && k[1] === s.n); amt = force * (r > 1 ? .15 : 1) * .5 / (s.z.norm * 4 * s.j) * Math.pow(1 + (q.f / fc) ** 2, -b.order / 3) * (k >= 0 ? w.sound.levels[k] : 1); al = Math.min(q.alpha / w.sound.decay, 14) * .55; }
+  set.forEach((s, i) => {
+    let amt, al; if (b) { const q = w.model.modes.find(q => q.z === s.z); if (!q) return; con)AN~",
+R"AN~(st k = M.MODE_KEYS.findIndex(k => k[0] === s.m && k[1] === s.n); amt = force * (r > 1 ? .15 : 1) * .5 / (s.z.norm * 4 * s.j) * Math.pow(1 + (q.f / fc) ** 2, -b.order / 3) * (k >= 0 ? w.sound.levels[k] : 1); al = Math.min(q.alpha / w.sound.decay, 14) * .55; }
     else { amt = force * .2 / (1 + s.n) / Math.sqrt(s.m + 1); al = clamp(w.model.ring * (.35 + .06 * s.m), .25, 14); }
     const t = tabAt(s.tab, rr); c[i * 5 + 1] += t * Math.cos(s.m * a) * amt; c[i * 5 + 3] += t * Math.sin(s.m * a) * amt; c[i * 5 + 4] = al;
   });
@@ -1472,8 +1471,8 @@ function makeKnob(host, o, css) {
   /* A notch of a mouse's wheel is one big step, a stroke on a trackpad dozens of tiny ones. With Shift, for fine steps, a Mac says that the wheel went sideways. */
   el.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!d) return; put(k.x() - Math.sign(d) * clamp(Math.abs(d) * (e.deltaMode ? 33 : 1) / 40, .15, 1) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); }, { passive: false });
   el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) return; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); });
-  if (o.pattern >= 0))AN~",
-R"AN~( { const on = () => { hover = o.pattern; visOf(E.row()).dirty = true; wake(); }, off = () => { if (drag) return; hover = -1; visOf(E.row()).dirty = true; wake(); }; el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); }); }
+  if (o.pattern >= 0) { const on = () => { hover = o.pattern; visOf(E.row()).dirty = true; wake(); }, off = () => { if (drag) return; ho)AN~",
+R"AN~(ver = -1; visOf(E.row()).dirty = true; wake(); }; el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); }); }
   k.drop = () => { drag = null; }; return k;
 }
 function syncKnob(k) {
@@ -1554,11 +1553,11 @@ const spotIn = (i, e) => { const b = pads[i].getBoundingClientRect(), k = b.widt
 const down = new Map();
 $('pieces').addEventListener('pointerdown', e => {
   const el = e.target.closest('.piece'); if (!el || e.button) return; const i = +el.dataset.i, w = Q.rows[i], s = spotIn(i, e), on = s.r <= (drum(w) ? 1.12 : 1.06), force = e.pointerType === 'pen' && e.pressure > 0 ? clamp(e.pressure * 1.4, .08, 1) : 0;
-  const h = strike(i, on ? Math.min(s.r, drum(w) ? 1.08 : 1) : w.spot.r, on ? s.a : w.spot.a, { hold: true, force }); if (h) down.se)AN~",
-R"AN~(t('p' + e.pointerId, h.id);
+  const h = strike(i, on ? Math.min(s.r, drum(w) ? 1.08 : 1) : w.spot.r, on ? s.a : w.spot.a, { hold: true, force }); if (h) down.set('p' + e.pointerId, h.id);
 });
 const lift = k => { if (down.has(k)) { E.letGo(down.get(k)); down.delete(k); } };
-for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => lift('p' + e.pointerId));
+f)AN~",
+R"AN~(or (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => lift('p' + e.pointerId));
 $('pieces').addEventListener('contextmenu', e => e.preventDefault());
 const allUp = () => { for (const k of [...down.keys()]) lift(k); }; addEventListener('blur', allUp); document.addEventListener('visibilitychange', () => { if (document.hidden) allUp(); });
 const SPOTS = { drum: [0, .16, .32, .46, .6, .73, .85, .95, 1.06], cymbal: [.05, .14, .24, .38, .52, .65, .78, .9, 1] };
@@ -1639,10 +1638,10 @@ async function report(r, word, before) {
   say(r.name, 'saving', true); if (!notice?.stay) notice = null; tips(); draw(); save(); const where = await r.done;
   if (where === 'nowhere') { if (Q.own?.id === r.id) { Q.own = before; Q.edited = true; } keysOn(); save(); if (!notice?.stay) notice = { bad: true, text: `“${r.name}” is not saved. The folder for your kits could not be written to.` }; }
   else if (where === 'browser' && !notice?.stay) notice = { id: r.id, text: `“${r.name}” is saved in this browser only. Clearing the browser’s data would remove it.` };
-  tips(); say(r.name, where === 'account' ? word : where === 'browser' ? 'saved her)AN~",
-R"AN~(e only' : 'not saved');
+  tips(); say(r.name, where === 'account' ? word : where === 'browser' ? 'saved here only' : 'not saved');
 }
-$('save').addEventListener('click', () => { const r = mine(); openNaming(r ? r.name : freeName(Q.own ? Q.own.name : 'my ' + BEATS[Q.kit].name.toLowerCase()), true); });
+$('save').addEventListener('click', () => { const r = mine(); openNaming(r ? r.name : fre)AN~",
+R"AN~(eName(Q.own ? Q.own.name : 'my ' + BEATS[Q.kit].name.toLowerCase()), true); });
 $('naming').addEventListener('submit', e => { e.preventDefault(); const name = typedName(), before = Q.own; if (!name) return; const r = L.save(name, E.preset(name), namesake(name)?.id); E.saved(r.id, r.name); closeNaming(); report(r, 'saved', before); });
 $('rename').addEventListener('click', () => { const name = typedName(), before = { ...Q.own }; if (!name || !mine()) return; const r = L.rename(Q.own.id, name); Q.own.name = r.name; closeNaming(); report(r, 'renamed', before); });
 /* Deleting asks once more, on the same key. What is on the pads stays there, so it can still be saved again. */
@@ -1716,8 +1715,8 @@ function layout() {
 }
 { let from = null; const g = $('grip'), set = z => { view.zoom = clamp(z, .6, 2); layout(); redraw(); save(); };
   g.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); const b = $('win').getBoundingClientRect(); from = { cx: b.left + b.width / 2, w: view.fold ? HALF : FULL, off: e.clientX - b.right }; try { g.setPointerCapture(e.pointerId); } catch {} });
-  g.addEventListener('pointermove', e => { if (from) set((e.clientX - from.off) / from.w); });)AN~",
-R"AN~( g.addEventListener('pointerup', () => { from = null; }); g.addEventListener('pointercancel', () => { from = null; });
+  g.addEventListener('pointermove', e => { if (from) set((e.clientX - from.off) / from.w); }); g.addEventListener('pointerup', () => { from = null; }); g.addEventListener('pointercancel', () => { from = null; )AN~",
+R"AN~(});
   g.addEventListener('dblclick', () => set(1)); g.addEventListener('keydown', e => { const d = { ArrowRight: .05, ArrowUp: .05, ArrowLeft: -.05, ArrowDown: -.05 }[e.key]; if (d) { e.preventDefault(); set(u + d); } }); }
 let wide = innerWidth;                                          // a phone's keyboard makes the page shorter, not narrower, and nothing should move for that
 function redraw() { for (const w of Q.rows) visOf(w).dirty = true; sync(); plan(); }
