@@ -26,6 +26,7 @@ class Player {
   void step(); const float *left() const { return L; } const float *right() const { return R; }      /* 64 samples */
   int glow(uint64_t *ch, float *how);                                /* how strongly each piece is ringing, 0 to 1 */
   bool resting() const { return quiet > restAfter; }
+  bool building() const { return coming || walls; }                  /* the room is not there yet */
   void chance(uint64_t seed) { luck.s = seed; }
   Bank &synth() { return *bank; } const Shot *shot() const { return now; }
   Chute<Struck1, 256> told;                                          /* hits, for the window to show */

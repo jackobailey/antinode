@@ -73,7 +73,9 @@ static int timesAt(double r) { int n = 1; while (r / n >= 88200 && n < 8) n *= 2
 int Desk::lateAt(double r) { Upsampler u; u.make(timesAt(r)); return u.late(); }
 void Desk::activate(double r) {
   deactivate(); std::lock_guard<std::mutex> p(stage); times = timesAt(r); rate = r / times; for (auto &u : up) u.make(times); player = std::make_unique<Player>(); player->begin(rate); player->chance((uint64_t)std::chrono::steady_clock::now().time_since_epoch().count() % 2147483646 + 1); filters.make(rate); have = at = 0; lastQuiet = true; hushed = false; held = 0; late = Hand{};
-  { std::lock_guard<std::mutex> g(lock); kit.refit(); takeTurns(); buildShot(); } echoKey.clear(); cancel = false; buildEcho(); quitting = false; worker = std::thread([this] { work(); });
+  { std::lock_guard<std::mutex> g(lock); kit.refit(); takeTurns(); buildShot(); } echoKey.clear(); cancel = false; buildEcho();
+  { const Tiny tiny; pickUp(); for (int i = 0; i < 20000 && player->building(); i++) player->step(); }      /* a room is taken in a little at a time, which takes a tenth of a second. A song that opens on a drum must not open in the dry */
+  quitting = false; worker = std::thread([this] { work(); });
 }
 void Desk::deactivate() {
   std::lock_guard<std::mutex> p(stage); if (worker.joinable()) { quitting = true; cancel = true; bell.ring(); worker.join(); } if (!player) return; sweep(); delete nextShot.exchange(nullptr); delete nextEcho.exchange(nullptr); Hand h; while (hands.take(h)) delete h.at; delete late.at; late = Hand{}; player.reset(); echoKey.clear();
