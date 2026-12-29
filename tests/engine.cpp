@@ -37,7 +37,7 @@ int main() {
   /* files that no knob could have made */
   { Rig a; Json j = a.kit.state(); for (auto &p : j.all) if (p.first == "rows") for (Json &w : p.second.list) for (auto &q : w.all) if (q.first == "sound" && q.second["cymbal"]) q.second.put("size", 100.).put("thick", .2); size_t most = 0; const bool ok = a.kit.restore(j, false); a.wear(); for (const Row &w : a.kit.rows) if (w.cm) most = std::max(most, w.cm->modes.size()); for (size_t k = 0; k < a.kit.rows.size(); k++) a.p.hit((int)k, .5, .7, 1); const double x = a.peak(200); check(ok && most <= 1024 && x > .01 && x < 50, "a file with a cymbal a metre wide does no harm", (double)most, x); CymbalSound big; big.type = CRASH; big.size = 100; big.thick = .2; check(buildCymbal(big)->modes.size() <= 1024, "nor does one that gets past", 0, 0); }
   /* a place worked out just before the cymbal changed */
-  { Rig a; const int c = a.row(CRASH, false); Sitting old = a.kit.rows[c].at->at[0]; a.kit.rows[c].c.size = 60; a.kit.rows[c].c.thick = .6; a.kit.rows[c].stale = true; a.wear(); a.p.hit(c, .5, .7, .8, &old); const double x = a.peak(100); check(x > .001 && x < 5, "nor a hit meant for the cymbal it was a moment ago", x, 0); }
+  { Rig a; const int c = a.row(CRASH, false); Sitting old = *a.kit.rows[c].at; a.kit.rows[c].c.size = 60; a.kit.rows[c].c.thick = .6; a.kit.rows[c].stale = true; a.wear(); a.p.hit(c, .5, .7, .8, &old); const double x = a.peak(100); check(x > .001 && x < 5, "nor a hit meant for the cymbal it was a moment ago", x, 0); }
   /* a drum made a hair bigger or tighter must sound a hair different: its patterns add up in a mic, and one that flips over cancels its neighbours */
   { double worst = 0, type = 0; for (int t = 0; t < DRUMS; t++) for (int what = 0; what < 2; what++) { double was[4] = { 0 }; for (int i = 0; i <= 100; i++) {
       const double x = .7 * std::pow(2., i / 100.); DrumSound p; p.type = t; p.size = drumBase(t).d * 100 * (what ? 1 : x); p.depth = drumBase(t).depth * 100; p.tight = what ? x : 1; const auto d = buildDrum(p); DrumPlace at; placeOn(drumBase(t).hit, at); std::vector<Part> parts; strike(*d, { drumBase(t).hit, 0, .75, 5 }, at, parts);
@@ -58,5 +58,8 @@ int main() {
   /* two drums on one note: whatever else plays that note plays both */
   { Rig a; const int s = a.row(SNARE, true), t = a.row(TOM, true); a.kit.rows[t].note = 38; a.wear(); const auto who = [&](int n) { Struck1 q; while (a.p.told.take(q)) {} a.p.note(n, .8); int rows = 0; while (a.p.told.take(q)) rows |= 1 << q.row; return rows; }; const int own = who(38), rim = who(37), other = who(40); a.kit.rows[s].mute = true; a.wear(); const int left = who(40);
     check(own == (1 << s | 1 << t) && rim == own && other == own && left == 1 << t, "two drums on one note both answer to the notes that stand in for it", rim, left); }
+  /* the same note lands on the very same spot, where the piece is set to be hit, however often it is played */
+  { int hits = 0, off = 0; for (int k = 0; k < (int)presets().size(); k++) { Rig a(k); Struck1 q; for (int n = 0; n < 20; n++) for (const Row &w : a.kit.rows) { while (a.p.told.take(q)) {} a.p.note(w.note, .8); while (a.p.told.take(q)) { const Row &h = a.kit.rows[q.row]; hits++; off += q.r != (float)h.r || q.a != (float)h.a; } a.p.step(); } }
+    check(hits > 3000 && !off, "a note always lands where the piece is set to be hit", hits, off); }
   printf(bad ? "%d BAD\n" : "all well\n", bad); return bad != 0;
 }

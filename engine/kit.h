@@ -14,12 +14,10 @@ constexpr int MOST = 12;                                             /* pieces i
 struct Filters { double rate = 0, co[(NB - COMBED) * 20], leak[(NB - COMBED) * NB], K[NB], mid[NB]; void make(double rate); };      /* K: how much of an even noise each comb band lets through. leak: how much of that comes from where each of the bands is */
 
 struct Sitting { DrumPlace drum; CymbalPlace cymbal; };              /* what a hit in one place needs worked out ahead */
-/* Nobody hits the very same spot twice. A key pressed again and again lands on these in no order, a couple of centimetres apart: a drum always hit in one place sounds like a recording of itself. */
-constexpr int ABOUT = 5; constexpr double SCATTER[ABOUT] = { 0, -.035, .035, -.07, .07 }; struct Around { double r[ABOUT]; Sitting at[ABOUT]; };
 struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id = 0; };      /* id: no two are ever the same */
 struct Seen {                                                        /* one piece, as the sound sees it */
   uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
-  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Around> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;
+  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;
   float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0;
   double main() const { return drum ? dm->mainF() : cm->main; }
 };
@@ -35,7 +33,7 @@ inline int padKnob(int pad, int knob) { return PAD + pad * PAD_STEP + knob; }
 
 struct Row {
   uint64_t ch = 0; bool drum = true; DrumSound d, d0; CymbalSound c, c0; double r = 0, a = .7, level = .9, level0 = .9; bool mute = false; int note = -1, seat = -1;      /* d0, c0, level0: what Reset goes back to */
-  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; uint32_t model = 0; bool stale = true; std::shared_ptr<const Around> at; uint32_t atModel = 0; double atR = -1; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; double humLevel = -1; uint32_t humModel = 0, plateModel = 0;
+  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; uint32_t model = 0; bool stale = true; std::shared_ptr<const Sitting> at; uint32_t atModel = 0; double atR = -1; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; double humLevel = -1; uint32_t humModel = 0, plateModel = 0;
   int type() const { return drum ? d.type : c.type; } const char *typeId() const { return drum ? drumBase(d.type).id : cymbalBase(c.type).id; }
 };
 struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; };

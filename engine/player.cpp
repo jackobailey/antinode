@@ -30,7 +30,7 @@ void Player::build() {
   const int at = wallAt += wallB, n = (int)walls->l.size(); float *to = (float *)bank->box; std::memset(to, 0, 2 * wallB * sizeof(float)); const int k = std::max(0, std::min(wallB, n - at)); if (k) { std::memcpy(to, walls->l.data() + at, k * 4); std::memcpy(to + wallB, walls->r.data() + at, k * 4); } if (!bank->wall()) { done = walls; walls = nullptr; }
 }
 int Player::hit(int i, double r, double a, double force, const Sitting *at, bool fresh, bool tell) {
-  if (!now || i < 0 || i >= (int)now->rows.size()) return 0; const Seen &w = now->rows[i]; force = clamp(force * (.96 + .08 * luck()), .02, std::max(1., force)); if (w.mute) return 0; Live *v = find(w.ch); if (!v) return 0; const int id = next++; quiet = 0; if (!at || (w.drum ? at->drum.by.empty() : at->cymbal.h.size() != w.cm->modes.size())) at = w.at->at;      /* a place worked out for the cymbal as it was a moment ago is no use */
+  if (!now || i < 0 || i >= (int)now->rows.size()) return 0; const Seen &w = now->rows[i]; force = clamp(force * (.96 + .08 * luck()), .02, std::max(1., force)); if (w.mute) return 0; Live *v = find(w.ch); if (!v) return 0; const int id = next++; quiet = 0; if (!at || (w.drum ? at->drum.by.empty() : at->cymbal.h.size() != w.cm->modes.size())) at = w.at.get();      /* a place worked out for the cymbal as it was a moment ago is no use */
   if (w.drum) {
     const Struck h = strike(*w.dm, { r, a, force, (uint32_t)(luck() * 1e9) }, at->drum, parts); const double root = std::sqrt(w.decay); for (Part &q : parts) q.alpha /= q.kind <= 1 ? w.decay : root;
     int own = v->slot, stirred[MOST], many[MOST], n = 0;
@@ -53,10 +53,10 @@ int Player::glow(uint64_t *ch, float *how) {
   return n;
 }
 void Player::letGo(int id) { if (id) bank->release(id, false); }
-/* How hard a key is played. At 100, where most programs start, it is just as the force knob says. */
+/* A key always lands on the very spot where the piece is set to be hit. How hard it is played: at 100, where most programs start, just as the force knob says. */
 void Player::note(int n, double velocity) {
   if (!now || velocity <= 0 || n < 0 || n > 127) return; const double hard = std::pow(velocity * 1.27, 1.3);
-  const auto play = [&](size_t i) { const Seen &w = now->rows[i]; const int k = std::min(ABOUT - 1, (int)(luck() * ABOUT)); const int id = hit((int)i, w.at->r[k], w.a + .7 * (luck() - .5), clamp(w.force * hard, .02, 2), &w.at->at[k]); if (!id) return; if (downs == 64) { bank->release(down[0].id, false); std::memmove(down, down + 1, 63 * sizeof(Down)); downs--; } down[downs++] = { id, n, 0, false }; };
+  const auto play = [&](size_t i) { const Seen &w = now->rows[i]; const int id = hit((int)i, w.r, w.a, clamp(w.force * hard, .02, 2)); if (!id) return; if (downs == 64) { bank->release(down[0].id, false); std::memmove(down, down + 1, 63 * sizeof(Down)); downs--; } down[downs++] = { id, n, 0, false }; };
   const auto all = [&](int n) { bool any = false; for (size_t i = 0; i < now->rows.size(); i++) if (now->rows[i].note == n) { any = true; play(i); } return any; }; if (!all(n) && now->stand[n] >= 0) all(now->rows[now->stand[n]].note);
 }
 void Player::noteOff(int n) { for (int i = 0; i < downs; i++) if (down[i].note == n) down[i].off = true; }
