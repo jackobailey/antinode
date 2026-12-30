@@ -18,7 +18,10 @@
 
 <br>
 
-<a href="https://www.youtube.com/watch?v=gPuhF3Gwdj0"><img src="docs/images/video.png" alt="Watch the video on YouTube: Antinode, a drum and cymbal synth for Mac and Windows" width="964"></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/sound-dark.png">
+  <img src="docs/images/sound-light.png" alt="Antinode's window: eight drums and cymbals on the left, a display and twelve knobs on the right, and one row of buttons along the bottom" width="964">
+</picture>
 
 </div>
 
