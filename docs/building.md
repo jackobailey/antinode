@@ -37,6 +37,8 @@ And by themselves:
 - Notes start on the next step of 64 samples, so up to 1.4 ms late.
 - Songs at 88.2 kHz and up run the synthesizer at a half, a quarter or an eighth of that, and fill in. The plugin tells the host how late that makes it (about 0.6 ms at most).
 - A key at velocity 100 is exactly as hard as the force knob says.
+- The host can change where a drum is hit (`PLACE` and `TOWARDS` in `engine/kit.h`) at any sample, and every note lands where it was last put. All the other knobs are turned once a block. `Score` in `plugin/desk.h` puts notes and places in order.
+- Knobs that came later than 0.1.1 are at the end of the host's list, as some hosts know a knob by where it is in there.
 
 ## Never to change
-The VST3's number in `vst.cpp`, the Audio Unit's three codes in `au.mm`, and the knobs' numbers in `engine/kit.h`. Songs find the plugin and its knobs by them.
+The VST3's number in `vst.cpp`, the Audio Unit's three codes in `au.mm`, and the knobs' numbers in `engine/kit.h` and their order in `Desk::knobAt`. Songs find the plugin and its knobs by them.

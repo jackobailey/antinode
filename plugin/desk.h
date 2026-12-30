@@ -16,8 +16,19 @@
 #include <vector>
 namespace antinode {
 constexpr int KIT_CHOICE = 90;                                        /* the number of the knob that chooses a kit */
-constexpr int KNOBS = GLOBALS + 1 + MOST * PAD_KNOBS;
-struct Note { int at, note; double velocity; };                       /* at: sample in this block. velocity 0 lets go */
+constexpr int KNOBS = GLOBALS + 1 + MOST * (PAD_KNOBS + SPOTS + KEYS);
+struct Note { int at, note; double velocity; int knob = -1; };        /* at: sample in this block. velocity 0 lets go. knob: not a note, but the host changing where notes land from here on: velocity is then how far round that knob is */
+/* All that a host asks for in one block, in order. It may land every note somewhere else, so a change of place goes with the notes and not with the other knobs, and comes before a note of the same moment. Every note of the block first, then the changes. */
+class Score {
+  static constexpr int NOTES = 1024, ALL = 2 * NOTES; Note l[ALL]; int n = 0;
+ public:
+  void clear() { n = 0; } const Note *all() const { return l; } int size() const { return n; }
+  bool note(int at, int note, double velocity) { if (n >= NOTES) return false; int k = n++; while (k > 0 && l[k - 1].at > at) { l[k] = l[k - 1]; k--; } l[k] = { at, note, velocity }; return true; }
+  bool place(int at, int knob, double x) {
+    int k = n; while (k > 0 && (l[k - 1].at > at || (l[k - 1].at == at && l[k - 1].knob < 0))) k--; for (int i = k - 1; i >= 0 && l[i].knob >= 0; i--) if (l[i].knob == knob) { l[i].velocity = x; return true; }      /* no note since the last change of the same knob, so nobody would hear that one */
+    if (n >= ALL) return false; for (int i = n++; i > k; i--) l[i] = l[i - 1]; l[k] = { at, 0, x, knob }; return true;
+  }
+};
 
 /* The outputs beside the main one, for a host that has any use for them. asked: which it listens to, a bit for each. to: where they go, left and right. loud, filled in by play(): which had more in them than silence. */
 struct Outs { unsigned asked = 0, loud = 0; float *to[OUTS][2] = {}; };
@@ -31,7 +42,7 @@ class Desk {
   void activate(double rate); void deactivate(); 
   static int lateAt(double rate);                                     /* how many samples late everything is, at this rate */
   int latency() const { return up[0].late(); } double soundRate() const { return rate; } double tail();      /* tail: seconds until the longest sound in the kit has died away */
-  void turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1 */
+  bool turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1. Changes of where a note lands are better given to play(). Returns false if the window has only just turned it */
   bool play(float *left, float *right, int n, const Note *, int notes, Outs *outs = nullptr);      /* returns false if there was nothing but silence. Whatever the host does not listen to elsewhere is in left and right, which may be nullptr if it does not want those */
   void silence() { hushed = true; } void offline(bool on) { bouncing = on; bell.ring(); }      /* the bell: what changed meanwhile was left for play() to see to, and there may have been no play() since */
 
@@ -59,6 +70,7 @@ class Desk {
   std::thread worker; Bell bell; std::atomic<bool> quitting{ false }, bouncing{ false }, hushed{ false }, watched{ false };
   std::atomic<const Shot *> nextShot{ nullptr }; std::atomic<const Echo *> nextEcho{ nullptr }; Chute<const Shot *, 32> oldShots; Chute<const Echo *, 8> oldEchoes; Chute<const Sitting *, 128> oldSeats; Chute<Hand, 64> hands; Hand late{}; int lateFor = 0; struct Holding { int token, id; } holding[32]; int held = 0;
   std::atomic<float> wanted[KNOBS]; std::atomic<uint32_t> changed[(KNOBS + 31) / 32]; std::atomic<uint32_t> byWindow[KNOBS], bySound[KNOBS];
+  std::atomic<uint64_t> moves[MOST][SPOTS]; uint64_t moved[MOST][SPOTS] = {};      /* how often the host has changed where each piece is hit, and how many of those are in the kit */
   uint64_t built = 0; std::string echoKey; std::mutex echoLock, broom; std::atomic<bool> cancel{ false }; std::atomic<float> glow[MOST]; std::atomic<uint64_t> glowCh[MOST]; int sinceGlow = 0; bool glowed = false; uint32_t glowAt = 0;
   Wish want; uint32_t toldAt = 0; int kitsSeen = 0; Json saved = Json::array(); std::vector<int> touching; uint32_t touchedAt = 0; bool gripped = false;      /* gripped: a hand is on something in the window, moving or not */
   void work(); void takeTurns(); void apply(int knob, double x); void buildShot(); std::string roomKey() const; void buildEcho(); void sweep(); static void values(const Kit &, double *); static std::string shapeOf(const Kit &); void written(); void pickUp(); void takeHand(const Hand &); void step(bool &loud); void tellKnobs(const std::vector<int> &); void endTouches(); void merge(const Json &, int read);

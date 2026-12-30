@@ -10,7 +10,8 @@
     const v = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold }); if (kept && v !== kept) P.post({ t: 'look', view: JSON.parse(v) }); kept = v;      // the next new Antinode opens looking like this one
   };
   const flush = () => { if (saving) keep(); };
-  E.hit = (w, r, a, o = {}) => { flush(); if (!kinds.has(w) || kinds.get(w) !== type(w)) P.state(); const h = picture(w, r, a, { ...o, hold: true }); if (!h) return h; P.post({ t: 'hit', ch: w.id, r, a, f: o.force || w.sound.force, id: h.id, fresh: !!o.fresh }); if (!o.hold) setTimeout(() => E.letGo(h.id), 90); return h; };
+  E.hit = (w, r, a, o = {}) => { flush(); if (!kinds.has(w) || kinds.get(w) !== type(w)) P.state(); const from = w.spot, h = picture(w, r, a, { ...o, hold: true }); if (!h) return h; P.post({ t: 'hit', ch: w.id, r, a, f: o.force || w.sound.force, id: h.id, fresh: !!o.fresh }); if (r !== from.r || a !== from.a) setTimeout(flush);      // somewhere else than last time: the host is told at once, as it may be writing it down
+    if (!o.hold) setTimeout(() => E.letGo(h.id), 90); return h; };
   E.letGo = id => P.post({ t: 'up', id }); E.wake = () => {}; E.start = async () => {}; E.ringing = w => glow.get(w.id) || 0;
   /* While a hand is on something the host is told that the touch goes on, however still the hand is. Otherwise a host that is writing down what the knob does takes it back too soon. */
   let gripped = false; const grip = on => { if (on === gripped) return; gripped = on; flush(); P.post({ t: 'hold', on }); };
@@ -23,7 +24,8 @@
     s.rows.forEach((r, i) => {
       const w = Q.rows[i], k = was.rows.find(q => q.ch === r.ch) || {}, keys = Object.keys(r.sound).filter(f => !same(r.sound[f], k.sound?.[f])); for (const f of keys) w.sound[f] = copyOf(r.sound[f]);
       const byHost = (f, put) => turnedByHost.set(w.id + ' ' + f, { n: ++hostTurns, put: o => { const q = o.rows.find(q => q.id === w.id && q.sound[q.kind] === r.sound[r.kind]); if (q) put(q); } }); for (const f of keys) byHost(f, q => { q.sound[f] = copyOf(r.sound[f]); });
-      const built = keys.filter(f => f !== 'force'); if (built.length) { const f = ['size', 'thick'].find(q => built.includes(q)) || built[0]; E.set(w, f, w.sound[f]); visOf(w).dirty = true; } for (const f of ['level', 'mute', 'note']) if (r[f] !== k[f]) { w[f] = r[f]; byHost(f, q => { q[f] = r[f]; }); } if (keys.length || r.mute !== k.mute) syncPad(i);
+      const built = keys.filter(f => f !== 'force'); if (built.length) { const f = ['size', 'thick'].find(q => built.includes(q)) || built[0]; E.set(w, f, w.sound[f]); visOf(w).dirty = true; } for (const f of ['level', 'mute', 'note']) if (r[f] !== k[f]) { w[f] = r[f]; byHost(f, q => { q[f] = r[f]; }); }
+      const moved = !same(r.spot, k.spot); if (moved) { w.spot = copyOf(r.spot); byHost('spot', q => { q.spot = copyOf(r.spot); }); const v = visOf(w); if (!v.top) { v.fig = figure(w, w.spot.r); v.a = w.spot.a; } } if (keys.length || moved || r.mute !== k.mute) syncPad(i);
     });
     let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; for (const h of [0, 1]) if (s[k][h] !== was[k][h]) turnedByHost.set(k + h, { n: ++hostTurns, put: o => { o[k][h] = s[k][h]; } }); }
     if (s.apart !== was.apart) { S.apart = !!s.apart; outsOn(); }

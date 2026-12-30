@@ -23,7 +23,8 @@ class Player {
   /* Takes over the shot or echo it is given and hands back the one it is done with, if any. */
   const Shot *wear(const Shot *); const Echo *hang(const Echo *); const Echo *finished() { const Echo *e = done; done = nullptr; return e; }
   int hit(int row, double r, double a, double force, const Sitting *at = nullptr, bool fresh = false, bool tell = true);      /* returns the hit's number, or 0 if nothing sounds */
-  void letGo(int id); void note(int note, double velocity); void noteOff(int note); void silence();
+  void letGo(int id); void aim(int row, int knob, double x, uint64_t move);      /* where the keys land from now on: knob is PLACE or TOWARDS, x how far round it is. move: the number of this change, so that a shot made before it does not undo it */
+  void note(int note, double velocity); void noteOff(int note); void silence();
   void step(); const float *left() const { return L; } const float *right() const { return R; }      /* 64 samples */
   void open(int which) { if (which != opened) bank->open(opened = which); }      /* the outputs beside the main one that are in use, a bit for each. What has one leaves the mix for it */
   int sounding() const { return bank->sounding(); } const float *own(int o, int side) const { return bank->own + (2 * o + side) * 64; }      /* those with something in them, and the samples */
@@ -36,6 +37,7 @@ class Player {
   bool master = true;                                                /* off for the tests, which listen before the last volume */
  private:
   struct Live { uint64_t ch; int slot, out; uint32_t model, plate, hum; float paths[PATHS * 4]; double main, crowd; int type; double open; };
+  struct Aim { double x[SPOTS] = {}; uint64_t move[SPOTS] = {}; } aims[MOST]; Sitting there;      /* there: what a hit in a place of the host's needs, worked out as the note is played */
   struct Down { int id, note, blocks; bool off; };
   std::unique_ptr<Bank> bank; double rate = 48000; const Shot *now = nullptr; Live live[MOST]; int lives = 0; Down down[64]; int downs = 0; int next = 1, opened = 0; Luck luck{ 1 }; std::vector<Part> parts; std::vector<double> amps, stirs; double gain = 0; float L[64], R[64]; long quiet = 0, restAfter = 0; bool started = false;
   const Echo *coming = nullptr, *walls = nullptr; int wallAt = 0, wallB = 0; const Echo *done = nullptr;

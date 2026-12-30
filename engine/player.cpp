@@ -1,7 +1,7 @@
 #include "player.h"
 #include <cstring>
 namespace antinode {
-Player::Player() { parts.reserve(MOST_PARTS); amps.resize(MOST_MODES); stirs.resize(MOST * 256); std::memset(L, 0, sizeof L); std::memset(R, 0, sizeof R); }
+Player::Player() { parts.reserve(MOST_PARTS); amps.resize(MOST_MODES); stirs.resize(MOST * 256); there.drum.by.reserve(zeros().size()); there.cymbal.h.reserve(MOST_MODES); std::memset(L, 0, sizeof L); std::memset(R, 0, sizeof R); }
 Player::~Player() { delete now; delete coming; delete walls; delete done; }
 void Player::begin(double r) {
   rate = r; bank = Bank::make(); Filters f; f.make(r); std::memcpy(bank->box, f.co, sizeof f.co); std::memcpy(bank->box + (NB - COMBED) * 20, f.leak, sizeof f.leak); bank->begin(r); delete now; delete coming; delete walls; delete done; now = nullptr; coming = walls = done = nullptr; lives = downs = opened = 0; quiet = 0; restAfter = (long)(6 * r / 64); started = false; zeros(); height(2, 0, .5);      /* the tables are made here, not at the first hit */
@@ -54,10 +54,12 @@ int Player::glow(uint64_t *ch, float *how) {
   return n;
 }
 void Player::letGo(int id) { if (id) bank->release(id, false); }
-/* A key always lands on the very spot where the piece is set to be hit. How hard it is played: at 100, where most programs start, just as the force knob says. */
+void Player::aim(int i, int k, double x, uint64_t move) { if (i < 0 || i >= MOST) return; aims[i].x[k - PLACE] = x; aims[i].move[k - PLACE] = move; }
+/* A key always lands on the very spot where the piece is set to be hit, which the host may have changed the moment before. How hard it is played: at 100, where most programs start, just as the force knob says. */
 void Player::note(int n, double velocity) {
   if (!now || velocity <= 0 || n < 0 || n > 127) return; const double hard = std::pow(velocity * 1.27, 1.3);
-  const auto play = [&](size_t i) { const Seen &w = now->rows[i]; const int id = hit((int)i, w.r, w.a, clamp(w.force * hard, .02, 2)); if (!id) return; if (downs == 64) { bank->release(down[0].id, false); std::memmove(down, down + 1, 63 * sizeof(Down)); downs--; } down[downs++] = { id, n, 0, false }; };
+  const auto play = [&](size_t i) { const Seen &w = now->rows[i]; const Aim &q = aims[i]; const double r = q.move[0] > w.moves[0] ? spotAt(w.drum, PLACE, q.x[0]) : w.r, a = q.move[1] > w.moves[1] ? spotAt(w.drum, TOWARDS, q.x[1]) : w.a; const bool moved = r != w.r; if (moved && !w.mute) { if (w.drum) placeOn(r, there.drum); else placeOn(r, *w.cm, there.cymbal); }
+    const int id = hit((int)i, r, a, clamp(w.force * hard, .02, 2), moved ? &there : nullptr); if (!id) return; if (downs == 64) { bank->release(down[0].id, false); std::memmove(down, down + 1, 63 * sizeof(Down)); downs--; } down[downs++] = { id, n, 0, false }; };
   const auto all = [&](int n) { bool any = false; for (size_t i = 0; i < now->rows.size(); i++) if (now->rows[i].note == n) { any = true; play(i); } return any; }; if (!all(n) && now->stand[n] >= 0) all(now->rows[now->stand[n]].note);
 }
 void Player::noteOff(int n) { for (int i = 0; i < downs; i++) if (down[i].note == n) down[i].off = true; }

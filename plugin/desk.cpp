@@ -17,30 +17,31 @@ struct Tiny {
 #endif
 };
 
-/* ---------- Knobs ---------- */
-int Desk::knobAt(int i) { if (i == 0) return KIT_CHOICE; if (i <= GLOBALS) return i - 1; i -= GLOBALS + 1; return padKnob(i / PAD_KNOBS, i % PAD_KNOBS); }
-int Desk::indexOf(int k) { if (k == KIT_CHOICE) return 0; if (k >= 0 && k < GLOBALS) return k + 1; k -= PAD; if (k < 0 || k >= MOST * PAD_STEP || k % PAD_STEP >= PAD_KNOBS) return -1; return GLOBALS + 1 + k / PAD_STEP * PAD_KNOBS + k % PAD_STEP; }
+/* ---------- Knobs ----------
+   What came later is at the end of the list, as some hosts know a knob by where it is in there. */
+int Desk::knobAt(int i) { if (i == 0) return KIT_CHOICE; if (i <= GLOBALS) return i - 1; i -= GLOBALS + 1; if (i < MOST * PAD_KNOBS) return padKnob(i / PAD_KNOBS, i % PAD_KNOBS); i -= MOST * PAD_KNOBS; if (i < MOST * SPOTS) return padKnob(i / SPOTS, PLACE + i % SPOTS); i -= MOST * SPOTS; return nodeKnob(i / KEYS, i % KEYS); }
+int Desk::indexOf(int k) { if (k == KIT_CHOICE) return 0; if (k >= 0 && k < GLOBALS) return k + 1; const int p = padOf(k); if (p < 0) return -1; if (isNode(k)) return GLOBALS + 1 + MOST * (PAD_KNOBS + SPOTS) + p * KEYS + (k - NODE) % PAD_STEP; const int n = (k - PAD) % PAD_STEP; return GLOBALS + 1 + (n < PAD_KNOBS ? p * PAD_KNOBS + n : MOST * PAD_KNOBS + p * SPOTS + n - PLACE); }
 static const int LAST_KIT = (int)presets().size() - 1;
 void Desk::values(const Kit &k, double *v) { v[0] = k.preset(); for (int i = 1; i < KNOBS; i++) v[i] = k.get(knobAt(i)); }
 std::string Desk::shapeOf(const Kit &k) { std::string s; for (const Row &w : k.rows) s += std::to_string(w.ch) + (w.drum ? "d" : "c") + std::to_string(w.type()) + " "; return s; }
 
-Desk::Desk() { for (auto &v : wanted) v = 0; for (auto &v : changed) v = 0; for (int i = 0; i < KNOBS; i++) byWindow[i] = bySound[i] = ms() - 100000; for (int i = 0; i < MOST; i++) { glow[i] = 0; glowCh[i] = 0; } written(); }
+Desk::Desk() { for (auto &v : wanted) v = 0; for (auto &v : changed) v = 0; for (int i = 0; i < KNOBS; i++) byWindow[i] = bySound[i] = ms() - 100000; for (int i = 0; i < MOST; i++) { glow[i] = 0; glowCh[i] = 0; for (auto &v : moves[i]) v = 0; } written(); }
 void Desk::written() { Known &k = known[++letter % 32]; values(kit, k.knobs); k.shape = shapeOf(kit); k.letter = letter; stale = false; }      /* with the lock held: the kit as it is now goes to the window */
 Desk::~Desk() { deactivate(); }
 
 void Desk::apply(int k, double x) {                                   /* with the lock held */
   if (k == KIT_CHOICE) { const int i = (int)std::lround(clamp(x, 0, 1) * LAST_KIT); if (i == kit.preset()) return; kit.load(i); shifted = true; }
-  else { if (!kit.has(k) || std::fabs(kit.toTurn(k, kit.get(k)) - x) < 1e-6) return; const int w = (k - PAD) / PAD_STEP; const bool hat = k >= PAD && !kit.rows[w].drum && kit.rows[w].type() == HAT && (k - PAD) % PAD_STEP == TIGHT; const std::string was = hat ? kit.rowName(w) : ""; kit.set(k, kit.toValue(k, x)); if (hat && kit.rowName(w) != was) shifted = true; }      /* a hat is named after how open it is */
+  else { if (!kit.has(k) || std::fabs(kit.toTurn(k, kit.get(k)) - x) < 1e-6) return; const int w = padOf(k); const bool hat = isPad(k, TIGHT) && !kit.rows[w].drum && kit.rows[w].type() == HAT; const std::string was = hat ? kit.rowName(w) : ""; kit.set(k, kit.toValue(k, x)); if (hat && kit.rowName(w) != was) shifted = true; }      /* a hat is named after how open it is */
   version++; stale = true;
 }
-void Desk::takeTurns() { for (int j = 0; j < (int)(sizeof changed / sizeof *changed); j++) { uint32_t bits = changed[j].exchange(0, std::memory_order_acquire); for (int b = 0; bits; b++, bits >>= 1) if (bits & 1) apply(knobAt(j * 32 + b), wanted[j * 32 + b].load(std::memory_order_relaxed)); } }
-void Desk::turn(int k, double x) {
-  const int i = indexOf(k); if (i < 0) return; const uint32_t t = ms(); if (t - byWindow[i] < 300) return;      /* the window has just said so itself, and this is the host saying it back */
-  bySound[i] = t; wanted[i].store((float)x, std::memory_order_relaxed); changed[i / 32].fetch_or(1u << (i % 32), std::memory_order_release); bell.ring();
+void Desk::takeTurns() { for (int j = 0; j < (int)(sizeof changed / sizeof *changed); j++) { uint32_t bits = changed[j].exchange(0, std::memory_order_acquire); for (int b = 0; bits; b++, bits >>= 1) if (bits & 1) { const int k = knobAt(j * 32 + b); if (isSpot(k)) { const int p = padOf(k), n = (k - PAD) % PAD_STEP - PLACE; moved[p][n] = moves[p][n].load(std::memory_order_acquire); } apply(k, wanted[j * 32 + b].load(std::memory_order_relaxed)); } } }      /* counted before it is read: what is read is then never older than the count says */
+bool Desk::turn(int k, double x) {
+  const int i = indexOf(k); if (i < 0) return false; const uint32_t t = ms(); if (t - byWindow[i] < 300) return false;      /* the window has just said so itself, and this is the host saying it back */
+  bySound[i] = t; wanted[i].store((float)x, std::memory_order_relaxed); if (isSpot(k)) moves[padOf(k)][(k - PAD) % PAD_STEP - PLACE].fetch_add(1, std::memory_order_release); changed[i / 32].fetch_or(1u << (i % 32), std::memory_order_release); bell.ring(); return true;
 }
 double Desk::turned(int k) { std::lock_guard<std::mutex> g(lock); takeTurns(); return k == KIT_CHOICE ? (double)kit.preset() / LAST_KIT : kit.toTurn(k, kit.get(k)); }
 void Desk::turnFromHost(int k, double x) {
-  const int i = indexOf(k); if (i < 0) return; const uint32_t t = ms(); bool tell = false; { std::lock_guard<std::mutex> g(lock); if (t - byWindow[i] >= 300 && t - bySound[i] >= 250) { apply(k, x); bell.ring(); } tell = shifted; shifted = false; } if (tell && host) host->renamed();
+  const int i = indexOf(k); if (i < 0) return; const uint32_t t = ms(); bool tell = false; { std::lock_guard<std::mutex> g(lock); takeTurns(); if (t - byWindow[i] >= 300 && t - bySound[i] >= 250) { apply(k, x); bell.ring(); } tell = shifted; shifted = false; } if (tell && host) host->renamed();
 }
 void Desk::choose(int i) { { std::lock_guard<std::mutex> g(lock); takeTurns(); if (!kit.load(i)) return; version++; stale = true; shifted = false; } bell.ring(); if (host) host->renamed(); }
 std::string Desk::text(int k, double x) { std::lock_guard<std::mutex> g(lock); return k == KIT_CHOICE ? presets()[(size_t)std::lround(clamp(x, 0, 1) * LAST_KIT)].name : kit.has(k) ? kit.words(k, kit.toValue(k, x)) : "–"; }
@@ -53,13 +54,14 @@ bool Desk::read(int k, const std::string &s, double &x) {
 }
 std::string Desk::title(int k) { if (k == KIT_CHOICE) return "Kit"; std::lock_guard<std::mutex> g(lock); return kit.name(k); }
 
-/* ---------- A song's own copy ---------- */
+/* ---------- A song's own copy ----------
+   Whatever the host said before it opened the song was meant for the last one, where the notes land too. */
 std::string Desk::save() { std::lock_guard<std::mutex> g(lock); takeTurns(); return kit.state().text(); }
-bool Desk::load(const std::string &s) { Json j; if (!Json::read(s, j)) return false; { std::lock_guard<std::mutex> g(lock); for (auto &c : changed) c = 0; if (!kit.restore(j, false)) return false; version++; stale = true; shifted = false; } bell.ring(); return true; }
+bool Desk::load(const std::string &s) { Json j; if (!Json::read(s, j)) return false; { std::lock_guard<std::mutex> g(lock); for (auto &c : changed) c = 0; for (int i = 0; i < MOST; i++) for (int k = 0; k < SPOTS; k++) moved[i][k] = moves[i][k].load(std::memory_order_acquire); if (!kit.restore(j, false)) return false; version++; stale = true; shifted = false; } bell.ring(); return true; }
 
 /* ---------- The worker ---------- */
 std::string Desk::roomKey() const { const House h = kit.house(); std::string k = std::to_string(h.V); for (double t : h.t60) k += " " + std::to_string(t); return k; }
-void Desk::buildShot() { const auto s = kit.shot(filters); built = version; delete nextShot.exchange(new Shot(std::move(*s)), std::memory_order_acq_rel); }      /* with the lock held */
+void Desk::buildShot() { const auto s = kit.shot(filters); for (size_t i = 0; i < s->rows.size(); i++) std::copy(moved[i], moved[i] + SPOTS, s->rows[i].moves); built = version; delete nextShot.exchange(new Shot(std::move(*s)), std::memory_order_acq_rel); }      /* with the lock held */
 void Desk::buildEcho() { std::lock_guard<std::mutex> e(echoLock); House h; std::string key; { std::lock_guard<std::mutex> g(lock); h = kit.house(); key = roomKey(); } if (key == echoKey) return; auto *q = new Echo; tailOf(h, rate, q->l, q->r, &cancel); if (cancel) { delete q; return; } echoKey = key; delete nextEcho.exchange(q, std::memory_order_acq_rel); }
 void Desk::sweep() { std::lock_guard<std::mutex> g(broom); const Shot *s; while (oldShots.take(s)) delete s; const Echo *e; while (oldEchoes.take(e)) delete e; const Sitting *a; while (oldSeats.take(a)) delete a; }
 void Desk::work() {
@@ -109,9 +111,9 @@ void Desk::step(bool &loud) {
 }
 bool Desk::play(float *l, float *r, int n, const Note *notes, int count, Outs *outs) {
   listening = outs ? outs->asked : 0; if (outs) outs->loud = 0; const auto others = [&](int i, int m, bool any) { for (int o = 0; outs && o < OUTS; o++) if (outs->asked >> o & 1) { const bool on = any && full >> o & 1; if (on) outs->loud |= 1u << o; for (int side = 0; side < 2; side++) { float *to = outs->to[o][side] + i; if (on) std::memcpy(to, apart[o][side] + at, m * sizeof(float)); else std::memset(to, 0, m * sizeof(float)); } } };
-  if (!player) { others(0, n, false); if (l) std::memset(l, 0, n * sizeof(float)); if (r) std::memset(r, 0, n * sizeof(float)); return false; } const Tiny tiny; bool loud = !lastQuiet;
+  if (!player) { for (int i = 0; i < count; i++) if (notes[i].knob >= 0) turn(notes[i].knob, notes[i].velocity); others(0, n, false); if (l) std::memset(l, 0, n * sizeof(float)); if (r) std::memset(r, 0, n * sizeof(float)); return false; } const Tiny tiny; bool loud = !lastQuiet;
   if (bouncing) { std::string room; { std::lock_guard<std::mutex> g(lock); takeTurns(); if (version != built) buildShot(); room = roomKey(); } bool same; { std::lock_guard<std::mutex> e(echoLock); same = room == echoKey; } if (!same) buildEcho(); sweep(); }      /* nobody is listening while a song is written to a file, so there is time to do everything at once and in order */
-  pickUp(); const int whole = 64 * times; int k = 0; const auto give = [&](const Note &q) { if (q.velocity > 0) player->note(q.note, q.velocity); else player->noteOff(q.note); };
+  pickUp(); const int whole = 64 * times; int k = 0; const auto give = [&](const Note &q) { if (q.knob >= 0) { if (turn(q.knob, q.velocity) && isSpot(q.knob)) player->aim(padOf(q.knob), (q.knob - PAD) % PAD_STEP, (float)q.velocity, moves[padOf(q.knob)][(q.knob - PAD) % PAD_STEP - PLACE].load(std::memory_order_relaxed)); } else if (q.velocity > 0) player->note(q.note, q.velocity); else player->noteOff(q.note); };
   for (int i = 0; i < n;) { if (at == have) { while (k < count && notes[k].at <= i) give(notes[k++]); step(loud); have = whole; at = 0; } const int m = std::min(n - i, have - at); if (l) std::memcpy(l + i, ready[0] + at, m * sizeof(float)); if (r) std::memcpy(r + i, ready[1] + at, m * sizeof(float)); others(i, m, true); i += m; at += m; }
   while (k < count) give(notes[k++]); return loud;
 }

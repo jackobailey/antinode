@@ -20,7 +20,7 @@ struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id 
 struct Seen {                                                        /* one piece, as the sound sees it */
   uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1, out = 0; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;
-  float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0;
+  float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0; uint64_t moves[2] = { 0, 0 };      /* moves: how many of the host's changes of where it is hit are in r and a already. See Player::aim */
   double main() const { return drum ? dm->mainF() : cm->main; }
 };
 struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; bool apart = false; signed char stand[128]; };      /* keys: for each different drum in the kit, the piece that hums for it. stand: which row a note plays when no drum has it, or -1 */
@@ -29,9 +29,17 @@ struct Echo { std::vector<float> l, r; };
 /* ---------- What can be turned ----------
    Numbered once and for all: a song saved today must find the same knobs tomorrow. */
 enum { VOLUME, REVERB, SPILL, CLOSE, OVERHEADS, ROOM, SPACE, WALLS, CEILING, OVER_DISTANCE, OVER_SPREAD, ROOM_DISTANCE, ROOM_SPREAD, GLOBALS };
-enum { LEVEL, SIZE, BODY, TIGHT, WIRES, DAMP, FORCE, DROP, DECAY, LETGO, MUTE, PAD_KNOBS };      /* for a cymbal: weight, bell or openness, rivets, tape, bloom */
-constexpr int PAD = 100, PAD_STEP = 20;                              /* the first knob of the first pad, and how many numbers each pad has kept for it */
+enum { LEVEL, SIZE, BODY, TIGHT, WIRES, DAMP, FORCE, DROP, DECAY, LETGO, MUTE, PAD_KNOBS, PLACE = PAD_KNOBS, TOWARDS, PAD_ALL };      /* for a cymbal: weight, bell or openness, rivets, tape, bloom. PLACE and TOWARDS: where it is hit, how far out and which way. They came later, so they have no place among the others in a host's list: see Desk::knobAt */
+constexpr int PAD = 100, PAD_STEP = 20, NODE = 1000;                 /* the first knob of the first pad, and how many numbers each pad has kept for it. NODE: the same for the levels of a drum's patterns and a cymbal's octaves */
+constexpr int SPOTS = PAD_ALL - PAD_KNOBS;
 inline int padKnob(int pad, int knob) { return PAD + pad * PAD_STEP + knob; }
+inline int nodeKnob(int pad, int node) { return NODE + pad * PAD_STEP + node; }
+inline bool isPad(int k) { return k >= PAD && k < PAD + MOST * PAD_STEP && (k - PAD) % PAD_STEP < PAD_ALL; }
+inline bool isNode(int k) { return k >= NODE && k < NODE + MOST * PAD_STEP && (k - NODE) % PAD_STEP < KEYS; }
+inline bool isPad(int k, int knob) { return isPad(k) && (k - PAD) % PAD_STEP == knob; } inline bool isSpot(int k) { return isPad(k, PLACE) || isPad(k, TOWARDS); }
+inline int padOf(int k) { return isPad(k) ? (k - PAD) / PAD_STEP : isNode(k) ? (k - NODE) / PAD_STEP : -1; }
+/* Where a knob for the place of a hit points. r: 1 is the edge, and a drum can be hit a little further out, on the rim. a: a full turn, clockwise from the top. */
+inline double spotAt(bool drum, int knob, double x) { return knob == PLACE ? (drum ? 1.08 : 1) * x : TAU * x; }
 
 struct Row {
   uint64_t ch = 0; bool drum = true; DrumSound d, d0; CymbalSound c, c0; double r = 0, a = .7, level = .9, level0 = .9; bool mute = false; int note = -1, seat = -1;      /* d0, c0, level0: what Reset goes back to */

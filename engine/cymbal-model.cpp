@@ -15,7 +15,7 @@ const CymbalBase BASES[] = {
   { "splash", "Splash", .254, { 30, 1.75, 41, 1.56 }, .95, .02, { { { -47.3, -40.4, -36.1, -17.2, -8.6, -12.4, -13.6, -15.3, -6.3, 1.2, .6, 1.1, -1.8, -8.5 }, { .2, .84, 3.5, 14.6, 12.1, 5.78, 2.77, 2.64, 4.96, 9.34, 16.1, 21.1, 27.7, 36.3 }, 12.9, .5, .25, .15, .26, 21, { -9.7, -9.7, -9.7 } } }, ZONES, LIFT },
   { "china", "China", .457, { 10.1, 1.75, 14.1, 1.56 }, .95, .024, { { { -39.4, -38.2, -34.6, -37.2, -25.9, -19.1, -11.2, -8, -1.1, 2.6, 3.4, -.3, -3.7, -12.9 }, { 1.38, 1.2, 1.05, .91, 1.15, 1.64, 2.35, 2.95, 3.23, 3.55, 3.9, 4.33, 4.81, 5.34 }, .14, .1, .32, 1, .13, 21, { -9.3, -9.3, -9.3 } } }, ZONES, LIFT }
 };
-constexpr double RING = 4.9, BELL = .2;
+constexpr double RING = 4.9, BELL = CUP;
 double curve(const double *A, double x) { const double u = clamp((x - BAND[0]) * 2, 0, NB - 1); const int i = std::min(NB - 2, (int)std::floor(u)); return A[i] + (A[i + 1] - A[i]) * (u - i); }
 double smooth(double a, double b, double x) { const double u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }
 double spread(double x) { return 1 - .6 * smooth(-.6, 2.6, x); }
