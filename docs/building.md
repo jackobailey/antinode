@@ -12,7 +12,7 @@
 - **Windows**, on any computer, with [zig](https://ziglang.org) 0.17.1: `bash tools/build-win.sh zig build/win`.
 - `build-mac.sh` makes the Mac VST3 alone, on any computer, with zig.
 - After a change to the page or the kits: `node tools/window.js` and `node tools/kits.js > engine/kits.inc`, then the tests.
-- `pictures.js` and `pictures.py` make the pictures on the front page, and `gifs.js` the moving ones.
+- `pictures.js`, `cover.js` and then `pictures.py` make the pictures on the front page, and `gifs.js` the moving ones.
 
 ## Making a new version
 Say what is new in `docs/release.md`, with the number of the new version somewhere in it, change `VERSION` and push. GitHub builds both versions, tests them, and makes the release. The files are always called `Antinode-Mac.pkg` and `Antinode-Windows.zip`, so the links on the front page never change.

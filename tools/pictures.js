@@ -1,11 +1,9 @@
-/* Takes the pictures for the front page from the window itself, in both its looks: node tools/pictures.js <host program from tests/run.sh> <folder>     Then tools/pictures.py makes them ready. */
+/* Takes what tools/pictures.py needs from the window itself, its name and a picture of it: node tools/pictures.js <host program from tests/run.sh> <folder> */
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'antinode-')), html = JSON.parse(execFileSync(process.argv[2], [dir], { input: 'page\n', maxBuffer: 1e8 }).toString().split('\n')[0]), out = process.argv[3] + '/', b = await chromium.launch();
-  for (const look of ['light', 'dark']) {
-    const p = await b.newPage({ viewport: { width: 964, height: 568 }, deviceScaleFactor: 2 }); await p.goto('about:blank'); await p.setContent(html); await p.waitForFunction(() => window.antinode?.state); if ((await p.evaluate(() => document.documentElement.dataset.look) === 'black') !== (look === 'dark')) await p.locator('#look').click();
-    fs.writeFileSync(out + 'name.svg', await p.evaluate(() => document.querySelector('#name').innerHTML));
-    await p.mouse.move(480, 14); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(3200); await p.screenshot({ path: `${out}sound-${look}.png` }); await p.close();
-  }
+  const p = await b.newPage({ viewport: { width: 964, height: 568 }, deviceScaleFactor: 2 }); await p.goto('about:blank'); await p.setContent(html); await p.waitForFunction(() => window.antinode?.state); if (await p.evaluate(() => document.documentElement.dataset.look) === 'black') await p.locator('#look').click();
+  fs.writeFileSync(out + 'name.svg', await p.evaluate(() => document.querySelector('#name').innerHTML));
+  await p.mouse.move(480, 14); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(3200); await p.screenshot({ path: out + 'sound-light.png' });
   await b.close(); fs.rmSync(dir, { recursive: true });
 })();
