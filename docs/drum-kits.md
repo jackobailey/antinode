@@ -45,7 +45,7 @@ If a drum or cymbal in your Antinode kit has one of these notes as its own, that
 - **It feels late.** Set a smaller buffer in the audio settings of your music program: 128 samples or fewer.
 - **Grabbing a cymbal does nothing.** Kits send this as polyphonic key pressure (also called polyphonic aftertouch). Some music programs leave it out, or have a setting for it.
 - **The hi-hat never opens or closes.** Check that the pedal sends CC 4, and that your music program lets CC messages through to the instrument.
-- **A song you made with an older version** sounds as it did, and leaves the switch off until you turn it on.
+- **A song you made with an older version** leaves the switch off until you turn it on.
 
 Antinode has been tried with over a thousand recordings of drummers playing a Roland kit, and with what Roland, Yamaha, EFNOTE and Alesis say their kits send. It hasn't been tried on every kit. If yours does something odd, please [say so](https://github.com/jackobailey/antinode/issues), with the name of the kit.
 
