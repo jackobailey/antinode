@@ -54,7 +54,7 @@ async function film(browser, name, look) {
   const H = Math.round(WIDE * hh / w), r = 16, to = `${out}/${name}-${look}.gif`, run = (...a) => new Promise((yes, no) => spawn(a[0], a.slice(1).map(String), { stdio: 'inherit' }).on('close', c => c ? no(new Error(a[0] + ' ' + c)) : yes()));
   await run('ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `color=black:s=${WIDE}x${H},format=gray,geq=lum='if(gt(hypot(max(0,max(${r}-X,X-${WIDE - 1 - r})),max(0,max(${r}-Y,Y-${H - 1 - r}))),${r}),0,255)'`, '-frames:v', 1, `${dir}/mask.png`);      // round corners
   await run('ffmpeg', '-loglevel', 'error', '-y', '-framerate', FPS, '-i', `${dir}/%04d.png`, '-loop', 1, '-i', `${dir}/mask.png`, '-filter_complex', `[0]scale=${WIDE}:${H}:flags=area,format=rgba[f];[1]format=gray[m];[f][m]alphamerge=shortest=1,split[a][b];[a]palettegen=max_colors=64:reserve_transparent=1[p];[b][p]paletteuse=dither=none:alpha_threshold=128`, `${dir}/big.gif`);
-  await run('gifsicle', '-O3', '--no-warnings', `${dir}/big.gif`, '-o', to);
+  await run('gifsicle', '-O3', '--no-warnings', '--logical-screen', `${WIDE}x${H + 48}`, `${dir}/big.gif`, '-o', to);      // clear space underneath: GitHub takes out every other way of keeping two pictures apart
   fs.rmSync(dir, { recursive: true }); console.log(`${name}-${look}: ${(n / FPS).toFixed(1)} s, ${WIDE} x ${H}, ${Math.round(fs.statSync(to).size / 1024)} KB`);
 }
 (async () => { const b = await chromium.launch(), todo = (only.length ? only : Object.keys(scenes)).flatMap(s => (process.env.LOOKS || 'light dark').split(' ').map(l => [s, l])); await Promise.all(Array.from({ length: 4 }, async () => { while (todo.length) await film(b, ...todo.shift()); })); await b.close(); })().catch(e => { console.error(e); process.exit(1); });
