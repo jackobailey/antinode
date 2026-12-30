@@ -17,7 +17,7 @@ const FIELDS = { drum: Object.keys(stock('drum', 'tom')), cymbal: Object.keys(st
 const HOUSE = () => ({ space: .4, walls: .5, ceiling: .5, close: 1, over: 1, away: 1, overAt: [.6, .35], roomAt: [1.1, 3] });
 /* The room a kit comes in: the usual one, except where the kit says otherwise. Volume and spill belong to the player, so the built-in kits leave them alone. */
 const home = () => ({ ...HOUSE(), room: .18, ...copy(Q.own ? Q.own.room : BEATS[Q.kit]?.room || {}) });
-const S = { ...HOUSE(), room: .18, ring: 0, volume: .8, apart: false };      // apart: every piece on an output of its own. Like the volume it belongs to the song, not to the kit
+const S = { ...HOUSE(), room: .18, ring: 0, volume: .8, apart: false, pads: 2 };      // apart: every piece on an output of its own. pads: an electronic drum kit plays this. 0 no, 1 yes, 2 as soon as one makes itself known. Like the volume they belong to the song, not to the kit
 const outs = () => RM.outsOf(Q.rows.map(w => typeOf(w)));
 const build = (kind, sound) => kind === 'drum' ? M.buildDrum(sound) : C.buildCymbal(sound);
 const typeOf = w => w.sound[w.kind];
@@ -241,7 +241,7 @@ const readRows = list => { const rows = (Array.isArray(list) ? list : []).filter
 function readRoom(d, or) { const at = { room: num(d?.room, 0, .7, or.room) }; for (const [k, top] of [['space', 1], ['walls', 1], ['ceiling', 1], ['close', 3], ['over', 3], ['away', 3]]) at[k] = num(d?.[k], 0, top, or[k]); for (const k of ['overAt', 'roomAt']) at[k] = [num(d?.[k]?.[0], .1, 8, or[k][0]), num(d?.[k]?.[1], -2, 18, or[k][1])]; return at; }
 function restore(d) {
   if (!d || typeof d !== 'object') return false; const rows = readRows(d.rows); if (!rows.length) return false;
-  Object.assign(S, readRoom(d, S)); S.ring = num(d.ring, 0, 3, S.ring); S.volume = num(d.volume, 0, 1, S.volume); S.apart = !!d.apart;
+  Object.assign(S, readRoom(d, S)); S.ring = num(d.ring, 0, 3, S.ring); S.volume = num(d.volume, 0, 1, S.volume); S.apart = !!d.apart; S.pads = num(d.pads, 0, 2, 0) | 0;
   Q.own = typeof d.own?.id === 'string' && typeof d.own.name === 'string' ? { id: d.own.id, name: d.own.name.slice(0, 40), room: readRoom(d.own.room, { ...HOUSE(), room: .18 }), spill: num(d.own.spill, 0, 3, 0) } : null;
   Q.kit = BEATS[d.kit] ? d.kit : 'rock'; Q.edited = !!d.edited; use(rows, num(d.sel, 0, 99, -1) | 0);
   setMics(); setRing(); setLevels(); setRoom(true); return true;

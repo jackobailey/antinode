@@ -31,8 +31,8 @@ struct Unit : Desk::Host {
   std::atomic<const std::vector<Watcher> *> watchers{ nullptr }; std::vector<std::unique_ptr<const std::vector<Watcher>>> kept;      /* the sound may be reading an old list, so they are all kept until the end */
   /* One round of sound fills every output at once, whichever the host asks for first, and the rest are handed over as it comes for them. ago: how many rounds since it last came for each. Those it never comes for, as a program that has room for only two channels does, stay in the main one. */
   static constexpr UInt32 BUSES = 1 + antinode::OUTS; std::vector<float> own[BUSES][2]; int ago[BUSES]; bool given[BUSES] = {}, loud = false; antinode::Outs outs; Float64 when = -1; UInt32 filled = 0;
-  os_unfair_lock door = OS_UNFAIR_LOCK_INIT; antinode::Note waiting[2048]; antinode::Score now; int count = 0;      /* what the host has asked for since the last round, notes and changes of where they land, in the order it came */
-  bool down[128] = {}; SInt32 presetAt = 0; NSString *presetName = nil; __weak AntinodeView01 *view = nil;
+  os_unfair_lock door = OS_UNFAIR_LOCK_INIT; antinode::Note waiting[2048]; antinode::Score now; int count = 0;      /* what the host has asked for since the last round, in the order it came: notes, hands on cymbals, the pedal, and changes of where notes land */
+  bool down[128] = {}, held[128] = {}; SInt32 presetAt = 0; NSString *presetName = nil; __weak AntinodeView01 *view = nil;
   Unit() { desk.host = this; named(); std::fill(ago, ago + BUSES, 1000); } ~Unit() { desk.host = nullptr; }
   void named() { presetAt = (SInt32)std::lround(desk.turned(antinode::KIT_CHOICE) * LAST_KIT_AT); presetName = @(antinode::presets()[(size_t)presetAt].name.c_str()); }
 
@@ -116,13 +116,14 @@ struct Unit : Desk::Host {
   }
 
   /* ---- sound ---- */
-  OSStatus start() { if (on) return noErr; for (auto &o : own) for (auto &b : o) b.assign(most, 0); when = -1; filled = 0; for (int i = 0; i < count; i++) if (waiting[i].knob >= 0) desk.turn(waiting[i].knob, waiting[i].velocity); count = 0; std::fill(down, down + 128, false); desk.activate(rate); on = true; return noErr; } OSStatus stop() { if (on) desk.deactivate(); on = false; return noErr; }
+  OSStatus start() { if (on) return noErr; for (auto &o : own) for (auto &b : o) b.assign(most, 0); when = -1; filled = 0; for (int i = 0; i < count; i++) if (waiting[i].knob >= 0) desk.turn(waiting[i].knob, waiting[i].velocity); count = 0; std::fill(down, down + 128, false); std::fill(held, held + 128, false); desk.activate(rate); on = true; return noErr; } OSStatus stop() { if (on) desk.deactivate(); on = false; return noErr; }
   void note(int n, double v, UInt32 at) { if (n < 0 || n > 127) return; os_unfair_lock_lock(&door); if (count < 2048) waiting[count++] = { (int)at, n, v }; down[n] = v > 0; os_unfair_lock_unlock(&door); }
-  OSStatus midi(UInt32 status, UInt32 a, UInt32 b, UInt32 at) { if (!on) return kAudioUnitErr_Uninitialized; const UInt32 s = status & 0xf0; if (s == 0x90) note((int)(a & 127), (b & 127) / 127., at); else if (s == 0x80) note((int)(a & 127), 0, at); else if (s == 0xb0 && a == 120) desk.silence(); else if (s == 0xb0 && a == 123) for (int i = 0; i < 128; i++) if (down[i]) note(i, 0, at); return noErr; }
+  void grab(int n, double v, UInt32 at) { os_unfair_lock_lock(&door); if (count < 2048) waiting[count++] = { (int)at, n, v, antinode::GRAB }; held[n] = v > 0; os_unfair_lock_unlock(&door); }      /* a hand on a cymbal */
+  OSStatus midi(UInt32 status, UInt32 a, UInt32 b, UInt32 at) { if (!on) return kAudioUnitErr_Uninitialized; const UInt32 s = status & 0xf0; if (s == 0x90) note((int)(a & 127), (b & 127) / 127., at); else if (s == 0x80) note((int)(a & 127), 0, at); else if (s == 0xb0 && a == 120) desk.silence(); else if (s == 0xb0 && a == 123) for (int i = 0; i < 128; i++) if (down[i]) note(i, 0, at); if (s == 0xa0) grab((int)(a & 127), (b & 127) / 127., at); if (s == 0xb0) for (int c : antinode::CONTROLS) if ((int)a == c) place(antinode::CONTROL + c, (b & 127) / 127., (int)at); if (s == 0xb0 && a == 121) for (int i = 0; i < 128; i++) if (held[i]) grab(i, 0, at); return noErr; }
   void watch(AudioUnitRenderActionFlags f, const AudioTimeStamp *t, UInt32 bus, UInt32 n, AudioBufferList *io) { if (const auto *l = watchers.load(std::memory_order_acquire)) for (const Watcher &w : *l) { AudioUnitRenderActionFlags q = f; w.proc(w.data, &q, t, bus, n, io); } }
   /* Another round. Every output the host has come for lately gets its own share. */
   void another(UInt32 n) {
-    now.clear(); os_unfair_lock_lock(&door); for (int notes = 1; notes >= 0; notes--) for (int i = 0; i < count; i++) { const antinode::Note &q = waiting[i]; const int at = std::min(std::max(0, q.at), (int)n - 1); if (notes && q.knob < 0) now.note(at, q.note, q.velocity); else if (!notes && q.knob >= 0 && !now.place(at, q.knob, q.velocity)) desk.turn(q.knob, q.velocity); } count = 0; os_unfair_lock_unlock(&door);
+    now.clear(); os_unfair_lock_lock(&door); for (int notes = 1; notes >= 0; notes--) for (int i = 0; i < count; i++) { const antinode::Note &q = waiting[i]; const int at = std::min(std::max(0, q.at), (int)n - 1); if (notes && q.knob < 0) now.note(at, q.note, q.velocity, q.knob); else if (!notes && q.knob >= 0 && !now.place(at, q.knob, q.velocity)) desk.turn(q.knob, q.velocity); } count = 0; os_unfair_lock_unlock(&door);
     outs.asked = 0; for (UInt32 b = 1; b < BUSES; b++) if (ago[b] < 1000 && ++ago[b] <= 16) { outs.asked |= 1u << (b - 1); for (int i = 0; i < 2; i++) outs.to[b - 1][i] = own[b][i].data(); }
     loud = desk.play(own[0][0].data(), own[0][1].data(), (int)n, now.all(), now.size(), &outs); std::fill(given, given + BUSES, false); filled = n;
   }

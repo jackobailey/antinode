@@ -16,14 +16,21 @@ constexpr int OUTS = MOST + 1; extern const char *const OUT_NAMES[OUTS];
 struct Filters { double rate = 0, co[(NB - COMBED) * 20], leak[(NB - COMBED) * NB], K[NB], mid[NB]; void make(double rate); };      /* K: how much of an even noise each comb band lets through. leak: how much of that comes from where each of the bands is */
 
 struct Sitting { DrumPlace drum; CymbalPlace cymbal; };              /* what a hit in one place needs worked out ahead */
+/* ---------- An electronic drum kit ----------
+   Its hi-hat has a pedal, and that says how far open the cymbals are whatever note comes with the hit. So there the hi-hats of a kit are one pair, somewhere between closed and wide open. Each is worked out ahead at STEPS places in between, 0 being closed. */
+constexpr int STEPS = 17;
+struct Step { std::shared_ptr<const Cymbal> cm; std::shared_ptr<const std::vector<double>> plate; uint32_t model = 0; };
+struct Pair { double open = 0, level = 0, force = 0; int row = -1; };      /* how loud the pair is at one of those places, and which of its pads is nearest */
+/* What a note does then: play a piece as it is set, or a part of it that has a note of its own on such a kit. */
+enum Way { PLAIN, RIMSHOT, RIM, EDGE, BELL, HATS, HATS_EDGE, HATS_HALF, FOOT_DOWN, FOOT_SPLASH }; struct Lead { signed char row = -1; unsigned char way = PLAIN; };
 struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id = 0; };      /* id: no two are ever the same */
 struct Seen {                                                        /* one piece, as the sound sees it */
   uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1, out = 0; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
-  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;
+  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; std::shared_ptr<const std::vector<Step>> steps;
   float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0; uint64_t moves[2] = { 0, 0 };      /* moves: how many of the host's changes of where it is hit are in r and a already. See Player::aim */
   double main() const { return drum ? dm->mainF() : cm->main; }
 };
-struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; bool apart = false; signed char stand[128]; };      /* keys: for each different drum in the kit, the piece that hums for it. stand: which row a note plays when no drum has it, or -1 */
+struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; bool apart = false; signed char stand[128]; int pads = 0; Lead lead[128]; Pair pair[STEPS]; };      /* pads: see Settings. lead and pair are filled in when it is 1. keys: for each different drum in the kit, the piece that hums for it. stand: which row a note plays when no drum has it, or -1 */
 struct Echo { std::vector<float> l, r; };
 
 /* ---------- What can be turned ----------
@@ -43,10 +50,10 @@ inline double spotAt(bool drum, int knob, double x) { return knob == PLACE ? (dr
 
 struct Row {
   uint64_t ch = 0; bool drum = true; DrumSound d, d0; CymbalSound c, c0; double r = 0, a = .7, level = .9, level0 = .9; bool mute = false; int note = -1, seat = -1;      /* d0, c0, level0: what Reset goes back to */
-  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; uint32_t model = 0; bool stale = true; std::shared_ptr<const Sitting> at; uint32_t atModel = 0; double atR = -1; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; double humLevel = -1; uint32_t humModel = 0, plateModel = 0;
+  std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; uint32_t model = 0; bool stale = true; std::shared_ptr<const Sitting> at; uint32_t atModel = 0; double atR = -1; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; double humLevel = -1; uint32_t humModel = 0, plateModel = 0; std::shared_ptr<const std::vector<Step>> steps; std::string stepsFor;
   int type() const { return drum ? d.type : c.type; } const char *typeId() const { return drum ? drumBase(d.type).id : cymbalBase(c.type).id; }
 };
-struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; bool apart = false; };      /* apart: each piece on an output of its own. Like the volume it belongs to the song and not to the kit */
+struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; bool apart = false; int pads = 2; };      /* apart: each piece on an output of its own. pads: an electronic drum kit plays this. 0 no, 1 yes, 2 as soon as one makes itself known. Like the volume they belong to the song and not to the kit */
 struct Preset { std::string id, name, family; Json json; };
 const std::vector<Preset> &presets();
 
@@ -67,8 +74,8 @@ class Kit {
   std::vector<int> outs() const;                                     /* which output each row has when they are apart, from 1 */
   int standIn(int note) const;                                       /* for a note no drum has: the row that plays it, or -1 */
   std::shared_ptr<Shot> shot(const Filters &);                       /* rebuilds what has changed */
-  void refit() { for (Row &w : rows) w.plateModel = 0; }            /* after the sample rate has changed */
+  void refit() { for (Row &w : rows) { w.plateModel = 0; w.stepsFor.clear(); } }            /* after the sample rate has changed */
  private:
-  uint64_t next = 1; uint32_t models = 0; Row make(bool drum, int type); int freeNote(const Row &, const std::vector<Row> &) const; void notes(std::vector<Row> &) const;
+  uint64_t next = 1; uint32_t models = 0; Row make(bool drum, int type); int freeNote(const Row &, const std::vector<Row> &) const; void notes(std::vector<Row> &) const; void pads(const Filters &, Shot &);
 };
 }

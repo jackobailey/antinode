@@ -17,15 +17,16 @@
 namespace antinode {
 constexpr int KIT_CHOICE = 90;                                        /* the number of the knob that chooses a kit */
 constexpr int KNOBS = GLOBALS + 1 + MOST * (PAD_KNOBS + SPOTS + KEYS);
-struct Note { int at, note; double velocity; int knob = -1; };        /* at: sample in this block. velocity 0 lets go. knob: not a note, but the host changing where notes land from here on: velocity is then how far round that knob is */
-/* All that a host asks for in one block, in order. It may land every note somewhere else, so a change of place goes with the notes and not with the other knobs, and comes before a note of the same moment. Every note of the block first, then the changes. */
+constexpr int GRAB = -2, CONTROL = 2000;
+struct Note { int at, note; double velocity; int knob = -1; };        /* at: sample in this block. velocity 0 lets go. knob: if it is not -1 this is no note. GRAB: a hand on the cymbal that the note plays, and velocity is how hard. A knob: the host changing where notes land from here on, and velocity is how far round it is. From CONTROL on: what an electronic drum kit says about its pedal or its next hit, by the number of the controller */
+/* All that a host asks for in one block, in order. It may land every note somewhere else, so a change of place goes with the notes and not with the other knobs, and comes before a note of the same moment. So does what a drum kit says of its pedal. Every note and grab of the block first, then the changes. */
 class Score {
   static constexpr int NOTES = 1024, ALL = 2 * NOTES; Note l[ALL]; int n = 0;
  public:
   void clear() { n = 0; } const Note *all() const { return l; } int size() const { return n; }
-  bool note(int at, int note, double velocity) { if (n >= NOTES) return false; int k = n++; while (k > 0 && l[k - 1].at > at) { l[k] = l[k - 1]; k--; } l[k] = { at, note, velocity }; return true; }
+  bool note(int at, int note, double velocity, int what = -1) { if (n >= NOTES) return false; int k = n++; while (k > 0 && l[k - 1].at > at) { l[k] = l[k - 1]; k--; } l[k] = { at, note, velocity, what }; return true; }
   bool place(int at, int knob, double x) {
-    int k = n; while (k > 0 && (l[k - 1].at > at || (l[k - 1].at == at && l[k - 1].knob < 0))) k--; for (int i = k - 1; i >= 0 && l[i].knob >= 0; i--) if (l[i].knob == knob) { l[i].velocity = x; return true; }      /* no note since the last change of the same knob, so nobody would hear that one */
+    int k = n; while (k > 0 && (l[k - 1].at > at || (l[k - 1].at == at && l[k - 1].knob < 0))) k--; for (int i = k - 1; i >= 0 && l[i].knob >= 0; i--) if (l[i].knob == knob && (knob != CONTROL + PEDAL || l[i].at == at || n >= ALL)) { l[i].velocity = x; return true; }      /* no note since the last change of the same knob, so nobody would hear that one. A pedal is heard all the way */
     if (n >= ALL) return false; for (int i = n++; i > k; i--) l[i] = l[i - 1]; l[k] = { at, 0, x, knob }; return true;
   }
 };
@@ -64,10 +65,10 @@ class Desk {
  private:
   struct Hand { uint64_t ch; int token; float r, a, force; bool fresh; const Sitting *at; };      /* a hit from the window, or, with no ch, letting go */
   std::mutex stage;                                                   /* held while the player is made or taken away, and by the window while it uses it: a host may do both at once. Never by the sound, and never while the host is told something */
-  std::mutex lock; Kit kit; uint64_t version = 1; bool stale = true, shifted = false; struct Known { double knobs[KNOBS]; std::string shape; int letter = -1; } known[32], base; int letter = 0, heard = 0;      /* The plugin and the window write to each other at the same time, so letters pass on the way. Each says which one its writer had last read. base: what the window's letters are measured against, kept for as long as it goes by the same letter. known: the kit as the window knew it after each of the last letters it was sent. heard: the last one that came from it */
+  std::mutex lock; Kit kit; uint64_t version = 1; bool stale = true, shifted = false, dirtied = false; struct Known { double knobs[KNOBS]; std::string shape; int letter = -1; } known[32], base; int letter = 0, heard = 0;      /* The plugin and the window write to each other at the same time, so letters pass on the way. Each says which one its writer had last read. base: what the window's letters are measured against, kept for as long as it goes by the same letter. known: the kit as the window knew it after each of the last letters it was sent. heard: the last one that came from it */
   std::unique_ptr<Player> player; Filters filters; double rate = 48000; int times = 1; Upsampler up[2]; float ready[2][512]; int have = 0, at = 0; bool lastQuiet = true;
   std::unique_ptr<Upsampler[]> more; float apart[OUTS][2][512]; unsigned listening = 0, full = 0; int wet[OUTS] = {};      /* the same for the other outputs. more: only at rates that need it. full: which have anything in them. wet: for how many more blocks something is on its way through the upsampler */
-  std::thread worker; Bell bell; std::atomic<bool> quitting{ false }, bouncing{ false }, hushed{ false }, watched{ false };
+  std::thread worker; Bell bell; std::atomic<bool> quitting{ false }, bouncing{ false }, hushed{ false }, watched{ false }, stepped{ false };      /* stepped: a hi-hat pedal has gone down, so an electronic drum kit is playing */
   std::atomic<const Shot *> nextShot{ nullptr }; std::atomic<const Echo *> nextEcho{ nullptr }; Chute<const Shot *, 32> oldShots; Chute<const Echo *, 8> oldEchoes; Chute<const Sitting *, 128> oldSeats; Chute<Hand, 64> hands; Hand late{}; int lateFor = 0; struct Holding { int token, id; } holding[32]; int held = 0;
   std::atomic<float> wanted[KNOBS]; std::atomic<uint32_t> changed[(KNOBS + 31) / 32]; std::atomic<uint32_t> byWindow[KNOBS], bySound[KNOBS];
   std::atomic<uint64_t> moves[MOST][SPOTS]; uint64_t moved[MOST][SPOTS] = {};      /* how often the host has changed where each piece is hit, and how many of those are in the kit */

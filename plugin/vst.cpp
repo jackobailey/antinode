@@ -15,6 +15,8 @@
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "pluginterfaces/vst/vstspeaker.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <cstring>
 #ifndef VERSION
 #define VERSION "0.1.0"
@@ -71,21 +73,26 @@ class View : public IPlugView, public IPlugViewContentScaleSupport {
 class Antinode : public IComponent, public IAudioProcessor, public IProcessContextRequirements, public Desk::Host {
   std::atomic<int> refs{ 1 }; Desk desk; IComponentHandler *handler = nullptr; IComponentHandler2 *handler2 = nullptr; double rate = 48000; bool on = false; std::atomic<bool> telling{ false }; std::atomic<unsigned> open{ 0 }; antinode::Score score;      /* open: which of the other outputs the host has switched on */
   static constexpr int32 BUSES = 1 + antinode::OUTS;
-  struct Settings : IEditController { Antinode &p; explicit Settings(Antinode &q) : p(q) {}
+  /* VST has no way to hand a plugin what a drum kit says of its pedal and its hits, except as knobs. So those are knobs too, after all the others, and not for automation: IMidiMapping tells the host which controller goes to which. They could be marked as hidden, but Steinberg says of such a knob that nothing outside may turn it, and a host that takes that at its word would keep the pedal to itself. said: the last value of each, for a host that asks. */
+  static constexpr int EXTRA = (int)(sizeof antinode::CONTROLS / sizeof *antinode::CONTROLS); std::atomic<float> said[EXTRA] = {};
+  static int extra(ParamID k) { for (int i = 0; i < EXTRA; i++) if ((int)k == antinode::CONTROL + antinode::CONTROLS[i]) return i; return -1; }
+  struct Settings : IEditController, IMidiMapping { Antinode &p; explicit Settings(Antinode &q) : p(q) {}
     virtual ~Settings() {}
     tresult PLUGIN_API queryInterface(const TUID iid, void **o) override { return p.queryInterface(iid, o); } uint32 PLUGIN_API addRef() override { return p.addRef(); } uint32 PLUGIN_API release() override { return p.release(); }
     tresult PLUGIN_API initialize(FUnknown *) override { return kResultOk; } tresult PLUGIN_API terminate() override { return kResultOk; }
     tresult PLUGIN_API setComponentState(IBStream *) override { return kResultOk; } tresult PLUGIN_API setState(IBStream *) override { return kResultOk; } tresult PLUGIN_API getState(IBStream *) override { return kResultOk; }      /* it is all in the other half's */
-    int32 PLUGIN_API getParameterCount() override { return antinode::KNOBS; }
+    tresult PLUGIN_API getMidiControllerAssignment(int32 bus, int16, CtrlNumber c, ParamID &k) override { if (bus || extra((ParamID)(antinode::CONTROL + c)) < 0) return kResultFalse; k = (ParamID)(antinode::CONTROL + c); return kResultTrue; }
+    int32 PLUGIN_API getParameterCount() override { return antinode::KNOBS + EXTRA; }
     tresult PLUGIN_API getParameterInfo(int32 i, ParameterInfo &q) override {
+      if (i >= antinode::KNOBS && i < antinode::KNOBS + EXTRA) { static const char *const names[] = { "Hi-hat pedal", "Snare hit place", "Ride hit place", "Tom hit place" }; static_assert(sizeof names / sizeof *names == EXTRA, "a name for each"); i -= antinode::KNOBS; q = {}; q.id = (ParamID)(antinode::CONTROL + antinode::CONTROLS[i]); put(names[i], q.title); put(names[i], q.shortTitle); return kResultOk; }
       if (i < 0 || i >= antinode::KNOBS) return kInvalidArgument; static Desk fresh; const int k = Desk::knobAt(i); q = {}; q.id = (ParamID)k; const std::string name = p.desk.title(k); put(name, q.title); put(name, q.shortTitle); q.stepCount = k == antinode::KIT_CHOICE ? (int32)antinode::presets().size() - 1 : antinode::isPad(k, antinode::MUTE) ? 1 : 0; q.defaultNormalizedValue = fresh.turned(k); q.unitId = 0; q.flags = ParameterInfo::kCanAutomate | (k == antinode::KIT_CHOICE ? ParameterInfo::kIsList : 0); return kResultOk;
     }
-    tresult PLUGIN_API getParamStringByValue(ParamID k, ParamValue x, String128 s) override { if (Desk::indexOf((int)k) < 0) return kResultFalse; put(p.desk.text((int)k, x), s); return kResultOk; }
-    tresult PLUGIN_API getParamValueByString(ParamID k, TChar *s, ParamValue &x) override { return Desk::indexOf((int)k) >= 0 && p.desk.read((int)k, narrow(s), x) ? kResultOk : kResultFalse; }
+    tresult PLUGIN_API getParamStringByValue(ParamID k, ParamValue x, String128 s) override { if (extra(k) >= 0) { put(std::to_string((int)std::lround(std::min(1., std::max(0., x)) * 127)), s); return kResultOk; } if (Desk::indexOf((int)k) < 0) return kResultFalse; put(p.desk.text((int)k, x), s); return kResultOk; }
+    tresult PLUGIN_API getParamValueByString(ParamID k, TChar *s, ParamValue &x) override { if (extra(k) >= 0) { const std::string t = narrow(s); char *end = nullptr; const long v = std::strtol(t.c_str(), &end, 10); if (end == t.c_str()) return kResultFalse; x = std::min(127l, std::max(0l, v)) / 127.; return kResultOk; } return Desk::indexOf((int)k) >= 0 && p.desk.read((int)k, narrow(s), x) ? kResultOk : kResultFalse; }
     static double steps(ParamID k) { return (int)k == antinode::KIT_CHOICE ? (double)antinode::presets().size() - 1 : 1; }
     ParamValue PLUGIN_API normalizedParamToPlain(ParamID k, ParamValue x) override { return x * steps(k); } ParamValue PLUGIN_API plainParamToNormalized(ParamID k, ParamValue v) override { return v / steps(k); }
-    ParamValue PLUGIN_API getParamNormalized(ParamID k) override { return Desk::indexOf((int)k) < 0 ? 0 : p.desk.turned((int)k); }
-    tresult PLUGIN_API setParamNormalized(ParamID k, ParamValue x) override { if (Desk::indexOf((int)k) < 0) return kResultFalse; p.desk.turnFromHost((int)k, std::min(1., std::max(0., x))); return kResultOk; }
+    ParamValue PLUGIN_API getParamNormalized(ParamID k) override { if (const int i = extra(k); i >= 0) return p.said[i]; return Desk::indexOf((int)k) < 0 ? 0 : p.desk.turned((int)k); }
+    tresult PLUGIN_API setParamNormalized(ParamID k, ParamValue x) override { if (const int i = extra(k); i >= 0) { p.said[i] = (float)std::min(1., std::max(0., x)); return kResultOk; } if (Desk::indexOf((int)k) < 0) return kResultFalse; p.desk.turnFromHost((int)k, std::min(1., std::max(0., x))); return kResultOk; }
     tresult PLUGIN_API setComponentHandler(IComponentHandler *h) override { if (h == p.handler) return kResultOk; if (h) h->addRef(); if (p.handler) p.handler->release(); if (p.handler2) p.handler2->release(); p.handler = h; p.handler2 = nullptr; if (h) h->queryInterface(IComponentHandler2_iid, (void **)&p.handler2); return kResultOk; }
     IPlugView *PLUGIN_API createView(FIDString name) override { return name && !std::strcmp(name, ViewType::kEditor) && *Pane::kind() ? new View(p.desk, static_cast<IComponent *>(&p)) : nullptr; }
   } settings{ *this };
@@ -94,7 +101,7 @@ class Antinode : public IComponent, public IAudioProcessor, public IProcessConte
   virtual ~Antinode() { settings.setComponentHandler(nullptr); desk.host = nullptr; }
   uint32 PLUGIN_API addRef() override { return (uint32)++refs; } uint32 PLUGIN_API release() override { const int n = --refs; if (!n) delete this; return (uint32)n; }
   tresult PLUGIN_API queryInterface(const TUID iid, void **o) override {
-    if (!o) return kInvalidArgument; *o = nullptr; if (IS(FUnknown) || IS(IPluginBase) || IS(IComponent)) *o = static_cast<IComponent *>(this); else if (IS(IAudioProcessor)) *o = static_cast<IAudioProcessor *>(this); else if (IS(IProcessContextRequirements)) *o = static_cast<IProcessContextRequirements *>(this); else if (IS(IEditController)) *o = static_cast<IEditController *>(&settings); if (!*o) return kNoInterface; addRef(); return kResultOk;
+    if (!o) return kInvalidArgument; *o = nullptr; if (IS(FUnknown) || IS(IPluginBase) || IS(IComponent)) *o = static_cast<IComponent *>(this); else if (IS(IAudioProcessor)) *o = static_cast<IAudioProcessor *>(this); else if (IS(IProcessContextRequirements)) *o = static_cast<IProcessContextRequirements *>(this); else if (IS(IEditController)) *o = static_cast<IEditController *>(&settings); else if (IS(IMidiMapping)) *o = static_cast<IMidiMapping *>(&settings); if (!*o) return kNoInterface; addRef(); return kResultOk;
   }
   /* what the desk tells the host */
   void begin(int k) override { if (handler) handler->beginEdit((ParamID)k); } void perform(int k, double x) override { if (handler) handler->performEdit((ParamID)k, x); } void end(int k) override { if (handler) handler->endEdit((ParamID)k); }
@@ -117,10 +124,10 @@ class Antinode : public IComponent, public IAudioProcessor, public IProcessConte
   tresult PLUGIN_API setupProcessing(ProcessSetup &s) override { if (s.symbolicSampleSize != kSample32 || !(s.sampleRate >= 16000 && s.sampleRate <= 768000)) return kResultFalse; rate = s.sampleRate; desk.offline(s.processMode == kOffline); return kResultOk; }
   tresult PLUGIN_API setProcessing(TBool s) override { if (!s) desk.silence(); return kResultOk; }
   tresult PLUGIN_API process(ProcessData &d) override {
-    score.clear(); if (d.inputEvents) for (int32 i = 0, n = d.inputEvents->getEventCount(); i < n; i++) { Event e; if (d.inputEvents->getEvent(i, e) != kResultOk) continue; if (e.type == Event::kNoteOnEvent) score.note(std::max(0, e.sampleOffset), e.noteOn.pitch, e.noteOn.velocity); else if (e.type == Event::kNoteOffEvent) score.note(std::max(0, e.sampleOffset), e.noteOff.pitch, 0); }
-    /* Where a note lands is changed at the sample the host says. Every other knob takes the last value of the block. A value holds until the next: a host that draws a step sends it, or so it should, as two points side by side, and one that does not is still understood. */
+    score.clear(); if (d.inputEvents) for (int32 i = 0, n = d.inputEvents->getEventCount(); i < n; i++) { Event e; if (d.inputEvents->getEvent(i, e) != kResultOk) continue; if (e.type == Event::kNoteOnEvent) score.note(std::max(0, e.sampleOffset), e.noteOn.pitch, e.noteOn.velocity); else if (e.type == Event::kNoteOffEvent) score.note(std::max(0, e.sampleOffset), e.noteOff.pitch, 0); else if (e.type == Event::kPolyPressureEvent) score.note(std::max(0, e.sampleOffset), e.polyPressure.pitch, e.polyPressure.pressure, antinode::GRAB); }
+    /* Where a note lands is changed at the sample the host says, and the pedal moves then. Every other knob takes the last value of the block. A value holds until the next: a host that draws a step sends it, or so it should, as two points side by side, and one that does not is still understood. */
     if (d.inputParameterChanges) for (int32 i = 0, n = d.inputParameterChanges->getParameterCount(); i < n; i++) if (IParamValueQueue *q = d.inputParameterChanges->getParameterData(i)) {
-      const int k = (int)q->getParameterId(); const int32 c = q->getPointCount(); for (int32 j = antinode::isSpot(k) ? 0 : std::max(0, c - 1); j < c; j++) { int32 at; ParamValue x; if (q->getPoint(j, at, x) != kResultTrue) continue; x = std::min(1., std::max(0., x)); if (!antinode::isSpot(k) || !score.place(std::max(0, at), k, x)) desk.turn(k, x); }
+      const int k = (int)q->getParameterId(), more = extra((ParamID)k); const bool exact = more >= 0 || antinode::isSpot(k); const int32 c = q->getPointCount(); for (int32 j = exact ? 0 : std::max(0, c - 1); j < c; j++) { int32 at; ParamValue x; if (q->getPoint(j, at, x) != kResultTrue) continue; x = std::min(1., std::max(0., x)); if (more >= 0) said[more] = (float)x; if (!exact || !score.place(std::max(0, at), k, x)) desk.turn(k, x); }
     }
     const auto unheard = [&] { for (int i = 0; i < score.size(); i++) if (score.all()[i].knob >= 0) desk.turn(score.all()[i].knob, score.all()[i].velocity); return kResultOk; };      /* nothing will be played, but what was turned stays turned */
     if (d.numSamples <= 0) { float none[1]; if (score.size()) desk.play(none, none, 0, score.all(), score.size()); return kResultOk; } if (d.numOutputs < 1 || !d.outputs || d.symbolicSampleSize != kSample32) return unheard();

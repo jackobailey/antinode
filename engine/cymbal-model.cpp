@@ -83,12 +83,16 @@ void placeOn(double r, const Cymbal &c, CymbalPlace &at) {
     const double u = q.x * r, d = u * u - q.m * q.m; at.h[i] = (d > 1 ? std::pow(d, -.25) * std::sqrt(q.x) * std::cos(std::sqrt(d) - q.m * std::acos(std::min(1., q.m / u)) + q.turn) : .25 * std::exp(-std::min(30., std::sqrt(std::max(0., -d)) * .8))) * .8;
   }
 }
-void strike(const Cymbal &c, double r, double angle, double force, uint64_t seed, const CymbalPlace &at, double *out, Crash &o) {
+/* What a foot does differently from a stick on the same closed pair, in dB for each band. Where the stick would click there is a thud instead, from 140 to 560 Hz, that is gone in a twentieth of a second. Measured on three pairs of hi-hats recorded both ways, at up to five strengths. */
+static const double FOOT[NB] = { -1, -1, -2, -2, -3.5, -3.5, -2.5, -2.5, -3.5, -3.5, -5, -5, -4, -4 };
+void strike(const Cymbal &c, double r, double angle, double force, uint64_t seed, const CymbalPlace &at, double *out, Crash &o, bool foot) {
   const CymbalSound &p = c.p; const CymbalBase &base = BASES[p.type]; r = clamp(r, .02, 1); const double hard = std::max(.02, force), v = hard > 1 ? 1 + .45 * (hard - 1) : hard; Luck rnd(seed);
   const double cup = cupOf(p), wide = BELL * (1 + cup), onBell = (1 - smooth(wide - .04, wide + .1, r)) * std::min(1., 2 * (1 + cup)), onEdge = smooth(.78, .95, r), onBow = 1 - onBell - onEdge, lower = .8 * std::log2(std::max(.4, 1 + cup)), amp = 25 * std::log10(v) + base.lift[0] * onBow + (base.lift[1] + 3 * cup) * onBell;
   const double more = (c.fit.rise - 25) * std::log10(v / .75); double norm = 0, sum[NB] = { 0 }; for (int b = 0; b < NB; b++) { const double x = BAND[b] - BAND[0]; norm += std::pow(10, -.6 * x); o.E[b] = std::pow(10, (amp + more + (-6 + c.fit.til * amp / 10) * x + base.zones[0][b] * onBow + (cup ? curve(base.zones[1], BAND[b] + lower) : base.zones[1][b]) * onBell) / 10); }
+  if (foot) for (int b = 0; b < NB; b++) o.E[b] *= std::pow(10, FOOT[b] / 10);
   const size_t n = c.modes.size(); for (size_t i = 0; i < n; i++) { const Pattern &q = c.modes[i]; const double s = at.h[i] * (q.m ? std::cos(q.m * (angle - q.axis) + (q.twin ? PI / 2 : 0)) : .7) + .06 * q.odd * (.5 + rnd()), e = even(s, q.expo); out[i] = e; sum[q.band] += e * e; }
   double by[NB]; for (int b = 0; b < NB; b++) by[b] = std::sqrt(o.E[b] / norm / (sum[b] + 1e-12)); for (size_t i = 0; i < n; i++) out[i] *= by[c.modes[i].band]; for (double &e : o.E) e /= norm; o.keep = 1 - .05 * onBow - .12 * onEdge * v;
+  if (foot) { const double thud = .0032 * std::pow(v / .75, 1.5); for (int i = 0; i < TICKS; i++) { const double f = 140 * std::pow(4, (i + rnd()) / TICKS), q = thud * (.5 + rnd()) * (rnd() < .5 ? -1 : 1), lean = .3 * (rnd() - .5); o.tap[i] = { f, 55, q * (1 - lean), q * (1 + lean) }; } return; }
   const double g = .035 * std::pow(v / .75, 1.3) * (1 - .5 * onEdge); const double wooden = g * std::pow(10, c.fit.stick[0] / 20), step = std::pow(10, (c.fit.stick[2] - c.fit.stick[1]) / 480); double quick = g * .22 * std::pow(10, c.fit.stick[1] / 20); static const double wood[3][3] = { { 1130, .5, .03 }, { 2870, .8, .022 }, { 4900, .6, .016 } }; int k = 0;
   for (const auto &w : wood) { const double f = w[0] * (.99 + .02 * rnd()); o.tap[k++] = { f, 6.9 / w[2], wooden * w[1], wooden * w[1] }; }
   for (int i = 0; i < 24; i++) { const double f = 2500 * std::pow(4.5, (i + rnd()) / 24), s = rnd() < .5 ? -1 : 1, q = quick * (.4 + rnd()), R = s * q * (.7 + .6 * rnd()); o.tap[k++] = { f, 900, s * q, R }; quick *= step; }

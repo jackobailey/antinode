@@ -23,7 +23,7 @@ void placeOn(double r, const Cymbal &, CymbalPlace &);
 struct Tick { double f, alpha, L, R; };
 constexpr int TICKS = 27, MOST_MODES = 1024;
 struct Crash { double E[NB], keep; Tick tap[TICKS]; };
-/* amp: how far each sine is to swing, one for each pattern. */
-void strike(const Cymbal &, double r, double angle, double force, uint64_t seed, const CymbalPlace &, double *amp, Crash &);
+/* amp: how far each sine is to swing, one for each pattern. foot: no stick, but the two halves of a hi-hat clapped together. */
+void strike(const Cymbal &, double r, double angle, double force, uint64_t seed, const CymbalPlace &, double *amp, Crash &, bool foot = false);
 double height(int m, int n, double r);
 }
