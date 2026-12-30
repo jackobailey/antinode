@@ -1,4 +1,4 @@
-"""Makes docs/images out of what tools/pictures.js took and tools/cover.js drew: python3 tools/pictures.py <folder>. Needs pillow, fonttools and brotli."""
+"""Makes docs/images out of what tools/pictures.js took: python3 tools/pictures.py <folder>. Needs pillow, fonttools and brotli."""
 import re, sys, pathlib
 from PIL import Image, ImageChops, ImageDraw
 from fontTools.ttLib import TTFont
@@ -9,7 +9,6 @@ here = pathlib.Path(__file__).parent.parent; src = pathlib.Path(sys.argv[1]); ou
 INK, PAPER, RED = '#161616', '#f4f4f2', '#e02b18'
 def rounded(im, r):
     m = Image.new('L', (im.width * 4, im.height * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), r * 4, fill=255); m = m.resize(im.size, Image.LANCZOS); im = im.convert('RGBA'); im.putalpha(m); return im
-im = rounded(Image.open(src / 'cover.png').convert('RGB'), 24); im.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(out / 'video.png', optimize=True)
 d = re.search(r' d="([^"]+)"', (src / 'name.svg').read_text())[1]
 # The name: black on white for a light page, white on a dark one. Some places show the light page's picture on a dark page, so that one brings its own white with it.
 # PNGs, not SVGs: some browsers' own dark modes turn SVGs inside out, which made the white name the colour of the page.

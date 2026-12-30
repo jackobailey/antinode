@@ -13,12 +13,12 @@
 
 <sub>Mac: VST®3 and Audio Unit, macOS 11 or later (Apple or Intel)<br>Windows: VST3, Windows 10 or 11, 64-bit (Intel or AMD)</sub>
 
-[![Downloads](https://img.shields.io/github/downloads/jackobailey/antinode/total?style=flat-square&label=downloads&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases)
-[![Version](https://img.shields.io/github/v/release/jackobailey/antinode?style=flat-square&label=version&color=e02b18&labelColor=161616)](https://github.com/jackobailey/antinode/releases/latest)
+[![Downloads: all versions](https://img.shields.io/badge/downloads-all_versions-e02b18?style=flat-square&labelColor=161616)](https://github.com/jackobailey/antinode/releases)
+[![Version 0.1.1](https://img.shields.io/badge/version-0.1.1-e02b18?style=flat-square&labelColor=161616)](https://github.com/jackobailey/antinode/releases/latest)
 
 <br>
 
-<a href="https://www.youtube.com/watch?v=gPuhF3Gwdj0"><img src="docs/images/video.png" alt="Watch the video on YouTube: Antinode, real drums, no samples" width="964"></a>
+<a href="https://www.youtube.com/watch?v=gPuhF3Gwdj0"><img src="docs/images/video.png" alt="Watch the video on YouTube: Antinode, a drum and cymbal synth for Mac and Windows" width="964"></a>
 
 </div>
 
