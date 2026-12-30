@@ -4,12 +4,14 @@
 
 [How to install it](https://github.com/jackobailey/antinode#install). If you already have Antinode, install this one the same way, over the old one. Your kits are kept.
 
-New in 0.1.2:
+New in 0.1.3: play it with an electronic drum kit.
 
-- Automate where each drum and cymbal is hit. Every pad has a hit position (from the middle to the edge) and a hit direction, and each note lands exactly where your automation is at that moment.
-- Automate the nodes: all twelve levels of each drum, and all seven of each cymbal.
-- The window follows your automation. Clicking a drum somewhere new tells your music program, so you can record it too.
+- The hi-hat opens and closes with your foot, and what is already ringing follows.
+- Grab a cymbal and it stops.
+- If your kit can tell where you hit, the snare, the toms and the ride sound as they do in that place. Rims, edges and bells play those parts of the same drum or cymbal.
 
-The new controls are at the end of the plugin's list in your music program. Some programs only send automation every few milliseconds, so draw a change just ahead of the note it is for.
+Choose your kit as the MIDI input of the track Antinode is on, and press the hi-hat pedal: that turns on **e-kit input**, a new switch at the top of the window. [Settings, notes and what to do if something is not right](https://github.com/jackobailey/antinode/blob/main/docs/drum-kits.md).
 
-Songs made with 0.1.1 open and sound the same.
+It has been tried with over a thousand recordings of drummers playing a Roland kit, but not yet with a kit plugged in. If yours does something odd, please [say so](https://github.com/jackobailey/antinode/issues), with the name of the kit.
+
+Songs made with earlier versions open and sound the same.
