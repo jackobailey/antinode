@@ -29,9 +29,9 @@
 
 ## How it works
 
-When you hit a drum, some parts of the drum skin move, the *antinodes*, and some of them stay still, the *nodes*. Each has its own pitch, which depends on the size of the drum, the tension of its skin, and the air that it contains inside. Real drums are so expressive because hitting them in different places affect how loud each pitch will be.
+When you hit a drum, some parts of the drum skin move, the *antinodes*, and some of them stay still, the *nodes*. Each has its own pitch, which depends on the size of the drum, the tension of its skin, and the air inside it. Real drums are so expressive because hitting them in different places affects how loud each pitch will be.
 
-Antinode brings the same logic to a drum machine. The software uses the drums dimensions and settings to compute the pitches for each hit, then uses additive synthesis to build each sound up, bit by bit. The result is an infinitely customisable drum kit that can sound as real or synthetic as you like.
+Antinode brings the same logic to a drum machine. The software uses the drum's dimensions and settings to compute the pitches for each hit, then uses additive synthesis to build each sound up, bit by bit. The result is an infinitely customisable drum kit that can sound as real or synthetic as you like.
 
 
 ## What you can do with it
@@ -41,7 +41,7 @@ Antinode brings the same logic to a drum machine. The software uses the drums di
 - **Start from twenty kits**, from rock, punk and metal to funk, reggae and bebop, most in a room of their own.
 - **Move the microphones.** The kit stands in a room whose size, walls and ceiling you can change.
 - **Make a kit your own.** Add and remove drums, turn almost any knob from your music program, and save kits under your own names.
-- **Mix it yourself.** Switch on separate outputs, and every drum, every cymbal and the room microphones get [a channel of their own](#a-channel-for-each-drum) in your music program.
+- **Mix it yourself.** Switch on separate outputs, and every drum, every cymbal and the room microphones get a channel of their own in your music program.
 - **Keep your computer free.** It's made to be light: the sound of a busy beat takes about 1.5% of one core of a 2.1 GHz processor.
 
 <br>
@@ -52,7 +52,7 @@ Antinode brings the same logic to a drum machine. The software uses the drums di
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.png"><img src="docs/images/room-light.png" alt="The room page: a floor plan with the kit and four microphones"></picture></td>
 </tr>
 <tr>
-<td><b>Nodes.</b> A drum skin rings out in many ways at once. See each one, and tweak until its perfect.</td>
+<td><b>Nodes.</b> A drum skin rings out in many ways at once. See each one, and tweak until it's perfect.</td>
 <td><b>Room.</b> Drag microphones around the floor, make the room bigger, or make the walls harder to perfect your sound.</td>
 </tr>
 </table>
@@ -79,7 +79,7 @@ Antinode brings the same logic to a drum machine. The software uses the drums di
 <summary><b>Where are my kits?</b></summary>
 <br>
 
-When you save a kit, it gets saved as a small file that you can backup or share.
+When you save a kit, it gets saved as a small file that you can back up or share.
 
 - Mac: `~/Library/Application Support/Antinode/Kits`
 - Windows: `%APPDATA%\Antinode\Kits`
