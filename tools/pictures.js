@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), { execFileSync } = require('child_pr
   for (const look of ['light', 'dark']) {
     const p = await b.newPage({ viewport: { width: 964, height: 568 }, deviceScaleFactor: 2 }); await p.goto('about:blank'); await p.setContent(html); await p.waitForFunction(() => window.antinode?.state); if ((await p.evaluate(() => document.documentElement.dataset.look) === 'black') !== (look === 'dark')) await p.locator('#look').click();
     fs.writeFileSync(out + 'name.svg', await p.evaluate(() => document.querySelector('#name').innerHTML));
-    for (const [tab, name] of [['sound', 'sound'], ['patterns', 'nodes'], ['room', 'room']]) { await p.locator(`[data-tab=${tab}]`).click(); await p.mouse.move(480, 14); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(3200); await p.screenshot({ path: `${out}${name}-${look}.png` }); } await p.close();
+    await p.mouse.move(480, 14); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(3200); await p.screenshot({ path: `${out}sound-${look}.png` }); await p.close();
   }
   await b.close(); fs.rmSync(dir, { recursive: true });
 })();

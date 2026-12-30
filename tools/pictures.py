@@ -9,7 +9,7 @@ here = pathlib.Path(__file__).parent.parent; src = pathlib.Path(sys.argv[1]); ou
 INK, PAPER, RED = '#161616', '#f4f4f2', '#e02b18'
 def rounded(im, r):
     m = Image.new('L', (im.width * 4, im.height * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), r * 4, fill=255); m = m.resize(im.size, Image.LANCZOS); im = im.convert('RGBA'); im.putalpha(m); return im
-for name in ('sound', 'nodes', 'room'):
+for name in ('sound',):
     for look in ('light', 'dark'):
         im = rounded(Image.open(src / f'{name}-{look}.png').convert('RGB'), 24); im.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(out / f'{name}-{look}.png', optimize=True)
 d = re.search(r' d="([^"]+)"', (src / 'name.svg').read_text())[1]

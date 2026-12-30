@@ -34,28 +34,67 @@ When you hit a drum, some parts of the drum skin move, the *antinodes*, and some
 Antinode brings the same logic to a drum machine. The software uses the drum's dimensions and settings to compute the pitches for each hit, then uses additive synthesis to build each sound up, bit by bit. The result is an infinitely customisable drum kit that can sound as real or synthetic as you like.
 
 
-## What you can do with it
+## Features
 
-- **Hit a drum anywhere.** The middle and the edge of a real drum sound different, and they do here too. Click where you want the stick to land.
-- **Change its size.** The pitch follows, as it would if you built a bigger drum.
-- **Start from twenty kits**, from rock, punk and metal to funk, reggae and bebop, most in a room of their own.
-- **Move the microphones.** The kit stands in a room whose size, walls and ceiling you can change.
-- **Make a kit your own.** Add and remove drums, turn almost any knob from your music program, and save kits under your own names.
-- **Mix it yourself.** Switch on separate outputs, and every drum, every cymbal and the room microphones get a channel of their own in your music program.
-- **Keep your computer free.** It's made to be light: the sound of a busy beat takes about 1.5% of one core of a 2.1 GHz processor.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hit-dark.gif"><img src="docs/images/hit-light.gif" align="right" width="360" vspace="12" alt="The pointer hits a rack tom in the middle, halfway out and near the edge, and the skin ripples in a different pattern each time"></picture>
 
-<br>
+### Hit a drum anywhere
 
-<table>
-<tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nodes-dark.png"><img src="docs/images/nodes-light.png" alt="The nodes page: twelve small drumheads, each showing one way the skin vibrates and its pitch"></picture></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.png"><img src="docs/images/room-light.png" alt="The room page: a floor plan with the kit and four microphones"></picture></td>
-</tr>
-<tr>
-<td><b>Nodes.</b> A drum skin rings out in many ways at once. See each one, and tweak until it's perfect.</td>
-<td><b>Room.</b> Drag microphones around the floor, make the room bigger, or make the walls harder to perfect your sound.</td>
-</tr>
-</table>
+The middle and the edge of a real drum sound different, and they do here too. Click where you want the stick to land.
+
+<br clear="all">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/size-dark.gif"><img src="docs/images/size-light.gif" align="right" width="360" vspace="12" alt="The size slider moves from 41 to 65 cm and the floor tom grows and drops to 39 Hz, then moves to 24 cm and the drum shrinks and rises to 121 Hz"></picture>
+
+### Change its size
+
+The pitch follows, as it would if you built a bigger drum.
+
+<br clear="all">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kits-dark.gif"><img src="docs/images/kits-light.gif" align="right" width="360" vspace="12" alt="The kit changes from rock to metal, funk, fusion, heavy and big band while a beat plays, with different drums and cymbals in each"></picture>
+
+### Start from twenty kits
+
+They run from rock, punk and metal to funk, reggae and bebop, most in a room of their own.
+
+<br clear="all">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nodes-dark.gif"><img src="docs/images/nodes-light.gif" align="right" width="360" vspace="12" alt="On the nodes page, one node is turned down and another up, and the floor tom shows the pattern of each"></picture>
+
+### See the nodes
+
+A drum skin rings out in many ways at once. See each one, and tweak until it's perfect.
+
+<br clear="all">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.gif"><img src="docs/images/room-light.gif" align="right" width="360" vspace="12" alt="On the room page, a pair of microphones is dragged towards the kit and back while sound spreads out from the snare and bounces off the walls"></picture>
+
+### Move the microphones
+
+The kit stands in a room. Drag microphones around the floor, make the room bigger, or make the walls harder to perfect your sound.
+
+<br clear="all">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/own-dark.gif"><img src="docs/images/own-light.gif" align="right" width="360" vspace="12" alt="A floor tom is added to the grunge kit, which is then saved as my kit"></picture>
+
+### Make a kit your own
+
+Add and remove drums, turn almost any knob from your music program, and save kits under your own names.
+
+<br clear="all">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/outputs-dark.gif"><img src="docs/images/outputs-light.gif" align="right" width="360" vspace="12" alt="The separate outputs switch is turned on, and channel numbers appear on the crash and the ride"></picture>
+
+### Mix it yourself
+
+Switch on separate outputs, and every drum, every cymbal and the room microphones get a channel of their own in your music program.
+
+<br clear="all">
+
+### Keep your computer free
+
+It's made to be light: the sound of a busy beat takes about 1.5% of one core of a 2.1 GHz processor.
 
 ## Install
 
