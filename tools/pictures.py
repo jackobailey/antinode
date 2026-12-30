@@ -1,6 +1,6 @@
 """Makes docs/images out of what tools/pictures.js took: python3 tools/pictures.py <folder>. Needs pillow, fonttools and brotli."""
 import re, sys, pathlib
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -13,10 +13,14 @@ for name in ('sound', 'nodes', 'room'):
     for look in ('light', 'dark'):
         im = rounded(Image.open(src / f'{name}-{look}.png').convert('RGB'), 24); im.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(out / f'{name}-{look}.png', optimize=True)
 d = re.search(r' d="([^"]+)"', (src / 'name.svg').read_text())[1]
-# Black on white for a light page, white on a dark one. Some places show the light page's picture on a dark page, so that one brings its own white with it.
-name = lambda ink, under='': f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -4 57 15" width="570" height="150"><title>Antinode</title>{under}<path d="{d}" fill="none" stroke="{ink}" stroke-width=".82" stroke-linecap="round"/></svg>\n'
-(out / 'antinode-dark.svg').write_text(name('#fff'))
-(out / 'antinode-light.svg').write_text(name('#000', '<rect x="-5" y="-4" width="57" height="15" rx="1.2" fill="#fff"/>'))
+# The name: black on white for a light page, white on a dark one. Some places show the light page's picture on a dark page, so that one brings its own white with it.
+# PNGs, not SVGs: some browsers' own dark modes turn SVGs inside out, which made the white name the colour of the page.
+def name(ink, paper, z=36, fine=4):
+    big = z * fine; m, back = Image.new('L', (57 * big, 15 * big), 0), Image.new('L', (57 * big, 15 * big), 0); pen = ImageDraw.Draw(m)
+    for x, y in re.findall(r'M([-\d.]+) ([-\d.]+)h', d): x, y = (float(x) + 5.005) * big, (float(y) + 4) * big; pen.ellipse((x - .41 * big, y - .41 * big, x + .41 * big, y + .41 * big), fill=255)
+    if paper is not None: ImageDraw.Draw(back).rounded_rectangle((0, 0, back.width - 1, back.height - 1), 1.2 * big, fill=255)
+    m, back = m.reduce(fine), back.reduce(fine); return Image.merge('LA', (Image.composite(Image.new('L', m.size, ink), Image.new('L', m.size, ink if paper is None else paper), m), ImageChops.lighter(m, back)))
+name(255, None).save(out / 'antinode-dark.png', optimize=True); name(0, 255).save(out / 'antinode-light.png', optimize=True)
 f = instantiateVariableFont(TTFont(here / 'plugin/window/HostGrotesk.woff2'), {'wght': 500}); glyphs, cmap, em = f.getGlyphSet(), f.getBestCmap(), f['head'].unitsPerEm
 def words(text, x, y, size):
     z, pen = size / em, SVGPathPen(glyphs, lambda v: f'{v:.2f}'.rstrip('0').rstrip('.'))
