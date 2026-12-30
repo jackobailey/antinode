@@ -40,7 +40,7 @@ struct Made final : Bank {
   Synth s; size_t all;
   explicit Made(size_t memory) : s(), all(memory) {
     s.arena = (unsigned char *)::calloc(memory + 64, 1); if (!s.arena) throw std::bad_alloc(); s.next = (unsigned char *)(((uintptr_t)s.arena + 63) & ~(uintptr_t)63); s.end = s.next + memory;
-    box = s.get_box(); outL = s.get_L(); outR = s.get_R(); outT = s.get_T(); heard = s.get_heard(); what = s.get_what();
+    box = s.get_box(); outL = s.get_L(); outR = s.get_R(); outT = s.get_T(); heard = s.get_heard(); own = s.get_own(); what = s.get_what();
   }
   ~Made() override { while (Synth::Extra *e = s.extra) { s.extra = e->before; ::free(e); } ::free(s.arena); }
   void begin(double r) override { s.begin(r); }
@@ -65,6 +65,9 @@ struct Made final : Bank {
   int room(int n, int q) override { return s.new_room(n, q); }
   bool fading() override { return s.fading(); }
   int wall() override { return s.next_wall(); }
+  void way(int i, int o) override { s.set_way(i, o); }
+  void open(int which) override { s.set_open(which); }
+  int sounding() override { return s.get_sounding(); }
   int step() override { return s.step(); }
   int levels() override { return s.levels(); }
   int count() override { return s.count(); }

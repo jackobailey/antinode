@@ -10,18 +10,20 @@
 #include <vector>
 namespace antinode {
 constexpr int MOST = 12;                                             /* pieces in a kit */
+/* Outputs beside the main one: one for each sort of drum, as far as there are enough, and the last for the room. As many as there can be pieces, so that every piece has one. The names are the host's to show, and never change with the kit. */
+constexpr int OUTS = MOST + 1; extern const char *const OUT_NAMES[OUTS];
 /* The band-pass filters of the cymbals' combs. The same for every cymbal, and only the sample rate matters. */
 struct Filters { double rate = 0, co[(NB - COMBED) * 20], leak[(NB - COMBED) * NB], K[NB], mid[NB]; void make(double rate); };      /* K: how much of an even noise each comb band lets through. leak: how much of that comes from where each of the bands is */
 
 struct Sitting { DrumPlace drum; CymbalPlace cymbal; };              /* what a hit in one place needs worked out ahead */
 struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id = 0; };      /* id: no two are ever the same */
 struct Seen {                                                        /* one piece, as the sound sees it */
-  uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
+  uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1, out = 0; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum;
   float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0;
   double main() const { return drum ? dm->mainF() : cm->main; }
 };
-struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; signed char stand[128]; };      /* keys: for each different drum in the kit, the piece that hums for it. stand: which row a note plays when no drum has it, or -1 */
+struct Shot { std::vector<Seen> rows; std::vector<int> keys; double ring = 0, volume = .8; Faders faders{}; bool apart = false; signed char stand[128]; };      /* keys: for each different drum in the kit, the piece that hums for it. stand: which row a note plays when no drum has it, or -1 */
 struct Echo { std::vector<float> l, r; };
 
 /* ---------- What can be turned ----------
@@ -36,7 +38,7 @@ struct Row {
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; uint32_t model = 0; bool stale = true; std::shared_ptr<const Sitting> at; uint32_t atModel = 0; double atR = -1; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; double humLevel = -1; uint32_t humModel = 0, plateModel = 0;
   int type() const { return drum ? d.type : c.type; } const char *typeId() const { return drum ? drumBase(d.type).id : cymbalBase(c.type).id; }
 };
-struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; };
+struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; bool apart = false; };      /* apart: each piece on an output of its own. Like the volume it belongs to the song and not to the kit */
 struct Preset { std::string id, name, family; Json json; };
 const std::vector<Preset> &presets();
 
@@ -44,7 +46,7 @@ class Kit {
  public:
   Kit();
   Settings S; std::vector<Row> rows; std::string kit = "rock"; Json own, view; bool edited = false; int sel = 0;
-  bool load(int preset);                                             /* one of the built-in ones, in its own room. Volume and spill are left alone */
+  bool load(int preset);                                             /* one of the built-in ones, in its own room. Volume, spill and the outputs are left alone */
   bool restore(const Json &, bool keep);                             /* keep: this is the same kit a little changed, so what has not changed rings on */
   Json state() const;
   int preset() const;
@@ -54,6 +56,7 @@ class Kit {
   void setPart(int row, int i, double v);
   std::string rowName(int row) const;
   House house() const { return houseOf(S.space, S.walls, S.ceiling); }
+  std::vector<int> outs() const;                                     /* which output each row has when they are apart, from 1 */
   int standIn(int note) const;                                       /* for a note no drum has: the row that plays it, or -1 */
   std::shared_ptr<Shot> shot(const Filters &);                       /* rebuilds what has changed */
   void refit() { for (Row &w : rows) w.plateModel = 0; }            /* after the sample rate has changed */

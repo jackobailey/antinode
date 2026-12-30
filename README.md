@@ -37,6 +37,7 @@ There are no samples in it. Every hit is worked out from how real skins and cymb
 - **Start from twenty kits**, from rock, punk and metal to funk, reggae and bebop, most in a room of their own.
 - **Move the microphones.** The kit stands in a room whose size, walls and ceiling you can change.
 - **Make a kit your own.** Add and remove drums, turn almost any knob from your music program, and save kits under your own names.
+- **Mix it yourself.** Switch on separate outputs, and every drum, every cymbal and the room microphones get [a channel of their own](#a-channel-for-each-drum) in your music program.
 - **Keep your computer free.** It's made to be light: the sound of a busy beat takes about 1.5% of one core of a 2.1 GHz processor.
 
 <br>
@@ -82,6 +83,31 @@ Antinode follows the usual drum map, so drum pads and drum clips work as they ar
 | C2 (48) | Rack tom | D♯2 (51) | Ride |
 
 These are the notes of the rock kit. The button with a note on it shows, and changes, the note of the drum you have picked. Some programs call note 36 C2 rather than C1.
+
+## A channel for each drum
+
+Antinode plays the whole kit through one stereo output, already mixed. To put your own EQ or effects on a single drum, turn on **separate outputs** at the top right of the window. Each drum and cymbal then has its own stereo output, and its pad shows which channels those are.
+
+| Channels | What is on them | Channels | What is on them |
+| :--- | :--- | :--- | :--- |
+| 1–2 | The main output | 19–20 | Crash 1 |
+| 3–4 | Bass drum | 21–22 | Crash 2 |
+| 5–6 | Snare | 23–24 | Ride |
+| 7–16 | Toms 1 to 5, two channels each | 25–26 | Other cymbals |
+| 17–18 | Hi-hats | 27–28 | Room microphones and echo |
+
+The snare is on the snare's channels in every kit, so your settings still fit when you change kits. The overhead microphones have no channel of their own: what they hear of a drum goes with that drum. Whatever your program doesn't pick up from its own output stays in the main one, so nothing goes missing.
+
+Then your music program has to listen to those outputs:
+
+- **Ableton Live:** make an audio track for each drum. Under **Audio From**, choose the track Antinode is on, and below that the output. Set **Monitor** to **In**.
+- **Logic Pro:** choose the multi-output version when you add Antinode to a track. In the Mixer, press the **+** on its channel strip once for each extra output.
+- **Cubase:** open **Studio > VST Instruments**, choose **Activate Outputs** and tick the ones you want.
+- **Reaper:** use **Track > Insert virtual instrument on new track**, and say yes when it offers to make the extra tracks.
+- **Studio One:** in the console, click Antinode in the list of instruments and tick the outputs you want.
+- **GarageBand** takes only the main output of any plugin, so the switch changes nothing there.
+
+These are the steps those programs or other plugin makers describe. If one doesn't match what you see, please [say so](https://github.com/jackobailey/antinode/issues).
 
 ## Where it works
 

@@ -200,7 +200,7 @@ typedef struct {
   float *buf, g[COMBS], lp[COMBS], z[4][8][4]; double pole, P[NB], K[NB], G1[NB], W[NB], A[NB], loss[NB];
 } Plate;
 typedef struct { int from, mic, late; float g; } Path;
-typedef struct { int used, seated, gone, at, idle, np, no, nn, drum; double taut, turn, left, right, near, carry, air, blend; float *a, *b; Path P[32], O[32], N[32]; Plate *plate; Hum *hum; } Piece;
+typedef struct { int used, seated, gone, at, idle, np, no, nn, drum, way, goes, went; double slide; double taut, turn, left, right, near, carry, air, blend; float *a, *b; Path P[32], O[32], N[32]; Plate *plate; Hum *hum; } Piece;
 typedef struct { double x, y, c, s, w0, a, d, e, g, delay, onset, w, f, big; float L, R, up, round; int begun, low; } Part;
 typedef struct { int id, n[4], dead, wires, bytes; Piece *seat, *drum; double t, off, release, glide, energy, choke, choked, loud, size, tune, tuneTo, main; Part *P; } Voice;
 typedef struct { double x, y, c, s, a; float L, R; int wait; } Tick;
@@ -215,6 +215,15 @@ OUT(outR) float *get_R(void) { return outR; }
 OUT(outT) float *get_T(void) { return outT; }
 OUT(heard) float *get_heard(void) { return &heard[0][0]; }
 OUT(what) uint8_t *get_what(void) { return what; }
+
+/* ---------- Outputs ----------
+   Everything usually goes into one mix. On top of that there are outputs for one piece each, with all that its close mic and the overheads hear of it, and a last one for the room mics and the echo.
+   way says which output a piece has, from 1, or 0 for none, and open which of them are in use. What has none, or one that is not in use, stays in the mix: so whatever is in use, all of them together are the mix.
+   Something that is ringing slides from one to the other over eight blocks, a hundredth of a second, and does not break off. */
+#define OWN 12
+static float own[OWN + 1][2][STEP], part[OWN][6][STEP], sliding[6][STEP], *ear[6]; static double ownCut[OWN][4], roomWas, roomNow; static int openOnes, filling, tailing, sounding, lately;      /* part: a piece's close mic, left and right, and what the overheads get of it, two ways (see mixTo). ear: where the far mics are added up. lately: how long ago there was a sound */
+OUT(own) float *get_own(void) { return &own[0][0][0]; }
+OUT(sounding) int get_sounding(void) { return sounding; }            /* which of them have something in them now */
 
 /* box holds, for each comb band, five numbers for each of four filter sections, and then how much of an even noise gets into it from where each of the bands is. They only depend on the sample rate. */
 OUT(begin) void begin(double r) {
@@ -568,24 +577,44 @@ OUT(silence) void silence(void) {
 }
 
 /* ---------- Microphones ---------- */
+static int silent(const Piece *s) {
+  for (int i = 0; i < nt; i++) if (taps[i]->seat == s) return 0; for (int i = 0; i < nv; i++) if (voices[i]->seat == s) return 0; return !(s->plate && s->plate->on) && !(s->hum && s->hum->on) && s->idle >= LONG;
+}
+static int goal(const Piece *s) { return s->way && openOnes >> (s->way - 1) & 1 ? s->way : 0; }
+/* What makes no sound has nothing to slide: its next hit is on the right output from the start. */
+static void settle(void) { for (int i = 0; i < PIECES; i++) { Piece *s = piece + i; if (s->used && silent(s)) { s->goes = goal(s); s->slide = 0; } } if (!lately) roomWas = roomNow = openOnes >> OWN & 1; }
+OUT(way) void set_way(int i, int o) { piece[i].way = o; settle(); }
+OUT(open) void set_open(int which) { openOnes = which; settle(); }
+/* The six sums a piece is added to: its close mic, left and right, then the far mics. The room's two are the same for all. */
+static void towards(int way, float **to) {
+  if (!way) { to[0] = sumL; to[1] = sumR; to[2] = far[0]; to[3] = far[1]; to[4] = far[4]; to[5] = far[5]; return; }
+  float (*p)[STEP] = part[way - 1]; if (!(filling >> (way - 1) & 1)) { filling |= 1 << (way - 1); blank(p, sizeof part[0]); } for (int i = 0; i < 6; i++) to[i] = p[i];
+}
 static void readPaths(Piece *s, const Path *P, int n, int pos, double g0, double slope) {
   for (int i = 0; i < n; i++) {
-    const Path *p = P + i; float *M = far[p->mic]; const float *B = (p->from ? s->b : s->a) + ((pos - p->late) & WRAP);
+    const Path *p = P + i; float *M = ear[p->mic]; const float *B = (p->from ? s->b : s->a) + ((pos - p->late) & WRAP);
     if (!slope) { v4 g = ALL((float)(p->g * g0)); if (i + 1 < n && P[i + 1].mic == p->mic) { const Path *q = P + ++i; const float *D = (q->from ? s->b : s->a) + ((pos - q->late) & WRAP); v4 h = ALL((float)(q->g * g0)); for (int k = 0; k < STEP; k += 4) SAVE(M + k, ADD(LOAD(M + k), ADD(MUL(LOAD(B + k), g), MUL(LOAD(D + k), h)))); } else for (int k = 0; k < STEP; k += 4) SAVE(M + k, ADD(LOAD(M + k), MUL(LOAD(B + k), g))); }
     else { double d = p->g * slope / STEP; v4 g = ADD(ALL((float)(p->g * g0)), MUL(LOAD(RAMP), ALL((float)d))), e = ALL((float)(d * 4)); for (int k = 0; k < STEP; k += 4) { SAVE(M + k, ADD(LOAD(M + k), MUL(LOAD(B + k), g))); g = ADD(g, e); } }
   }
 }
-static void hear(Piece *s) {
+static void gather(Piece *s, float *toL, float *toR) {
   int d = s->drum, pos = s->at; const v4 half = ALL((float)(.5 * s->air)); for (int k = 0; k < STEP; k += 4) { v4 l = LOAD(quickL + k), r = LOAD(quickR + k); SAVE(busL + k, ADD(LOAD(busL + k), l)); SAVE(busR + k, ADD(LOAD(busR + k), r)); if (d) { v4 q = MUL(ADD(l, r), half); SAVE(above + k, ADD(LOAD(above + k), q)); SAVE(around + k, ADD(LOAD(around + k), q)); } }
   if (!d && s->blend > 0) { const v4 own = ALL((float)root(1 - s->blend * s->blend)), other = ALL((float)s->blend); for (int k = 0; k < STEP; k += 4) { v4 l = LOAD(busL + k), r = LOAD(busR + k); SAVE(busL + k, ADD(MUL(l, own), MUL(r, other))); SAVE(busR + k, ADD(MUL(r, own), MUL(l, other))); } }
   const float *A = d ? above : busL, *B = d ? around : busR; float *a = s->a + pos, *b = s->b + pos; v4 l = ALL((float)(s->left * s->near)), r = ALL((float)(s->right * s->near)), c = ALL((float)s->carry), loud = ALL(0);
   for (int k = 0; k < STEP; k += 4) {
-    SAVE(sumL + k, ADD(LOAD(sumL + k), MUL(LOAD(busL + k), l))); SAVE(sumR + k, ADD(LOAD(sumR + k), MUL(LOAD(busR + k), r))); v4 x = MUL(LOAD(A + k), c), y = MUL(LOAD(B + k), c); SAVE(a + k, x); SAVE(b + k, y); loud = ADD(loud, ADD(MUL(x, x), MUL(y, y)));
+    SAVE(toL + k, ADD(LOAD(toL + k), MUL(LOAD(busL + k), l))); SAVE(toR + k, ADD(LOAD(toR + k), MUL(LOAD(busR + k), r))); v4 x = MUL(LOAD(A + k), c), y = MUL(LOAD(B + k), c); SAVE(a + k, x); SAVE(b + k, y); loud = ADD(loud, ADD(MUL(x, x), MUL(y, y)));
     SAVE(wash + k, ADD(LOAD(wash + k), d ? y : MUL(ADD(x, y), ALL(.7071f))));
   }
   if (!pos) { __builtin_memcpy(s->a + LONG, s->a, STEP * 4); __builtin_memcpy(s->b + LONG, s->b, STEP * 4); }      /* the start again after the end, so that reading never has to stop and go back */
   float q[4]; SAVE(q, loud); s->idle = (double)q[0] + q[1] + q[2] + q[3] > 1e-13 ? 0 : s->idle + STEP; s->at = (pos + STEP) & WRAP; if (!s->np) return;
   if (s->no) { readPaths(s, s->O, s->no, pos, 1 - s->turn, -1. / 8); readPaths(s, s->P, s->np, pos, s->turn, 1. / 8); s->turn += 1. / 8; if (s->turn > .999) { s->no = 0; if (s->nn) { __builtin_memcpy(s->O, s->P, sizeof s->P); __builtin_memcpy(s->P, s->N, sizeof s->N); s->no = s->np; s->np = s->nn; s->nn = 0; s->turn = 0; } } } else readPaths(s, s->P, s->np, pos, 1, 0);
+}
+static void hear(Piece *s) {
+  float *to[6]; const int next = goal(s); if (!(s->slide > 0) && next != s->goes) { s->went = s->goes; s->goes = next; s->slide = 1; } const int moves = s->slide > 0;
+  if (moves) { blank(sliding, sizeof sliding); for (int i = 0; i < 6; i++) to[i] = sliding[i]; } else towards(s->goes, to);
+  ear[0] = to[2]; ear[1] = to[3]; ear[2] = far[2]; ear[3] = far[3]; ear[4] = to[4]; ear[5] = to[5]; gather(s, to[0], to[1]); if (!moves) return;
+  float *a[6], *b[6]; towards(s->went, a); towards(s->goes, b); const v4 e = ALL(-.125f * 4 / STEP);
+  for (int i = 0; i < 6; i++) { v4 g = ADD(ALL((float)s->slide), MUL(LOAD(RAMP), ALL(-.125f / STEP))); for (int k = 0; k < STEP; k += 4) { const v4 x = LOAD(sliding[i] + k), y = MUL(x, g); SAVE(a[i] + k, ADD(LOAD(a[i] + k), y)); SAVE(b[i] + k, ADD(LOAD(b[i] + k), SUB(x, y))); g = ADD(g, e); } } s->slide -= .125;
 }
 /* Overheads miss most of the deepest bass: they are aimed mics hung well above the drums, and get a low cut besides. */
 static void lowCut(float *l, float *r, double *z) {
@@ -595,8 +624,7 @@ static void lowCut(float *l, float *r, double *z) {
 
 /* One drum or cymbal: everything ringing on it, then its microphones. */
 static int play(Piece *s) {
-  int any = 0, skin = 0, busy = 0, many = 0; Plate *p = s->plate; Hum *h = s->hum;
-  for (int i = 0; i < nt; i++) busy |= taps[i]->seat == s; for (int i = 0; i < nv; i++) busy |= voices[i]->seat == s; if (!busy && !(p && p->on) && !(h && h->on) && s->idle >= LONG) { if (p) s->drum = 0; return 0; }      /* silent */
+  int any = 0, skin = 0, many = 0; Plate *p = s->plate; Hum *h = s->hum; if (silent(s)) { if (p) s->drum = 0; s->goes = goal(s); s->slide = 0; return 0; }
   blank(busL, sizeof busL); blank(busR, sizeof busR); blank(quickL, sizeof quickL); blank(quickR, sizeof quickR); if (p && p->on) { stepPlate(p); any = 1; }
   for (int i = 0; i < nt; i++) if (taps[i]->seat == s) { stepTap(taps[i]); any = 1; }
   #define SKIN if (!skin) { skin = 1; blank(above, sizeof above); blank(around, sizeof around); }
@@ -609,6 +637,15 @@ static int play(Piece *s) {
   }
   if (thinned) { fillIn(thin4[0], busL); fillIn(thin4[1], busR); if (thinned > 2) { fillIn(thin4[2], above); fillIn(thin4[3], around); } thinned = 0; }
   if (any || s->idle < LONG) hear(s); return 1;
+}
+/* The outputs of single pieces: as in mixTo, but nothing is rounded off. Each is one channel in somebody's own mix, and has all the room above it that it needs. */
+static void ownOut(const v4 *g, const v4 *d) {
+  const v4 lev = ALL((float)level); for (int o = 0; o < OWN; o++) {
+    if (!((filling | tailing) >> o & 1)) continue; float (*p)[STEP] = part[o]; if (!(filling >> o & 1)) blank(p, sizeof part[0]);
+    for (int i = 2; i < 4; i++) { v4 g1 = g[1], g4 = g[4]; for (int k = 0; k < STEP; k += 4) { SAVE(p[i] + k, ADD(MUL(LOAD(p[i] + k), g1), MUL(LOAD(p[i + 2] + k), g4))); g1 = ADD(g1, d[1]); g4 = ADD(g4, d[4]); } }
+    lowCut(p[2], p[3], ownCut[o]); for (int i = 0; i < 2; i++) { v4 g0 = g[0]; for (int k = 0; k < STEP; k += 4) { SAVE(own[o][i] + k, MUL(ADD(MUL(LOAD(p[i] + k), g0), LOAD(p[i + 2] + k)), lev)); g0 = ADD(g0, d[0]); } }
+    int rest = 0; for (int i = 0; i < 4; i++) rest |= ownCut[o][i] != 0; tailing = (tailing & ~(1 << o)) | rest << o; sounding |= 1 << o;
+  }
 }
 static inline double soft(double x) { double a = mag(x); return a < .7 ? x : (x < 0 ? -1 : 1) * (.7 + .3 * m_tanh((a - .7) / .3)); }
 static void mixTo(float *out, const float *close, const float *over, const float *room, const float *straight, v4 *g, v4 *d) {
@@ -698,15 +735,18 @@ static void echo(void) {
   for (int k = 0; k < 2; k++) {
     Room *e = rooms[k]; if (!e || e->built < e->parts) continue; const int B = e->B, at = e->at; float *in = e->in + B + at;
     __builtin_memcpy(in, outT, STEP * 4); const double g0 = e->gain; if (e->step < 0) e->gain = g0 * rise(-dt / .05); else if (e->step) { e->gain = g0 + e->step; if (e->gain >= 1) { e->gain = 1; e->step = 0; } }
-    if (e->live) { const double d = (e->gain - g0) / STEP; v4 g = ADD(ALL((float)g0), MUL(LOAD(RAMP), ALL((float)d))), by = ALL((float)(d * 4)); for (int i = 0; i < STEP; i += 4) { SAVE(outL + i, ADD(LOAD(outL + i), MUL(LOAD(e->outL + at + i), g))); SAVE(outR + i, ADD(LOAD(outR + i), MUL(LOAD(e->outR + at + i), g))); g = ADD(g, by); } }
-    if (e->live) { int due = 2 + (int)((int64_t)(e->parts - 2) * (at + STEP) / B); for (; e->next < due && e->next < e->parts; e->next++) multiply(e, e->now + 1, e->next); }
+    if (e->live && (roomWas > 0 || roomNow > 0)) {                    /* all or part of it goes to the room's own output */
+      if (!(sounding >> OWN & 1)) { sounding |= 1 << OWN; blank(own[OWN], sizeof own[OWN]); }
+      for (int i = 0; i < 4; i++) { const float *from = (i & 1 ? e->outR : e->outL) + at; float *to = i < 2 ? own[OWN][i] : i & 1 ? outR : outL; const double a = g0 * (i < 2 ? roomWas : 1 - roomWas), b = e->gain * (i < 2 ? roomNow : 1 - roomNow), d = (b - a) / STEP; if (!(a > 0) && !(b > 0)) continue; v4 g = ADD(ALL((float)a), MUL(LOAD(RAMP), ALL((float)d))); const v4 by = ALL((float)(d * 4)); for (int k = 0; k < STEP; k += 4) { SAVE(to + k, ADD(LOAD(to + k), MUL(LOAD(from + k), g))); g = ADD(g, by); } }
+    } else if (e->live) { const double d = (e->gain - g0) / STEP; v4 g = ADD(ALL((float)g0), MUL(LOAD(RAMP), ALL((float)d))), by = ALL((float)(d * 4)); for (int i = 0; i < STEP; i += 4) { SAVE(outL + i, ADD(LOAD(outL + i), MUL(LOAD(e->outL + at + i), g))); SAVE(outR + i, ADD(LOAD(outR + i), MUL(LOAD(e->outR + at + i), g))); g = ADD(g, by); } }
+    if (e->live) { lately = 2 * SIDE / STEP; int due = 2 + (int)((int64_t)(e->parts - 2) * (at + STEP) / B); for (; e->next < due && e->next < e->parts; e->next++) multiply(e, e->now + 1, e->next); }
     e->at += STEP; if (e->at >= B) turnOver(e); if (e->step < 0 && e->gain < 1e-4) { leaveRoom(e); rooms[k] = 0; }
   }
 }
 
 /* 64 samples. Returns how many pieces have rung out since they were taken from the kit, and lists them in box. */
 static int kit(void) {
-  int active = 0, gone = 0; blank(sumL, sizeof sumL); blank(sumR, sizeof sumR); blank(wash, sizeof wash); blank(far, sizeof far);
+  int active = 0, gone = 0; const double roomTo = openOnes >> OWN & 1; filling = sounding = 0; roomWas = roomNow; roomNow = roomTo > roomNow ? roomNow + .125 : roomTo < roomNow ? roomNow - .125 : roomNow; if (lately) lately--; blank(sumL, sizeof sumL); blank(sumR, sizeof sumR); blank(wash, sizeof wash); blank(far, sizeof far);
   ringWas = ring; ring = mag(ringTo - ring) < 1e-4 ? ringTo : ring + (ringTo - ring) * .12;
   tighten(); for (int i = 0; i < pieces; i++) active |= play(piece + order[i]);
   for (int i = pieces - 1; i >= 0; i--) {
@@ -715,10 +755,12 @@ static int kit(void) {
   }
   for (int i = nv - 1; i >= 0; i--) if (voices[i]->dead) endVoice(i);
   for (int i = nt - 1; i >= 0; i--) if (taps[i]->dead) endTap(i);
-  for (int i = 0; i < 8; i++) if (cut[i]) active = 1;
-  v4 g[5], d[5]; for (int i = 0; i < 5; i++) { double x = fader[i], to = x + (faderTo[i] - x) * .12; if (mag(faderTo[i] - to) < 1e-5) to = faderTo[i]; double e = (to - x) / STEP; fader[i] = to; g[i] = ADD(ALL((float)x), MUL(LOAD(RAMP), ALL((float)e))); d[i] = ALL((float)(e * 4)); }
-  if (!active) { blank(outL, sizeof outL); blank(outR, sizeof outR); blank(outT, sizeof outT); return gone; }
+  for (int i = 0; i < 8; i++) if (cut[i]) active = 1; if (tailing) active = 1; double room[2];
+  v4 g[5], d[5]; for (int i = 0; i < 5; i++) { double x = fader[i], to = x + (faderTo[i] - x) * .12; if (mag(faderTo[i] - to) < 1e-5) to = faderTo[i]; fader[i] = to; if (i == 2) { room[0] = x * roomWas; room[1] = to * roomNow; x *= 1 - roomWas; to *= 1 - roomNow; } double e = (to - x) / STEP; g[i] = ADD(ALL((float)x), MUL(LOAD(RAMP), ALL((float)e))); d[i] = ALL((float)(e * 4)); }
+  if (!active) { blank(outL, sizeof outL); blank(outR, sizeof outR); blank(outT, sizeof outT); return gone; } lately = 2 * SIDE / STEP;
   lowCut(far[0], far[1], cut); lowCut(far[4], far[5], cut + 4); mixTo(outL, sumL, far[0], far[2], far[4], g, d); mixTo(outR, sumR, far[1], far[3], far[5], g, d);
+  if (filling | tailing) ownOut(g, d);
+  if (room[0] > 0 || room[1] > 0) { sounding |= 1 << OWN; const double e = (room[1] - room[0]) / STEP; for (int i = 0; i < 2; i++) { v4 q = MUL(ADD(ALL((float)room[0]), MUL(LOAD(RAMP), ALL((float)e))), ALL((float)level)), by = ALL((float)(e * 4 * level)); for (int k = 0; k < STEP; k += 4) { SAVE(own[OWN][i] + k, MUL(LOAD(far[2 + i] + k), q)); q = ADD(q, by); } } }
   v4 t = g[3], lev = ALL((float)level); for (int k = 0; k < STEP; k += 4) { SAVE(outT + k, MUL(MUL(LOAD(wash + k), t), lev)); t = ADD(t, d[3]); } return gone;
 }
 OUT(step) int step(void) { const int gone = kit(); echo(); return gone; }

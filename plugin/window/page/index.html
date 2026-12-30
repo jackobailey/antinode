@@ -11,10 +11,11 @@
 <div id="frame">
 <main id="win">
   <h1 id="name" aria-label="Antinode"></h1>
+  <button id="outs" role="switch" aria-checked="false">separate outputs<i></i></button>
   <section id="kit" aria-label="Kit">
     <div id="pieces"></div>
     <div id="plan" hidden>
-      <div class="cell screen" id="floor"><canvas aria-hidden="true"></canvas><div id="mics"><button class="mic" aria-label="Left overhead mic. Arrow keys move it."></button><button class="mic" aria-label="Right overhead mic. Arrow keys move it."></button><button class="mic far" aria-label="Left room mic. Arrow keys move it."></button><button class="mic far" aria-label="Right room mic. Arrow keys move it."></button></div></div>
+      <div class="cell screen" id="floor"><canvas aria-hidden="true"></canvas><b id="roomout"></b><div id="mics"><button class="mic" aria-label="Left overhead mic. Arrow keys move it."></button><button class="mic" aria-label="Right overhead mic. Arrow keys move it."></button><button class="mic far" aria-label="Left room mic. Arrow keys move it."></button><button class="mic far" aria-label="Right room mic. Arrow keys move it."></button></div></div>
     </div>
   </section>
   <section id="panel" aria-label="Settings">

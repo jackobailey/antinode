@@ -22,4 +22,6 @@ for (const [size, walls, ceiling] of [[.4, .5, .5], [.2, .06, .5], [.78, .52, .9
   const h = R.room({ size, walls, ceiling }), m = R.mics(h, [.6, .35], [1.1, 3]); say('room', size, walls, ceiling); say('house', h.w, h.d, h.h, h.x0, h.y1, h.bounce, h.ring, h.t60, m); for (const [i, t] of drums.entries()) say('paths', 1, i, [...R.paths(h, m, R.PLACES[t], true)]); for (const [i, t] of cyms.entries()) say('paths', 0, i, [...R.paths(h, m, R.PLACES[t], false)]);
   const [l, r] = R.tail(h, 48000), pick = Array.from({ length: 400 }, (_, i) => Math.floor(i * l.length / 400)); say('tail', l.length, l.reduce((s, v) => s + v * v, 0), r.reduce((s, v) => s + v * v, 0), pick.map(i => [l[i], r[i]]));
 }
+/* which output each piece has: every kit, then a thousand made up by a die */
+let die = 7; const roll = n => (die = die * 16807 % 2147483647) % n; for (const l of [...Object.values(BEATS).map(b => b.rows.map(w => w.drum || w.cymbal)), ...Array.from({ length: 1000 }, () => { const few = roll(3) ? [...drums, ...cyms] : [['kick'], ['hat', 'crash'], ['tom', 'floor'], cyms, ['snare', 'hat']][roll(5)]; return Array.from({ length: 1 + roll(12) }, () => few[roll(few.length)]); })]) say('outs', l.length, l.map(t => drums.includes(t) ? [1, drums.indexOf(t)] : [0, cyms.indexOf(t)]), R.outsOf(l));
 process.stdout.write(out.join('\n') + '\n');

@@ -19,6 +19,9 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 /* The name, in the display's own letters, straight on the body: it is not in a block, so it does not look like something to press.
    Two gaps above it and two below, and it starts level with the names on the pads. */
 #name{position:absolute;left:calc(3*var(--g));top:calc(2*var(--g));height:calc(5*var(--g));margin:0;line-height:0;pointer-events:none}#name svg{height:100%;display:block;fill:none;stroke:var(--ink);stroke-linecap:round;overflow:visible}
+/* The one thing up here to press: a switch in the colours of the keys, its light red when it is on, as on the pads. It ends where the pads' own lights are. */
+#outs{position:absolute;right:calc(3*var(--g));top:calc(1*var(--g));height:calc(7*var(--g));padding:0;border:0;background:none;color:inherit;font:inherit;display:flex;align-items:center;gap:calc(2*var(--g));white-space:nowrap;border-radius:var(--g);z-index:1}
+#outs i{position:relative;width:calc(7*var(--g));height:calc(4*var(--g));border-radius:calc(2*var(--g));background:var(--key)}#outs i::after{content:'';position:absolute;left:var(--g);top:var(--g);width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--key-ink)}#outs[aria-checked=true] i::after{left:calc(4*var(--g));background:var(--red)}
 /* ---- Keys: one row along the bottom, on a strip of the opposite shade. Nothing else sits on it, so whatever is on the strip is a button.
    Below the pads comes the usual gap, then the strip starts, with the same gap again all the way round the keys. */
 #win::before,[data-stack] #panel::before{content:'';position:absolute;left:0;right:0;top:calc(var(--t) + 10*var(--y));bottom:0;background:var(--strip)}
@@ -51,6 +54,8 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 .piece:not([aria-pressed=true]) i::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:var(--ink);opacity:var(--hum,0)}
 .piece[aria-pressed=true]{background:var(--sel)}.piece[aria-pressed=true] i{background:var(--red)}
 .piece.muted canvas{opacity:.3}
+/* Which channels a piece comes out of, when each has its own. */
+.piece b,#roomout{position:absolute;right:calc(2*var(--g));bottom:calc(1*var(--g));font-weight:500;color:var(--tip)}#roomout{color:#c3c5c5}
 #lcd{--c:0;--r:0;--w:8;--h:3}
 #size{--c:0;--r:3;--w:8;--h:1;display:flex;align-items:center;gap:calc(3*var(--g));padding:0 calc(2*var(--g))}
 #size b{font-weight:600;min-width:calc(62*var(--u));text-align:right;white-space:nowrap}

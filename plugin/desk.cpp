@@ -75,7 +75,7 @@ double Desk::tail() { std::lock_guard<std::mutex> g(lock); takeTurns(); double m
 static int timesAt(double r) { int n = 1; while (r / n >= 88200 && n < 8) n *= 2; return n; }
 int Desk::lateAt(double r) { Upsampler u; u.make(timesAt(r)); return u.late(); }
 void Desk::activate(double r) {
-  deactivate(); std::lock_guard<std::mutex> p(stage); times = timesAt(r); rate = r / times; for (auto &u : up) u.make(times); player = std::make_unique<Player>(); player->begin(rate); player->chance((uint64_t)std::chrono::steady_clock::now().time_since_epoch().count() % 2147483646 + 1); filters.make(rate); have = at = 0; lastQuiet = true; hushed = false; held = 0; late = Hand{};
+  deactivate(); std::lock_guard<std::mutex> p(stage); times = timesAt(r); rate = r / times; for (auto &u : up) u.make(times); more.reset(times > 1 ? new Upsampler[2 * OUTS] : nullptr); for (int i = 0; more && i < 2 * OUTS; i++) more[i].make(times); full = 0; std::fill(wet, wet + OUTS, 0); player = std::make_unique<Player>(); player->begin(rate); player->chance((uint64_t)std::chrono::steady_clock::now().time_since_epoch().count() % 2147483646 + 1); filters.make(rate); have = at = 0; lastQuiet = true; hushed = false; held = 0; late = Hand{};
   { std::lock_guard<std::mutex> g(lock); kit.refit(); takeTurns(); buildShot(); } echoKey.clear(); cancel = false; buildEcho();
   { const Tiny tiny; pickUp(); for (int i = 0; i < 20000 && player->building(); i++) player->step(); }      /* a room is taken in a little at a time, which takes a tenth of a second. A song that opens on a drum must not open in the dry */
   quitting = false; worker = std::thread([this] { work(); });
@@ -92,21 +92,27 @@ void Desk::takeHand(const Hand &h) {
   const int id = player->hit(row, h.r, h.a, h.force, h.at, h.fresh, false); if (h.at) oldSeats.put(h.at); bell.ring(); if (!id) return; if (held == 32) { player->letGo(holding[0].id); holding[0] = holding[--held]; } holding[held++] = { h.token, id };
 }
 void Desk::pickUp() {
-  if (nextShot.load(std::memory_order_relaxed) && !oldShots.full()) if (const Shot *s = nextShot.exchange(nullptr, std::memory_order_acq_rel)) { if (const Shot *old = player->wear(s)) { oldShots.put(old); bell.ring(); } if (late.ch) { const Hand h = late; late = Hand{}; takeHand(h); } }
+  if (nextShot.load(std::memory_order_relaxed) && !oldShots.full()) if (const Shot *s = nextShot.exchange(nullptr, std::memory_order_acq_rel)) { if (const Shot *old = player->wear(s)) { oldShots.put(old); bell.ring(); } if (late.ch) { const Hand h = late; late = Hand{}; player->open(s->apart ? listening : 0); takeHand(h); } }
   if (nextEcho.load(std::memory_order_relaxed) && !oldEchoes.full()) if (const Echo *e = nextEcho.exchange(nullptr, std::memory_order_acq_rel)) if (const Echo *old = player->hang(e)) { oldEchoes.put(old); bell.ring(); }
   if (!oldEchoes.full()) if (const Echo *e = player->finished()) { oldEchoes.put(e); bell.ring(); }
+  if (const Shot *s = player->shot()) player->open(s->apart ? listening : 0);      /* before any hit, so that the hit is on the right output from its first sample */
   if (hushed.exchange(false)) player->silence(); if (late.ch && lateFor <= 0) { oldSeats.put(late.at); late = Hand{}; } Hand h; while (!oldSeats.full() && hands.take(h)) takeHand(h);
 }
 void Desk::step(bool &loud) {
   if (late.ch) lateFor--;
-  if (player->resting()) { if (!lastQuiet) { for (auto &u : up) u.make(times); std::memset(ready, 0, sizeof ready); lastQuiet = true; } } else { player->step(); up[0].run(player->left(), ready[0]); up[1].run(player->right(), ready[1]); lastQuiet = false; loud = true; }
+  unsigned some = 0; if (player->resting()) { full = 0; std::fill(wet, wet + OUTS, 0); if (!lastQuiet) { for (auto &u : up) u.make(times); std::memset(ready, 0, sizeof ready); lastQuiet = true; } } else { player->step(); up[0].run(player->left(), ready[0]); up[1].run(player->right(), ready[1]); lastQuiet = false; loud = true; some = (unsigned)player->sounding(); }
+  if (some | full) for (int o = 0; o < OUTS; o++) {
+    static const float none[64] = {}; const bool on = some >> o & 1; if (on) wet[o] = more ? 2 : 0; else if (wet[o] > 0) wet[o]--; else { full &= ~(1u << o); continue; } full |= 1u << o;
+    for (int i = 0; i < 2; i++) { const float *x = on ? player->own(o, i) : none; if (more) more[2 * o + i].run(x, apart[o][i]); else std::memcpy(apart[o][i], x, sizeof none); }
+  }
   if (watched && ++sinceGlow >= (int)(.045 * rate / 64)) { sinceGlow = 0; uint64_t ch[MOST]; float v[MOST]; const int n = player->resting() ? 0 : player->glow(ch, v); for (int i = 0; i < MOST; i++) { glowCh[i].store(i < n ? ch[i] : 0, std::memory_order_relaxed); glow[i].store(i < n ? v[i] : 0, std::memory_order_relaxed); } }
 }
-bool Desk::play(float *l, float *r, int n, const Note *notes, int count) {
-  if (!player) { std::memset(l, 0, n * sizeof(float)); std::memset(r, 0, n * sizeof(float)); return false; } const Tiny tiny; bool loud = !lastQuiet;
+bool Desk::play(float *l, float *r, int n, const Note *notes, int count, Outs *outs) {
+  listening = outs ? outs->asked : 0; if (outs) outs->loud = 0; const auto others = [&](int i, int m, bool any) { for (int o = 0; outs && o < OUTS; o++) if (outs->asked >> o & 1) { const bool on = any && full >> o & 1; if (on) outs->loud |= 1u << o; for (int side = 0; side < 2; side++) { float *to = outs->to[o][side] + i; if (on) std::memcpy(to, apart[o][side] + at, m * sizeof(float)); else std::memset(to, 0, m * sizeof(float)); } } };
+  if (!player) { others(0, n, false); if (l) std::memset(l, 0, n * sizeof(float)); if (r) std::memset(r, 0, n * sizeof(float)); return false; } const Tiny tiny; bool loud = !lastQuiet;
   if (bouncing) { std::string room; { std::lock_guard<std::mutex> g(lock); takeTurns(); if (version != built) buildShot(); room = roomKey(); } bool same; { std::lock_guard<std::mutex> e(echoLock); same = room == echoKey; } if (!same) buildEcho(); sweep(); }      /* nobody is listening while a song is written to a file, so there is time to do everything at once and in order */
   pickUp(); const int whole = 64 * times; int k = 0; const auto give = [&](const Note &q) { if (q.velocity > 0) player->note(q.note, q.velocity); else player->noteOff(q.note); };
-  for (int i = 0; i < n;) { if (at == have) { while (k < count && notes[k].at <= i) give(notes[k++]); step(loud); have = whole; at = 0; } const int m = std::min(n - i, have - at); std::memcpy(l + i, ready[0] + at, m * sizeof(float)); std::memcpy(r + i, ready[1] + at, m * sizeof(float)); i += m; at += m; }
+  for (int i = 0; i < n;) { if (at == have) { while (k < count && notes[k].at <= i) give(notes[k++]); step(loud); have = whole; at = 0; } const int m = std::min(n - i, have - at); if (l) std::memcpy(l + i, ready[0] + at, m * sizeof(float)); if (r) std::memcpy(r + i, ready[1] + at, m * sizeof(float)); others(i, m, true); i += m; at += m; }
   while (k < count) give(notes[k++]); return loud;
 }
 

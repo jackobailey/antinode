@@ -4,7 +4,7 @@ namespace antinode {
 Player::Player() { parts.reserve(MOST_PARTS); amps.resize(MOST_MODES); stirs.resize(MOST * 256); std::memset(L, 0, sizeof L); std::memset(R, 0, sizeof R); }
 Player::~Player() { delete now; delete coming; delete walls; delete done; }
 void Player::begin(double r) {
-  rate = r; bank = Bank::make(); Filters f; f.make(r); std::memcpy(bank->box, f.co, sizeof f.co); std::memcpy(bank->box + (NB - COMBED) * 20, f.leak, sizeof f.leak); bank->begin(r); delete now; delete coming; delete walls; delete done; now = nullptr; coming = walls = done = nullptr; lives = downs = 0; quiet = 0; restAfter = (long)(6 * r / 64); started = false; zeros(); height(2, 0, .5);      /* the tables are made here, not at the first hit */
+  rate = r; bank = Bank::make(); Filters f; f.make(r); std::memcpy(bank->box, f.co, sizeof f.co); std::memcpy(bank->box + (NB - COMBED) * 20, f.leak, sizeof f.leak); bank->begin(r); delete now; delete coming; delete walls; delete done; now = nullptr; coming = walls = done = nullptr; lives = downs = opened = 0; quiet = 0; restAfter = (long)(6 * r / 64); started = false; zeros(); height(2, 0, .5);      /* the tables are made here, not at the first hit */
 }
 void Player::put(const double *p, int n, int at) { if (n) std::memcpy(bank->box + at, p, n * sizeof(double)); }
 Player::Live *Player::find(uint64_t ch) { for (int i = 0; i < lives; i++) if (live[i].ch == ch) return live + i; return nullptr; }
@@ -17,6 +17,7 @@ const Shot *Player::wear(const Shot *s) {
   for (const Seen &w : s->rows) {
     Live *v = find(w.ch); const bool fresh = !v; if (fresh) { const int slot = bank->piece(); if (slot < 0 || lives >= MOST) continue; v = live + lives++; *v = Live{}; v->ch = w.ch; v->slot = slot; v->model = w.model; v->main = w.main(); }
     if (fresh || std::memcmp(v->paths, w.paths, sizeof w.paths)) { std::memcpy(v->paths, w.paths, sizeof w.paths); for (int i = 0; i < PATHS * 4; i++) bank->box[i] = w.paths[i]; bank->place(v->slot, PATHS, w.left, w.right, w.near, w.carry, w.air, w.blend); }
+    if (v->out != w.out) bank->way(v->slot, v->out = w.out);
     if (v->model != w.model) {                                       /* a drum glides to its new note. So does a cymbal of a new size or weight, and takes on its new set of sines at the next hit; any other change it takes on at once */
       if (w.drum) bank->tune(v->slot, w.main()); else if (v->main != w.main()) bank->tune(v->slot, w.main()); else if (v->plate) sendPlate(*v, w); v->model = w.model; v->main = w.main();
     }
@@ -68,6 +69,8 @@ void Player::step() {
   if (!master) { std::memcpy(L, l, sizeof L); std::memcpy(R, r, sizeof R); return; }
   /* The volume, sliding to where it is wanted, then a limit: everything below 0.92 is left alone and the rest is rounded off. */
   const double to = now ? now->volume * now->volume * 1.5 : 0, g1 = to + (gain - to) * std::exp(-64 / (.01 * rate)), d = (g1 - gain) / 64; const auto cap = [](float x) { const float a = std::fabs(x); return a < .92f ? x : (x < 0 ? -1 : 1) * (a > 2.5f ? .99f : .92f + .07f * std::tanh((a - .92f) / .07f)); };
-  for (int i = 0; i < 64; i++) { const float g = (float)(gain + d * i); L[i] = cap(l[i] * g); R[i] = cap(r[i] * g); top = std::max(top, std::max(std::fabs(l[i]), std::fabs(r[i]))); } gain = g1; quiet = top > 0 || coming || walls ? 0 : quiet + 1;
+  for (int i = 0; i < 64; i++) { const float g = (float)(gain + d * i); L[i] = cap(l[i] * g); R[i] = cap(r[i] * g); top = std::max(top, std::max(std::fabs(l[i]), std::fabs(r[i]))); }
+  if (const int some = bank->sounding()) for (int o = 0; o < OUTS; o++) if (some >> o & 1) for (int side = 0; side < 2; side++) { float *x = bank->own + (2 * o + side) * 64; for (int i = 0; i < 64; i++) { top = std::max(top, std::fabs(x[i])); x[i] *= (float)(gain + d * i); } }      /* the volume is the only thing they share with the mix. The limit is for the mix alone */
+  gain = g1; quiet = top > 0 || coming || walls ? 0 : quiet + 1;
 }
 }

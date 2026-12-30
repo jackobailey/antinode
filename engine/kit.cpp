@@ -59,6 +59,16 @@ int Kit::standIn(int note) const {
   return -1;
 }
 
+/* ---------- Outputs ----------
+   The same sort of drum has the same output in every kit, so that what somebody has done to the snare in their mixer is still done to the snare when they change kits. All the hi-hats share one, being one pair of cymbals.
+   What finds its own places taken gets the first that is free: a drum tries the toms' from the last, a cymbal the other cymbals'. There are as many as there can be pieces, so there always is one. outsOf() in room-model.js is the same. */
+const char *const OUT_NAMES[OUTS] = { "Bass drum", "Snare", "Tom 1", "Tom 2", "Tom 3", "Tom 4", "Tom 5", "Hi-hat", "Crash 1", "Crash 2", "Ride", "Other cymbal", "Room mics" };
+std::vector<int> Kit::outs() const {
+  static const std::vector<int> TOMS{ 3, 4, 5, 6, 7 }, CYM[] = { { 8 }, { 9, 10, 12 }, { 11, 12 }, { 12 }, { 12 } }, KICKS{ 1 }, SNARES{ 2 }, ELSE[] = { { 12, 10, 11, 9, 7, 6, 5, 4, 3, 2, 1, 8 }, { 7, 6, 5, 4, 3, 2, 1, 12, 10, 11, 9, 8 } };
+  std::vector<int> o(rows.size(), 0); bool used[MOST + 1] = {}; const auto seek = [&](size_t i, const std::vector<int> &l) { for (int n : l) if (!used[n] || (n == 8 && !rows[i].drum && rows[i].c.type == HAT)) { used[n] = true; o[i] = n; return; } };
+  for (size_t i = 0; i < rows.size(); i++) seek(i, !rows[i].drum ? CYM[rows[i].c.type] : rows[i].d.type == KICK ? KICKS : rows[i].d.type == SNARE ? SNARES : TOMS); for (size_t i = 0; i < rows.size(); i++) if (!o[i]) seek(i, ELSE[rows[i].drum]); return o;
+}
+
 /* ---------- Reading and writing ---------- */
 template <class T> struct Field { const char *name; double T::*at; };
 static const Field<DrumSound> DRUM_FIELDS[] = { { "size", &DrumSound::size }, { "depth", &DrumSound::depth }, { "tight", &DrumSound::tight }, { "muffle", &DrumSound::muffle }, { "snares", &DrumSound::snares }, { "glide", &DrumSound::glide }, { "force", &DrumSound::force }, { "decay", &DrumSound::decay }, { "release", &DrumSound::release } };
@@ -87,7 +97,7 @@ int Kit::preset() const { const auto &all = presets(); for (size_t i = 0; i < al
 bool Kit::load(int i) {
   const auto &all = presets(); if (i < 0 || i >= (int)all.size()) return false; const Preset &p = all[i]; std::vector<Row> list; list.reserve(MOST);
   for (const Json &b : p.json["rows"].list) { const std::string &t = b["t"].str; const int d = typeNamed(t, true), c = typeNamed(t, false); Row w = make(d >= 0, d >= 0 ? d : c); readSound(b["sound"], w, false); w.r = b["r"].num; w.level = b["level"].num; w.note = (int)b["note"].in(0, 127, -1); w.seat = (int)b["seat"].in(0, MOST - 1, -1); w.d0 = w.d; w.c0 = w.c; w.level0 = w.level; list.push_back(std::move(w)); }
-  notes(list); rows = std::move(list); const double ring = S.ring, volume = S.volume; S = Settings(); S.ring = ring; S.volume = volume; readRoom(p.json["room"], S); kit = p.id; own = Json(); edited = false; sel = 0; for (size_t k = 0; k < rows.size(); k++) if (rows[k].drum && rows[k].d.type == TOM) { sel = (int)k; break; } return true;
+  notes(list); rows = std::move(list); const double ring = S.ring, volume = S.volume; const bool apart = S.apart; S = Settings(); S.ring = ring; S.volume = volume; S.apart = apart; readRoom(p.json["room"], S); kit = p.id; own = Json(); edited = false; sel = 0; for (size_t k = 0; k < rows.size(); k++) if (rows[k].drum && rows[k].d.type == TOM) { sel = (int)k; break; } return true;
 }
 bool Kit::restore(const Json &j, bool keep) {
   std::vector<Row> list; list.reserve(MOST);
@@ -100,12 +110,12 @@ bool Kit::restore(const Json &j, bool keep) {
     }
     list.push_back(std::move(w));
   }
-  if (list.empty()) return false; notes(list); rows = std::move(list); readRoom(j["room"].is(Json::THING) ? j["room"] : j, S); S.ring = j["spill"].in(0, 3, j["ring"].in(0, 3, S.ring)); S.volume = j["volume"].in(0, 1, S.volume);      /* a kit saved by itself says room: {...} and spill; a whole state says it all on one level */
+  if (list.empty()) return false; notes(list); rows = std::move(list); readRoom(j["room"].is(Json::THING) ? j["room"] : j, S); S.ring = j["spill"].in(0, 3, j["ring"].in(0, 3, S.ring)); S.volume = j["volume"].in(0, 1, S.volume); S.apart = j["apart"].num != 0;      /* a kit saved by itself says room: {...} and spill; a whole state says it all on one level */
   kit = "rock"; for (const Preset &p : presets()) if (p.id == j["kit"].str) kit = p.id; own = j["own"].is(Json::THING) ? j["own"] : Json(); edited = j["edited"].num != 0; sel = (int)j["sel"].in(0, (double)rows.size() - 1, 0); view = j["view"].is(Json::THING) ? j["view"] : view; return true;
 }
 Json Kit::state() const {
   Json j = Json::thing(), l = Json::array(); const auto two = [](const double *p) { Json a = Json::array(); a.add(p[0]).add(p[1]); return a; };
-  j.put("format", "antinode-plugin").put("version", 1).put("space", S.space).put("walls", S.walls).put("ceiling", S.ceiling).put("close", S.close).put("over", S.over).put("away", S.away).put("overAt", two(S.overAt)).put("roomAt", two(S.roomAt)).put("room", S.room).put("ring", S.ring).put("volume", S.volume).put("kit", kit).put("own", own).put("edited", edited).put("sel", sel); if (view) j.put("view", view);
+  j.put("format", "antinode-plugin").put("version", 1).put("space", S.space).put("walls", S.walls).put("ceiling", S.ceiling).put("close", S.close).put("over", S.over).put("away", S.away).put("overAt", two(S.overAt)).put("roomAt", two(S.roomAt)).put("room", S.room).put("ring", S.ring).put("volume", S.volume).put("apart", S.apart).put("kit", kit).put("own", own).put("edited", edited).put("sel", sel); if (view) j.put("view", view);
   for (const Row &w : rows) { Json o = Json::thing(), spot = Json::thing(), from = Json::thing(); spot.put("r", w.r).put("a", w.a); from.put("sound", writeSound(w, true)).put("level", w.level0); o.put("ch", (double)w.ch).put("kind", w.drum ? "drum" : "cymbal").put("sound", writeSound(w, false)).put("spot", spot).put("level", w.level).put("mute", w.mute).put("note", w.note); if (w.seat >= 0) o.put("seat", w.seat); o.put("from", from); l.add(o); } j.put("rows", l); return j;
 }
 
@@ -158,7 +168,7 @@ std::string Kit::words(int k, double v) const {
 /* ---------- For the sound ---------- */
 std::shared_ptr<Shot> Kit::shot(const Filters &F) {
   auto made = std::make_shared<Shot>(); Shot &o = *made; const House R = house(); Spot mics[4]; const double wide = R.w / 2 - .2; double over[2] = { clamp(S.overAt[0], .1, wide), S.overAt[1] }, far[2] = { clamp(S.roomAt[0], .1, wide), S.roomAt[1] }; micsIn(R, over, far, mics);
-  o.ring = S.ring; o.volume = S.volume; o.faders = fadersOf(S.close, S.over, S.away, S.room * 7.6);
+  o.ring = S.ring; o.volume = S.volume; o.apart = S.apart; const std::vector<int> own = outs(); o.faders = fadersOf(S.close, S.over, S.away, S.room * 7.6);
   for (Row &w : rows) if (w.stale) { if (w.drum) w.dm = buildDrum(w.d); else w.cm = buildCymbal(w.c); w.model = ++models; w.stale = false; }
   /* Which rows are the very same drum: they share a seat and a hum. */
   const auto twins = [](const Row &a, const Row &b) { return a.drum && b.drum && alike(a, b); }; std::vector<int> first(rows.size(), -1); for (size_t i = 0; i < rows.size(); i++) for (size_t k = 0; k <= i && first[i] < 0; k++) if (k == i || twins(rows[k], rows[i]) || (!rows[i].drum && !rows[k].drum && rows[i].c.type == HAT && rows[k].c.type == HAT)) first[i] = (int)k;
@@ -166,7 +176,7 @@ std::shared_ptr<Shot> Kit::shot(const Filters &F) {
   for (size_t i = 0; i < rows.size(); i++) {
     Row &w = rows[i]; Seen q; const Spot home = w.drum ? DRUM_AT[w.d.type] : CYMBAL_AT[w.c.type];
     if (first[i] == (int)i) { const auto key = std::make_pair(w.drum, w.type()); const int k = many.count(key) ? ++many[key] : (many[key] = 0); Spot s = home; if (k) s.x = clamp(home.x + k * (w.drum ? .4 : .9) * (home.x > .5 && !w.drum ? -1 : 1), R.x0 + .15, R.x1 - .15); seat[i] = s; } else seat[i] = seat[first[i]];
-    q.ch = w.ch; q.model = w.model; q.drum = w.drum; q.mute = w.mute; q.type = w.type(); q.note = w.note; q.r = w.r; q.a = w.a; q.level = w.level; q.dm = w.drum ? w.dm : nullptr; q.cm = w.drum ? nullptr : w.cm;
+    q.ch = w.ch; q.model = w.model; q.drum = w.drum; q.mute = w.mute; q.type = w.type(); q.note = w.note; q.out = own[i]; q.r = w.r; q.a = w.a; q.level = w.level; q.dm = w.drum ? w.dm : nullptr; q.cm = w.drum ? nullptr : w.cm;
     if (w.drum) { q.force = w.d.force; q.decay = w.d.decay; q.release = w.d.release; } else { q.force = w.c.force; q.decay = w.c.decay; q.release = w.c.release; q.open = w.c.open; }
     pathsFrom(R, mics, seat[i], w.drum, q.paths); const double turn = (1 + sideOf(w.drum, w.type(), seat[i].x)) * PI / 4; q.left = SQRT2 * std::cos(turn); q.right = SQRT2 * std::sin(turn); q.near = w.drum ? 1 : CYMBAL_SPILL[w.c.type]; q.carry = w.drum ? DRUM_CARRY[w.d.type] : CYMBAL_CARRY[w.c.type]; q.air = w.drum ? DRUM_AIR[w.d.type] : 1; q.blend = w.drum ? 0 : CYMBAL_BLEND[w.c.type];
     if (!w.at || w.atR != w.r || (!w.drum && w.atModel != w.model)) { auto s = std::make_shared<Sitting>(); if (w.drum) placeOn(w.r, s->drum); else placeOn(w.r, *w.cm, s->cymbal); w.at = s; w.atR = w.r; w.atModel = w.model; } q.at = w.at;

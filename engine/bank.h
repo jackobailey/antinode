@@ -4,10 +4,10 @@
 #include <cstdint>
 #include <memory>
 struct Bank {
-  static constexpr int STEP = 64, NB = 14, BOX = 8192, PIECES = 96;
+  static constexpr int STEP = 64, NB = 14, BOX = 8192, PIECES = 96, OWN = 12;      /* OWN: outputs for one piece each. The one after them is the room's */
   static std::unique_ptr<Bank> make(size_t memory = size_t(48) << 20);
   virtual ~Bank() {}
-  double *box = nullptr; float *outL = nullptr, *outR = nullptr, *outT = nullptr, *heard = nullptr; uint8_t *what = nullptr;
+  double *box = nullptr; float *outL = nullptr, *outR = nullptr, *outT = nullptr, *heard = nullptr, *own = nullptr; uint8_t *what = nullptr;
   virtual void begin(double rate) = 0;
   virtual int piece() = 0;
   virtual void drop(int i) = 0;
@@ -30,6 +30,9 @@ struct Bank {
   virtual int room(int n, int silent) = 0;
   virtual bool fading() = 0;
   virtual int wall() = 0;
+  virtual void way(int i, int o) = 0;                              /* which output piece i has, from 1. 0: none, it stays in the mix */
+  virtual void open(int which) = 0;                                /* which outputs are in use, a bit for each */
+  virtual int sounding() = 0;                                      /* which have something in them. own holds 64 samples of left and 64 of right for each */
   virtual int step() = 0;                                          /* 64 samples into outL and outR. Returns how many pieces have rung out and left, listed in box */
   virtual int levels() = 0;
   virtual int count() = 0;

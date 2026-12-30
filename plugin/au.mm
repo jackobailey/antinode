@@ -29,8 +29,10 @@ struct Unit : Desk::Host {
   struct Listener { AudioUnitPropertyID id; AudioUnitPropertyListenerProc proc; void *data; }; struct Watcher { AURenderCallback proc; void *data; };
   AudioComponentInstance me = nullptr; Desk desk; double rate = 44100; UInt32 most = 1156, bouncing = 0; bool on = false; OSStatus wrong = noErr; std::mutex lists; std::vector<Listener> listeners;
   std::atomic<const std::vector<Watcher> *> watchers{ nullptr }; std::vector<std::unique_ptr<const std::vector<Watcher>>> kept;      /* the sound may be reading an old list, so they are all kept until the end */
-  std::vector<float> own[2]; os_unfair_lock door = OS_UNFAIR_LOCK_INIT; antinode::Note waiting[1024], now[1024]; int count = 0; bool down[128] = {}; SInt32 presetAt = 0; NSString *presetName = nil; __weak AntinodeView01 *view = nil;
-  Unit() { desk.host = this; named(); } ~Unit() { desk.host = nullptr; }
+  /* One round of sound fills every output at once, whichever the host asks for first, and the rest are handed over as it comes for them. ago: how many rounds since it last came for each. Those it never comes for, as a program that has room for only two channels does, stay in the main one. */
+  static constexpr UInt32 BUSES = 1 + antinode::OUTS; std::vector<float> own[BUSES][2]; int ago[BUSES]; bool given[BUSES] = {}, loud = false; antinode::Outs outs; Float64 when = -1; UInt32 filled = 0;
+  os_unfair_lock door = OS_UNFAIR_LOCK_INIT; antinode::Note waiting[1024], now[1024]; int count = 0; bool down[128] = {}; SInt32 presetAt = 0; NSString *presetName = nil; __weak AntinodeView01 *view = nil;
+  Unit() { desk.host = this; named(); std::fill(ago, ago + BUSES, 1000); } ~Unit() { desk.host = nullptr; }
   void named() { presetAt = (SInt32)std::lround(desk.turned(antinode::KIT_CHOICE) * LAST_KIT_AT); presetName = @(antinode::presets()[(size_t)presetAt].name.c_str()); }
 
   /* what the desk tells the host */
@@ -58,8 +60,9 @@ struct Unit : Desk::Host {
   Answer ask(AudioUnitPropertyID id, AudioUnitScope scope, AudioUnitElement el, bool real) {
     Answer a; const bool whole = scope == kAudioUnitScope_Global, out = scope == kAudioUnitScope_Output; const auto no = [&](OSStatus e) { a.wrong = e; return a; }; const auto cf = [&](CFTypeRef (^make)()) { a.put(real ? make() : (CFTypeRef) nullptr); };
     switch (id) {
-      case kAudioUnitProperty_StreamFormat: case kAudioUnitProperty_SampleRate: if (!whole && !out) return no(kAudioUnitErr_InvalidScope); if (el) return no(kAudioUnitErr_InvalidElement); a.writable = true; if (id == kAudioUnitProperty_SampleRate) a.put((Float64)rate); else a.put(format()); return a;
-      case kAudioUnitProperty_ElementCount: a.put((UInt32)(whole || out ? 1 : 0)); return a;
+      case kAudioUnitProperty_StreamFormat: case kAudioUnitProperty_SampleRate: if (!whole && !out) return no(kAudioUnitErr_InvalidScope); if (el >= (out ? BUSES : 1)) return no(kAudioUnitErr_InvalidElement); a.writable = true; if (id == kAudioUnitProperty_SampleRate) a.put((Float64)rate); else a.put(format()); return a;
+      case kAudioUnitProperty_ElementCount: a.put((UInt32)(whole ? 1 : out ? BUSES : 0)); return a;
+      case kAudioUnitProperty_ElementName: if (!out) return no(kAudioUnitErr_InvalidScope); if (el >= BUSES) return no(kAudioUnitErr_InvalidElement); cf(^{ return (CFTypeRef)CFBridgingRetain(@(el ? antinode::OUT_NAMES[el - 1] : "Stereo out")); }); return a;
       case kAudioUnitProperty_ParameterList: if (whole) for (int i = 0; i < antinode::KNOBS; i++) a.put((AudioUnitParameterID)Desk::knobAt(i)); return a;
       case SELF: a.put((void *)this); return a;
       default: break;
@@ -109,14 +112,22 @@ struct Unit : Desk::Host {
   }
 
   /* ---- sound ---- */
-  OSStatus start() { if (on) return noErr; for (auto &b : own) b.assign(most, 0); count = 0; std::fill(down, down + 128, false); desk.activate(rate); on = true; return noErr; } OSStatus stop() { if (on) desk.deactivate(); on = false; return noErr; }
+  OSStatus start() { if (on) return noErr; for (auto &o : own) for (auto &b : o) b.assign(most, 0); when = -1; filled = 0; count = 0; std::fill(down, down + 128, false); desk.activate(rate); on = true; return noErr; } OSStatus stop() { if (on) desk.deactivate(); on = false; return noErr; }
   void note(int n, double v, UInt32 at) { if (n < 0 || n > 127) return; os_unfair_lock_lock(&door); if (count < 1024) waiting[count++] = { (int)at, n, v }; down[n] = v > 0; os_unfair_lock_unlock(&door); }
   OSStatus midi(UInt32 status, UInt32 a, UInt32 b, UInt32 at) { if (!on) return kAudioUnitErr_Uninitialized; const UInt32 s = status & 0xf0; if (s == 0x90) note((int)(a & 127), (b & 127) / 127., at); else if (s == 0x80) note((int)(a & 127), 0, at); else if (s == 0xb0 && a == 120) desk.silence(); else if (s == 0xb0 && a == 123) for (int i = 0; i < 128; i++) if (down[i]) note(i, 0, at); return noErr; }
-  void watch(AudioUnitRenderActionFlags f, const AudioTimeStamp *t, UInt32 n, AudioBufferList *io) { if (const auto *l = watchers.load(std::memory_order_acquire)) for (const Watcher &w : *l) { AudioUnitRenderActionFlags q = f; w.proc(w.data, &q, t, 0, n, io); } }
+  void watch(AudioUnitRenderActionFlags f, const AudioTimeStamp *t, UInt32 bus, UInt32 n, AudioBufferList *io) { if (const auto *l = watchers.load(std::memory_order_acquire)) for (const Watcher &w : *l) { AudioUnitRenderActionFlags q = f; w.proc(w.data, &q, t, bus, n, io); } }
+  /* Another round. Every output the host has come for lately gets its own share. */
+  void another(UInt32 n) {
+    int c; os_unfair_lock_lock(&door); c = count; for (int i = 0; i < c; i++) { antinode::Note q = waiting[i]; q.at = std::min(std::max(0, q.at), (int)n - 1); int k = i; while (k > 0 && now[k - 1].at > q.at) { now[k] = now[k - 1]; k--; } now[k] = q; } count = 0; os_unfair_lock_unlock(&door);
+    outs.asked = 0; for (UInt32 b = 1; b < BUSES; b++) if (ago[b] < 1000 && ++ago[b] <= 16) { outs.asked |= 1u << (b - 1); for (int i = 0; i < 2; i++) outs.to[b - 1][i] = own[b][i].data(); }
+    loud = desk.play(own[0][0].data(), own[0][1].data(), (int)n, now, c, &outs); std::fill(given, given + BUSES, false); filled = n;
+  }
   OSStatus render(AudioUnitRenderActionFlags *flags, const AudioTimeStamp *t, UInt32 bus, UInt32 n, AudioBufferList *io) {
-    AudioUnitRenderActionFlags none = 0; if (!flags) flags = &none; if (!t || !io) return kAudio_ParamError; if (!on) return wrong = kAudioUnitErr_Uninitialized; if (bus) return wrong = kAudioUnitErr_InvalidElement; if (n > most) return wrong = kAudioUnitErr_TooManyFramesToProcess; if (io->mNumberBuffers != 2) return wrong = kAudio_ParamError;
-    watch(*flags | kAudioUnitRenderAction_PreRender, t, n, io); int c; os_unfair_lock_lock(&door); c = count; for (int i = 0; i < c; i++) { antinode::Note q = waiting[i]; q.at = std::min(std::max(0, q.at), (int)n - 1); int k = i; while (k > 0 && now[k - 1].at > q.at) { now[k] = now[k - 1]; k--; } now[k] = q; } if (n) count = 0; os_unfair_lock_unlock(&door);
-    float *to[2]; for (int i = 0; i < 2; i++) { auto &b = io->mBuffers[i]; if (!b.mData) b.mData = own[i].data(); b.mNumberChannels = 1; b.mDataByteSize = n * 4; to[i] = (float *)b.mData; } if (n) { if (desk.play(to[0], to[1], (int)n, now, c)) *flags &= ~(AudioUnitRenderActionFlags)kAudioUnitRenderAction_OutputIsSilence; else *flags |= kAudioUnitRenderAction_OutputIsSilence; } watch(*flags | kAudioUnitRenderAction_PostRender, t, n, io); return noErr;
+    AudioUnitRenderActionFlags none = 0; if (!flags) flags = &none; if (!t || !io) return kAudio_ParamError; if (!on) return wrong = kAudioUnitErr_Uninitialized; if (bus >= BUSES) return wrong = kAudioUnitErr_InvalidElement; if (n > most) return wrong = kAudioUnitErr_TooManyFramesToProcess; if (io->mNumberBuffers != 2) return wrong = kAudio_ParamError;
+    watch(*flags | kAudioUnitRenderAction_PreRender, t, bus, n, io);
+    if (n && (given[bus] || t->mSampleTime != when || n != filled)) { another(n); when = t->mSampleTime; } if (n) { given[bus] = true; ago[bus] = 0; }      /* the same moment again for the same output is a new round too: some hosts never say what time it is */
+    const bool any = n && (bus ? outs.asked & outs.loud & 1u << (bus - 1) : loud); for (int i = 0; i < 2; i++) { auto &b = io->mBuffers[i]; const float *from = own[bus][i].data(); if (!b.mData) b.mData = (void *)from; b.mNumberChannels = 1; b.mDataByteSize = n * 4; if (any) { if (b.mData != from) std::memcpy(b.mData, from, n * 4); } else if (n) std::memset(b.mData, 0, n * 4); }
+    if (n) { if (any) *flags &= ~(AudioUnitRenderActionFlags)kAudioUnitRenderAction_OutputIsSilence; else *flags |= kAudioUnitRenderAction_OutputIsSilence; } watch(*flags | kAudioUnitRenderAction_PostRender, t, bus, n, io); return noErr;
   }
   void rewatch(void (^change)(std::vector<Watcher> &)) { std::lock_guard<std::mutex> g(lists); const auto *old = watchers.load(); std::vector<Watcher> l; if (old) l = *old; change(l); kept.push_back(std::make_unique<const std::vector<Watcher>>(std::move(l))); watchers.store(kept.back().get(), std::memory_order_release); }
 };

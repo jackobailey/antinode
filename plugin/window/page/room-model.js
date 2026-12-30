@@ -91,6 +91,12 @@ const faders = ({ close, over, room, wet = 1 }) => ({ close, straight: over * GA
 
 /* How far left (-1) or right (1) an engineer turns each close mic. Kick and snare stay in the middle, toms run from left to right, hand drums sit a little to their side, and cymbals are placed by where they hang. */
 const sideOf = (t, x, drum) => { const to = (v, m) => Math.max(-m, Math.min(m, v)); return !drum ? to(x * .6, .6) : t === 'kick' || t === 'snare' ? 0 : to(t === 'tom' ? (x - .4) * .9 : t === 'floor' ? .3 + (x - .62) * .4 : x * .3, .45); };
-const api = { sideOf, PLACES, CARRY, AIR_OF, BLEND, SPILL, MIDDLE, GAIN, room, mics, paths, tail, pieces, faders };
+/* Which output each piece has when every one has its own, from 1: bass drum, snare, five toms, hi-hats, two crashes, ride, any other cymbal. Kit::outs() in kit.cpp says why, and is the same. */
+const CYMS = { hat: [8], crash: [9, 10, 12], ride: [11, 12], splash: [12], china: [12] }, SKINS = { kick: [1], snare: [2] }, TOMS = [3, 4, 5, 6, 7], ELSE = [[12, 10, 11, 9, 7, 6, 5, 4, 3, 2, 1, 8], [7, 6, 5, 4, 3, 2, 1, 12, 10, 11, 9, 8]];
+function outsOf(types) {
+  const used = new Set(), out = types.map(() => 0), seek = (i, list) => { const n = list.find(n => !used.has(n) || (n === 8 && types[i] === 'hat')); if (n) { used.add(n); out[i] = n; } };
+  types.forEach((t, i) => seek(i, CYMS[t] || SKINS[t] || TOMS)); types.forEach((t, i) => { if (!out[i]) seek(i, ELSE[+!CYMS[t]]); }); return out;
+}
+const api = { outsOf, sideOf, PLACES, CARRY, AIR_OF, BLEND, SPILL, MIDDLE, GAIN, room, mics, paths, tail, pieces, faders };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RoomModel = api;
 })(typeof self !== 'undefined' ? self : this);

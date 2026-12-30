@@ -19,6 +19,9 @@ constexpr int KIT_CHOICE = 90;                                        /* the num
 constexpr int KNOBS = GLOBALS + 1 + MOST * PAD_KNOBS;
 struct Note { int at, note; double velocity; };                       /* at: sample in this block. velocity 0 lets go */
 
+/* The outputs beside the main one, for a host that has any use for them. asked: which it listens to, a bit for each. to: where they go, left and right. loud, filled in by play(): which had more in them than silence. */
+struct Outs { unsigned asked = 0, loud = 0; float *to[OUTS][2] = {}; };
+
 class Desk {
  public:
   struct Host { virtual ~Host() {} virtual void begin(int knob) = 0; virtual void perform(int knob, double x) = 0; virtual void end(int knob) = 0; virtual void renamed() = 0; virtual void dirty() = 0; };      /* what the plugin tells the host, from the window's thread */
@@ -29,7 +32,7 @@ class Desk {
   static int lateAt(double rate);                                     /* how many samples late everything is, at this rate */
   int latency() const { return up[0].late(); } double soundRate() const { return rate; } double tail();      /* tail: seconds until the longest sound in the kit has died away */
   void turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1 */
-  bool play(float *left, float *right, int n, const Note *, int notes);      /* returns false if there was nothing but silence */
+  bool play(float *left, float *right, int n, const Note *, int notes, Outs *outs = nullptr);      /* returns false if there was nothing but silence. Whatever the host does not listen to elsewhere is in left and right, which may be nullptr if it does not want those */
   void silence() { hushed = true; } void offline(bool on) { bouncing = on; bell.ring(); }      /* the bell: what changed meanwhile was left for play() to see to, and there may have been no play() since */
 
   /* ---- knobs ---- */
@@ -52,6 +55,7 @@ class Desk {
   std::mutex stage;                                                   /* held while the player is made or taken away, and by the window while it uses it: a host may do both at once. Never by the sound, and never while the host is told something */
   std::mutex lock; Kit kit; uint64_t version = 1; bool stale = true, shifted = false; struct Known { double knobs[KNOBS]; std::string shape; int letter = -1; } known[32], base; int letter = 0, heard = 0;      /* The plugin and the window write to each other at the same time, so letters pass on the way. Each says which one its writer had last read. base: what the window's letters are measured against, kept for as long as it goes by the same letter. known: the kit as the window knew it after each of the last letters it was sent. heard: the last one that came from it */
   std::unique_ptr<Player> player; Filters filters; double rate = 48000; int times = 1; Upsampler up[2]; float ready[2][512]; int have = 0, at = 0; bool lastQuiet = true;
+  std::unique_ptr<Upsampler[]> more; float apart[OUTS][2][512]; unsigned listening = 0, full = 0; int wet[OUTS] = {};      /* the same for the other outputs. more: only at rates that need it. full: which have anything in them. wet: for how many more blocks something is on its way through the upsampler */
   std::thread worker; Bell bell; std::atomic<bool> quitting{ false }, bouncing{ false }, hushed{ false }, watched{ false };
   std::atomic<const Shot *> nextShot{ nullptr }; std::atomic<const Echo *> nextEcho{ nullptr }; Chute<const Shot *, 32> oldShots; Chute<const Echo *, 8> oldEchoes; Chute<const Sitting *, 128> oldSeats; Chute<Hand, 64> hands; Hand late{}; int lateFor = 0; struct Holding { int token, id; } holding[32]; int held = 0;
   std::atomic<float> wanted[KNOBS]; std::atomic<uint32_t> changed[(KNOBS + 31) / 32]; std::atomic<uint32_t> byWindow[KNOBS], bySound[KNOBS];

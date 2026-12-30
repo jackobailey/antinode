@@ -1,6 +1,7 @@
 /* Is every number from the plugin's models the same as the window's? Reads what tests/models.js wrote. */
 #include "../engine/cymbal-model.h"
 #include "../engine/drum-model.h"
+#include "../engine/kit.h"
 #include "../engine/room-model.h"
 #include <cstdio>
 #include <fstream>
@@ -33,6 +34,7 @@ int main(int, char **argv) {
     else if (t == "house") { std::vector<double> mine = { house.w, house.d, house.h, house.x0, house.y1, house.bounce, house.ring }; for (double v : house.t60) mine.push_back(v); for (const Spot &s : mics) for (double v : { s.x, s.y, s.z }) mine.push_back(v); same("room", l.take(mine.size()), mine, 1e-13); }
     else if (t == "paths") { const bool d = l.next(); const int i = l.next(); float mine[PATHS * 4]; pathsFrom(house, mics, d ? DRUM_AT[i] : CYMBAL_AT[i], d, mine); same("paths", l.take(PATHS * 4), std::vector<double>(mine, mine + PATHS * 4), 1e-7); }
     else if (t == "tail") { const size_t n = l.next(); std::vector<float> L, R; tailOf(house, 48000, L, R); if (L.size() != n) { printf("BAD tail %zu %zu\n", L.size(), n); bad++; continue; } double a = 0, b = 0; for (float v : L) a += (double)v * v; for (float v : R) b += (double)v * v; same("echo loudness", l.take(2), { a, b }, 1e-7); std::vector<double> mine; for (int i = 0; i < 400; i++) { const size_t k = i * n / 400; mine.push_back(L[k]); mine.push_back(R[k]); } same("echo", l.take(800), mine, 1e-6); }
+    else if (t == "outs") { const int n = l.next(); Kit k; k.rows.assign(n, Row()); for (Row &w : k.rows) { w.drum = l.next(); const int type = l.next(); if (w.drum) w.d.type = type; else w.c.type = type; } const auto o = k.outs(); same("outputs", l.take(n), std::vector<double>(o.begin(), o.end()), 0); std::vector<int> seen(OUTS + 1, 0); for (int i = 0; i < n; i++) { const bool hat = !k.rows[i].drum && k.rows[i].type() == HAT; if (o[i] < 1 || o[i] > MOST || (seen[o[i]] && !(hat && o[i] == 8 && seen[8] == 1))) { printf("BAD output %d\n", o[i]); bad++; } else seen[o[i]] = hat ? 1 : 2; } }
     else { printf("? %s\n", t.c_str()); bad++; }
   }
   for (auto &w : worst) printf("%-16s %8ld numbers, furthest off %.1e\n", w.first.c_str(), many[w.first], w.second); printf(bad ? "%d BAD\n" : "all the same\n", bad); return bad != 0;
