@@ -13,8 +13,8 @@
 
 <sub>Mac: VST®3 and Audio Unit, macOS 11 or later (Apple or Intel)<br>Windows: VST3, Windows 10 or 11, 64-bit (Intel or AMD)</sub>
 
-[![Downloads: all versions](https://img.shields.io/badge/downloads-all_versions-e02b18?style=flat-square&labelColor=161616)](https://github.com/jackobailey/antinode/releases)
-[![Version 0.1.1](https://img.shields.io/badge/version-0.1.1-e02b18?style=flat-square&labelColor=161616)](https://github.com/jackobailey/antinode/releases/latest)
+[![Downloads](docs/images/downloads.svg)](https://github.com/jackobailey/antinode/releases)
+[![Version](docs/images/version.svg)](https://github.com/jackobailey/antinode/releases/latest)
 
 <br>
 

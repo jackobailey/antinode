@@ -12,10 +12,10 @@
 - **Windows**, on any computer, with [zig](https://ziglang.org) 0.17.1: `bash tools/build-win.sh zig build/win`.
 - `build-mac.sh` makes the Mac VST3 alone, on any computer, with zig.
 - After a change to the page or the kits: `node tools/window.js` and `node tools/kits.js > engine/kits.inc`, then the tests.
-- `pictures.js` and then `pictures.py` make the pictures on the front page, and `gifs.js` the moving ones.
+- `pictures.js` and then `pictures.py` make the pictures on the front page, and `gifs.js` the moving ones. `badges.js` draws the downloads and version badges; GitHub runs it by itself (`.github/workflows/badges.yml`), once a day and after each release.
 
 ## Making a new version
-Say what is new in `docs/release.md`, with the number of the new version somewhere in it, change `VERSION` and the number in the version badge at the top of `README.md`, and push. GitHub builds both versions, tests them, and makes the release. The files are always called `Antinode-Mac.pkg` and `Antinode-Windows.zip`, so the links on the front page never change.
+Say what is new in `docs/release.md`, with the number of the new version somewhere in it, change `VERSION` and push. GitHub builds both versions, tests them, and makes the release. The files are always called `Antinode-Mac.pkg` and `Antinode-Windows.zip`, so the links on the front page never change.
 
 ## Tests
 `bash tests/run.sh build/run` runs these, on Linux:
