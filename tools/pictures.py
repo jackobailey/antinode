@@ -15,9 +15,10 @@ for name in ('sound', 'nodes', 'room'):
 d = re.search(r' d="([^"]+)"', (src / 'name.svg').read_text())[1]
 # The name: black on white for a light page, white on a dark one. Some places show the light page's picture on a dark page, so that one brings its own white with it.
 # PNGs, not SVGs: some browsers' own dark modes turn SVGs inside out, which made the white name the colour of the page.
+UP = 7 / 36      # a little above the middle, which on GitHub's page leaves the same space over the letters as under them
 def name(ink, paper, z=36, fine=4):
     big = z * fine; m, back = Image.new('L', (57 * big, 15 * big), 0), Image.new('L', (57 * big, 15 * big), 0); pen = ImageDraw.Draw(m)
-    for x, y in re.findall(r'M([-\d.]+) ([-\d.]+)h', d): x, y = (float(x) + 5.005) * big, (float(y) + 4) * big; pen.ellipse((x - .41 * big, y - .41 * big, x + .41 * big, y + .41 * big), fill=255)
+    for x, y in re.findall(r'M([-\d.]+) ([-\d.]+)h', d): x, y = (float(x) + 5.005) * big, (float(y) + 4 - UP) * big; pen.ellipse((x - .41 * big, y - .41 * big, x + .41 * big, y + .41 * big), fill=255)
     if paper is not None: ImageDraw.Draw(back).rounded_rectangle((0, 0, back.width - 1, back.height - 1), 1.2 * big, fill=255)
     m, back = m.reduce(fine), back.reduce(fine); return Image.merge('LA', (Image.composite(Image.new('L', m.size, ink), Image.new('L', m.size, ink if paper is None else paper), m), ImageChops.lighter(m, back)))
 name(255, None).save(out / 'antinode-dark.png', optimize=True); name(0, 255).save(out / 'antinode-light.png', optimize=True)

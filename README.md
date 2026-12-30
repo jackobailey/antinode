@@ -1,11 +1,9 @@
 <div align="center">
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/antinode-dark.png">
   <img src="docs/images/antinode-light.png" alt="Antinode" width="500">
-</picture>
-
-<br><br>
+</picture></p>
 
 **A drum and cymbal synth for Mac and Windows.**<br>
 
