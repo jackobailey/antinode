@@ -14,4 +14,4 @@ Choose your kit as the MIDI input of the track Antinode is on, and press the hi-
 
 It has been tried with over a thousand recordings of drummers playing a Roland kit, but not yet with a kit plugged in. If yours does something odd, please [say so](https://github.com/jackobailey/antinode/issues), with the name of the kit.
 
-Songs made with earlier versions open and sound the same.
+Songs made with 0.1.1 or 0.1.2 open and sound the same. Songs made with 0.1.0 will sound different, because the kits themselves changed in 0.1.1.
