@@ -36,7 +36,7 @@ Antinode brings the same logic to a drum machine. The software uses the drum's d
 
 ## Features
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hit-dark.gif"><img src="docs/images/hit-light.gif" align="right" width="360" alt="The pointer hits a rack tom in the middle, halfway out and near the edge, and the skin ripples in a different pattern each time"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hit-dark.gif"><img src="docs/images/hit-light.gif" align="right" width="300" alt="The pointer hits two toms in the middle, halfway out and near the edge, and the skins ripple in a different pattern each time"></picture>
 
 ### Hit a drum anywhere
 
@@ -44,7 +44,7 @@ The middle and the edge of a real drum sound different, and they do here too. Cl
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/size-dark.gif"><img src="docs/images/size-light.gif" align="right" width="360" alt="The size slider moves from 41 to 65 cm and the floor tom grows and drops to 39 Hz, then moves to 24 cm and the drum shrinks and rises to 121 Hz"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/size-dark.gif"><img src="docs/images/size-light.gif" align="right" width="300" alt="The size slider moves from 41 to 65 cm and the floor tom grows and drops to 39 Hz, then moves to 24 cm and the drum shrinks and rises to 121 Hz"></picture>
 
 ### Change its size
 
@@ -52,7 +52,7 @@ The pitch follows, as it would if you built a bigger drum.
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kits-dark.gif"><img src="docs/images/kits-light.gif" align="right" width="360" alt="The kit changes from rock to metal, funk, fusion, heavy and big band while a beat plays, with different drums and cymbals in each"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kits-dark.gif"><img src="docs/images/kits-light.gif" align="right" width="300" alt="The kit changes from grunge to metal, fusion, prog, reggae and big band while a beat plays, with different drums and cymbals in each"></picture>
 
 ### Start from twenty kits
 
@@ -60,7 +60,7 @@ They run from rock, punk and metal to funk, reggae and bebop, most in a room of 
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nodes-dark.gif"><img src="docs/images/nodes-light.gif" align="right" width="360" alt="On the nodes page, one node is turned down and another up, and the floor tom shows the pattern of each"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nodes-dark.gif"><img src="docs/images/nodes-light.gif" align="right" width="300" alt="Knobs on the nodes page turn four nodes up and down, each knob showing the pattern its node makes on the skin"></picture>
 
 ### See the nodes
 
@@ -68,7 +68,7 @@ A drum skin rings out in many ways at once. See each one, and tweak until it's p
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.gif"><img src="docs/images/room-light.gif" align="right" width="360" alt="On the room page, a pair of microphones is dragged towards the kit and back while sound spreads out from the snare and bounces off the walls"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.gif"><img src="docs/images/room-light.gif" align="right" width="300" alt="On the room page, a pair of microphones is dragged towards the kit and back while sound spreads out from the snare and bounces off the walls"></picture>
 
 ### Move the microphones
 
@@ -76,7 +76,7 @@ The kit stands in a room. Drag microphones around the floor, make the room bigge
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/own-dark.gif"><img src="docs/images/own-light.gif" align="right" width="360" alt="A floor tom is added to the grunge kit, which is then saved as my kit"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/own-dark.gif"><img src="docs/images/own-light.gif" align="right" width="300" alt="A splash cymbal is added to the bebop kit, which is then saved as my kit"></picture>
 
 ### Make a kit your own
 
@@ -84,7 +84,7 @@ Add and remove drums, turn almost any knob from your music program, and save kit
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/outputs-dark.gif"><img src="docs/images/outputs-light.gif" align="right" width="360" alt="The separate outputs switch is turned on, and channel numbers appear on the crash and the ride"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/outputs-dark.gif"><img src="docs/images/outputs-light.gif" align="right" width="300" alt="The separate outputs switch is turned on, and the display changes from one mix to separate"></picture>
 
 ### Mix it yourself
 
