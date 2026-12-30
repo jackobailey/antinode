@@ -38,49 +38,33 @@ Antinode brings the same logic to a drum machine. The software uses the drum's d
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hit-dark.gif"><img src="docs/images/hit-light.gif" align="right" width="300" alt="The pointer hits two toms in the middle, halfway out and near the edge, and the skins ripple in a different pattern each time"></picture>
 
-### Hit a drum anywhere
+### Infinite expression
 
-The middle and the edge of a real drum sound different, and they do here too. Click where you want the stick to land.
+Like a real drum, hitting the middle or an edge creates a different sound.
 
 <br clear="all">
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/size-dark.gif"><img src="docs/images/size-light.gif" align="right" width="300" alt="The size slider moves from 41 to 65 cm and the floor tom grows and drops to 39 Hz, then moves to 24 cm and the drum shrinks and rises to 121 Hz"></picture>
 
-### Change its size
+### Real physics
 
-The pitch follows, as it would if you built a bigger drum.
+Because Antinode is based on real physics, the sound depends on the size of the drum and the tension of the skin.
 
 <br clear="all">
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kits-dark.gif"><img src="docs/images/kits-light.gif" align="right" width="300" alt="The kit changes from grunge to metal, fusion, prog, reggae and big band while a beat plays, with different drums and cymbals in each"></picture>
 
-### Start from twenty kits
+### Customise your sound
 
-They run from rock, punk and metal to funk, reggae and bebop, most in a room of their own.
-
-<br clear="all">
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nodes-dark.gif"><img src="docs/images/nodes-light.gif" align="right" width="300" alt="Knobs on the nodes page turn four nodes up and down, each knob showing the pattern its node makes on the skin"></picture>
-
-### See the nodes
-
-A drum skin rings out in many ways at once. See each one, and tweak until it's perfect.
+A drum skin rings in many ways at once. Tweak each one until your sound is perfect.
 
 <br clear="all">
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.gif"><img src="docs/images/room-light.gif" align="right" width="300" alt="On the room page, a pair of microphones is dragged towards the kit and back while sound spreads out from the snare and bounces off the walls"></picture>
 
-### Move the microphones
-
-The kit stands in a room. Drag microphones around the floor, make the room bigger, or make the walls harder to perfect your sound.
-
-<br clear="all">
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/own-dark.gif"><img src="docs/images/own-light.gif" align="right" width="300" alt="A splash cymbal is added to the bebop kit, which is then saved as my kit"></picture>
-
 ### Make a kit your own
 
-Add and remove drums, turn almost any knob from your music program, and save kits under your own names.
+Add and remove drums and cymbals, tweak each until its perfect, then save kits for later use.
 
 <br clear="all">
 
@@ -88,13 +72,9 @@ Add and remove drums, turn almost any knob from your music program, and save kit
 
 ### Mix it yourself
 
-Switch on separate outputs, and every drum, every cymbal and the room microphones get a channel of their own in your music program.
+Switch on separate outputs, and every drum, cymbal, and mic gets a channel of its own.
 
 <br clear="all">
-
-### Keep your computer free
-
-It's made to be light: the sound of a busy beat takes about 1.5% of one core of a 2.1 GHz processor.
 
 ## Install
 
