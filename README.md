@@ -95,6 +95,14 @@ Switch on separate outputs, and every drum, cymbal, and mic gets a channel of it
 ## Good to know
 
 <details>
+<summary><b>Can I play it with an electronic drum kit?</b></summary>
+<br>
+
+Yes. Choose your kit as the MIDI input of the track Antinode is on, then press the hi-hat pedal. The hi-hat follows your foot, and grabbing a cymbal stops it. [Settings, notes and help](docs/drum-kits.md).
+
+</details>
+
+<details>
 <summary><b>Where are my kits?</b></summary>
 <br>
 
