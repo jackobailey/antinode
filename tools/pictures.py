@@ -13,11 +13,10 @@ for name in ('sound', 'nodes', 'room'):
     for look in ('light', 'dark'):
         im = rounded(Image.open(src / f'{name}-{look}.png').convert('RGB'), 24); im.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(out / f'{name}-{look}.png', optimize=True)
 d = re.search(r' d="([^"]+)"', (src / 'name.svg').read_text())[1]
-# White letters in both. Some places show the light page's picture on a dark page, so that one brings its own black with it, like the display in the window, dots that are not lit and all.
-name = lambda box, w, h, more='': f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" width="{w}" height="{h}"><title>Antinode</title>{more}<path d="{d}" fill="none" stroke="#fff" stroke-width=".82" stroke-linecap="round"/></svg>\n'
-(out / 'antinode-dark.svg').write_text(name('-5 -4 57 15', 570, 150))
-unlit = ''.join(f'M{x + .5:g} {y + .5:g}h.01' for y in range(-3, 10) for x in range(-4, 51))
-(out / 'antinode-light.svg').write_text(name('-5 -4 57 15', 570, 150, f'<rect x="-5" y="-4" width="57" height="15" rx="1.2" fill="#0c0c0d"/><path d="{unlit}" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width=".34" stroke-linecap="round"/>'))
+# Black on white for a light page, white on a dark one. Some places show the light page's picture on a dark page, so that one brings its own white with it.
+name = lambda ink, under='': f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -4 57 15" width="570" height="150"><title>Antinode</title>{under}<path d="{d}" fill="none" stroke="{ink}" stroke-width=".82" stroke-linecap="round"/></svg>\n'
+(out / 'antinode-dark.svg').write_text(name('#fff'))
+(out / 'antinode-light.svg').write_text(name('#000', '<rect x="-5" y="-4" width="57" height="15" rx="1.2" fill="#fff"/>'))
 f = instantiateVariableFont(TTFont(here / 'plugin/window/HostGrotesk.woff2'), {'wght': 500}); glyphs, cmap, em = f.getGlyphSet(), f.getBestCmap(), f['head'].unitsPerEm
 def words(text, x, y, size):
     z, pen = size / em, SVGPathPen(glyphs, lambda v: f'{v:.2f}'.rstrip('0').rstrip('.'))
