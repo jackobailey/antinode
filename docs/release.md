@@ -4,9 +4,11 @@
 
 [How to install it](https://github.com/jackobailey/antinode#install). If you already have Antinode, install this one the same way, over the old one. Your kits are kept.
 
-New in 0.1.4: a tidier window.
+New in 0.1.5: a simpler window, with only the name at the top.
 
-- **Preview** is a new switch at the top. With it off, Antinode stays quiet while you change a knob, the size, a node or a mic. Clicking a drum still plays it. Thanks to [matias-levy](https://github.com/matias-levy) for making it.
-- **The e-kit input switch is gone.** Antinode works out by itself that an electronic drum kit is playing it, from the first press of the hi-hat pedal. [Settings, notes and what to do if something is not right](https://github.com/jackobailey/antinode/blob/main/docs/drum-kits.md).
+- **Mute a drum from its own pad.** Click the circle in the pad's top right corner. An empty ring means it's muted. This takes the place of the mute button at the bottom.
+- **Only a hit makes a sound.** Turning a knob, moving a mic, choosing a kit or adding a drum is now always silent, so the preview switch from 0.1.4 is no longer needed. Thanks again to [matias-levy](https://github.com/matias-levy), whose switch led to this.
+- **Separate outputs** are now a small menu in the top left corner of the room page: one mix, or separate outputs. Songs that use separate outputs still do.
+- **The buttons along the bottom** line up with the pads in every kit. Save is a floppy disk, and the button that folds the knobs away is on the far right.
 
-Songs made with 0.1.1, 0.1.2 or 0.1.3 open and sound the same, with one exception: if a song has hi-hat pedal messages (MIDI CC 4) in it and didn't follow them before, it does now. Songs made with 0.1.0 will sound different, because the kits themselves changed in 0.1.1.
+Songs made with 0.1.4 open and sound the same, and so do songs from 0.1.1, 0.1.2 and 0.1.3, with one exception: if one has hi-hat pedal messages (MIDI CC 4) in it and didn't follow them before, it does now. Songs made with 0.1.0 will sound different, because the kits themselves changed in 0.1.1.
