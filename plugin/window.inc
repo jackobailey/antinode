@@ -1774,13 +1774,13 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
 /* ---------- In the plugin ----------
    Runs at the end of window.js, inside it. The kit here is a picture of the plugin's kit: every change made here is sent there, and every change made there, by the host or by automation, is put in here. */
 {
-  const P = window.antinode, picture = E.hit, glow = new Map(), copyOf = v => JSON.parse(JSON.stringify(v)), kinds = new WeakMap(); let known = P.boot.state, letter = P.boot.letter, posts = 0, size = '', kept = '';
+  const P = window.antinode, picture = E.hit, glow = new Map(), copyOf = v => JSON.parse(JSON.stringify(v)), kinds = new WeakMap(); let known = P.boot.state, letter = P.boot.letter, posts = 0, size = '', kept = '', fitted = () => {};
   /* Each piece has a number that both sides know it by. One that has been turned into something else is a new piece. */
   const number = (rows, l) => rows.forEach((w, i) => { w.id = l[i].ch; E.sawId(w.id); kinds.set(w, type(w)); }), renumber = () => { for (const w of Q.rows) { if (kinds.has(w) && kinds.get(w) !== type(w)) w.id = E.newId(); kinds.set(w, type(w)); } };
   number(Q.rows, known.rows); E.reseat();
   P.state = () => {
     renumber(); const s = copyOf(all()); s.rows.forEach((r, i) => { r.ch = Q.rows[i].id; }); known = s; P.post({ t: 'state', state: s, letter, post: ++posts });
-    const v = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold }); if (kept && v !== kept) P.post({ t: 'look', view: JSON.parse(v) }); kept = v;      // the next new Antinode opens looking like this one
+    const v = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold }); if (v !== kept) { if (kept) P.post({ t: 'look', view: JSON.parse(v) }); fitted(); } kept = v;      // the next new Antinode opens looking like this one
   };
   const flush = () => { if (saving) keep(); };
   E.hit = (w, r, a, o = {}) => { flush(); if (!kinds.has(w) || kinds.get(w) !== type(w)) P.state(); const from = w.spot, h = picture(w, r, a, { ...o, hold: true }); if (!h) return h; P.post({ t: 'hit', ch: w.id, r, a, f: o.force || w.sound.force, id: h.id }); if (r !== from.r || a !== from.a) setTimeout(flush);      // somewhere else than last time: the host is told at once, as it may be writing it down
@@ -1806,12 +1806,12 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
   }
   P.onnews = m => {
     if (m.state) { flush(); if (m.heard === posts) { letter = m.letter; adopt(m.state); } }      // written before what this side last said was read: it is out of date, and another is on its way
-    if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q )AN~",
-R"AN~(=> q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
+    if (m.hits && !document.hidden) for (const [ch, r, a, f] of)AN~",
+R"AN~( m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
     if (m.glow) { glow.clear(); for (const [ch, v] of m.glow) glow.set(ch, v); E.onsound?.(); }
   };
-  /* The plugin's window is as big as this one, and changes with it. */
-  const fitted = () => { const w = $('win'), key = Math.ceil(w.offsetWidth - .01) + 'x' + Math.ceil(w.offsetHeight - .01); if (key === size) return; size = key; const [a, b] = key.split('x').map(Number); P.post({ t: 'size', w: a, h: b }); };
+  /* The plugin's window is as big as this one, and changes with it. A web view that thinks it cannot be seen may keep the observer waiting, so P.state looks too. */
+  fitted = () => { const w = $('win'), key = Math.ceil(w.offsetWidth - .01) + 'x' + Math.ceil(w.offsetHeight - .01); if (key === size) return; size = key; const [a, b] = key.split('x').map(Number); P.post({ t: 'size', w: a, h: b }); };
   new ResizeObserver(fitted).observe($('win')); fitted(); keepNow = () => { if (saving) keep(); };
   kept = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold });
 }
