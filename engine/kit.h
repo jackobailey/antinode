@@ -53,7 +53,7 @@ struct Row {
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; uint32_t model = 0; bool stale = true; std::shared_ptr<const Sitting> at; uint32_t atModel = 0; double atR = -1; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; double humLevel = -1; uint32_t humModel = 0, plateModel = 0; std::shared_ptr<const std::vector<Step>> steps; std::string stepsFor;
   int type() const { return drum ? d.type : c.type; } const char *typeId() const { return drum ? drumBase(d.type).id : cymbalBase(c.type).id; }
 };
-struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; bool apart = false; int pads = 2; };      /* apart: each piece on an output of its own. pads: an electronic drum kit plays this. 0 no, 1 yes, 2 as soon as one makes itself known. Like the volume they belong to the song and not to the kit */
+struct Settings { double space = .4, walls = .5, ceiling = .5, close = 1, over = 1, away = 1, overAt[2] = { .6, .35 }, roomAt[2] = { 1.1, 3 }, room = .18, ring = 0, volume = .8; bool apart = false; int pads = 2; };      /* apart: each piece on an output of its own. pads: 2 waits for an electronic drum kit to make itself known by its pedal, and 1 is once it has. 0 never listens for one, which only the tests use. Like the volume they belong to the song and not to the kit */
 struct Preset { std::string id, name, family; Json json; };
 const std::vector<Preset> &presets();
 

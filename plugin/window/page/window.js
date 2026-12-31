@@ -131,7 +131,7 @@ function drawKit() {
 }
 /* The outputs beside the main one: whether they are wanted, and on each pad the channels its piece has then. The main output has the first two, and the room mics the last. */
 const chans = o => `${2 * o + 1}–${2 * o + 2}`;
-function outsOn() { const l = E.outs(); $('preview').setAttribute('aria-checked', view.preview); $('ekit').setAttribute('aria-checked', S.pads === 1); $('outs').setAttribute('aria-checked', S.apart); pads.forEach((el, i) => { const t = S.apart ? chans(l[i]) : ''; if (el.children[1].textContent !== t) el.children[1].textContent = t; }); $('roomout').textContent = S.apart ? chans(E.MOST + 1) : ''; }
+function outsOn() { const l = E.outs(); $('preview').setAttribute('aria-checked', view.preview); $('outs').setAttribute('aria-checked', S.apart); pads.forEach((el, i) => { const t = S.apart ? chans(l[i]) : ''; if (el.children[1].textContent !== t) el.children[1].textContent = t; }); $('roomout').textContent = S.apart ? chans(E.MOST + 1) : ''; }
 function syncPad(i) {
   const w = Q.rows[i], el = pads[i]; if (!el) return; const name = rowName(w); const who = names[i]; who.firstChild.textContent = seats[i][2] <= 3 ? name.replace('half-open hat', 'half-open') : name; who.classList.toggle('on', i === Q.sel); who.lastChild.value = w.kind + ':' + type(w); who.lastChild.setAttribute('aria-label', `${name}: swap for another drum or cymbal`); el.setAttribute('aria-label', `${name}, ${Math.round(w.sound.size)} cm, hit ${where(w)}. Enter hits it, arrow keys move the spot.`);
   el.setAttribute('aria-pressed', i === Q.sel); el.classList.toggle('muted', w.mute); visOf(w).dirty = true;
@@ -343,7 +343,6 @@ $('sizer').addEventListener('dblclick', () => { remember(); const w = E.row(); i
 $('look').addEventListener('click', () => { view.look = view.look === 'pale' ? 'black' : 'pale'; dress(); save(); });
 $('preview').addEventListener('click', () => { view.preview = !view.preview; outsOn(); save(); showHeld(sayer('preview')); });
 $('outs').addEventListener('click', () => { remember(); S.apart = !S.apart; outsOn(); save(); showHeld(sayer('outs')); });
-$('ekit').addEventListener('click', () => { remember(); S.pads = S.pads === 1 ? 0 : 1; outsOn(); save(); showHeld(sayer('ekit')); });
 $('fold').addEventListener('click', () => { view.fold = !view.fold; layout(); draw(); save(); });
 function dress() { root.dataset.look = view.look; T = INKS[view.look]; $('look').setAttribute('aria-label', 'Switch to ' + other()); for (const w of Q.rows) visOf(w).dirty = true; if (masters.length) { sync(); plan(); } }
 /* Pointing at a key, or a mic, makes the display say what it does. */
@@ -351,7 +350,7 @@ const other = () => view.look === 'pale' ? 'black' : 'pale', steps = n => n ? n 
 const SAYS = {
   kits: () => [nameNow(), stateNow() || count()], save: () => ['save', !Q.own || !L.get(Q.own.id) ? 'as your own kit' : Q.edited ? 'your changes' : 'rename, delete'], add: () => ['add', 'a piece'], remove: () => ['remove', rowName(E.row())], note: () => ['midi note', midiName(E.row().note)],
   mute: () => [E.row().mute ? 'muted' : 'mute', rowName(E.row())], reset: () => ['reset', $('plan').hidden ? rowName(E.row()) : 'the room'], undo: () => ['undo', steps(past.length)], redo: () => ['redo', steps(future.length)],
-  look: () => ['switch to', other()], fold: () => view.fold ? ['show', 'the knobs'] : ['hide', 'the knobs'], preview: () => ['preview', view.preview ? 'on' : 'off'], outs: () => ['outputs', S.apart ? 'separate' : 'one mix'], ekit: () => ['e-kit input', ['off', 'on', 'auto'][S.pads]], over: () => ['overheads', micGap(0).split(' from')[0] + ' away'], away: () => ['room mics', micGap(2).split(' from')[0] + ' away']
+  look: () => ['switch to', other()], fold: () => view.fold ? ['show', 'the knobs'] : ['hide', 'the knobs'], preview: () => ['preview', view.preview ? 'on' : 'off'], outs: () => ['outputs', S.apart ? 'separate' : 'one mix'], over: () => ['overheads', micGap(0).split(' from')[0] + ' away'], away: () => ['room mics', micGap(2).split(' from')[0] + ' away']
 };
 const keyOf = e => { const el = e.target.closest?.('#keys>.key,.mic,#flips>button'); return el ? el.id || (el.classList.contains('far') ? 'away' : 'over') : ''; }, sayer = key => ({ get name() { return SAYS[key]()[0]; }, text: () => SAYS[key]()[1], tip: true }), hush = () => { if (held?.tip) { letHeld(); wake(); } };
 let told = '', spot = ''; const spotOf = e => e.clientX + ',' + e.clientY; for (const ev of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(ev, e => { spot = spotOf(e); }, { passive: true, capture: true });

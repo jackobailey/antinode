@@ -133,7 +133,7 @@ void Desk::tellKnobs(const std::vector<int> &l) { for (int i : l) byWindow[i] = 
 void Desk::merge(const Json &j, int read) {
   std::vector<int> moved; bool renamed = false, other = false; const auto plain = [](Json s) { for (const char *k : { "view", "sel", "edited" }) s.put(k, Json()); for (auto &p : s.all) if (p.first == "rows") for (Json &w : p.second.list) w.put("spot", Json()); return s.text(); };
   {
-    std::lock_guard<std::mutex> g(lock); takeTurns(); Kit next = kit; if (!next.restore(j, true)) return; if (next.S.pads == 2 && kit.S.pads != 2) { next.S.pads = kit.S.pads; stale = true; }      /* only a hand on the switch changes that from the window. This one has not heard that a drum kit is playing */
+    std::lock_guard<std::mutex> g(lock); takeTurns(); Kit next = kit; if (!next.restore(j, true)) return; next.S.pads = kit.S.pads;      /* whether a drum kit is playing is for the pedal to say, and the window knows nothing of it */
     Known &was = base; if (was.letter != read) was = known[read % 32].letter == read ? known[read % 32] : known[letter % 32]; if (was.letter != letter) stale = true;      /* a letter passed this one on the way, so the window is told once more how things stand */
     const std::string mine = shapeOf(kit), theirs = shapeOf(next); if (mine != was.shape && theirs == was.shape) { stale = true; return; }      /* the host has put on another kit meanwhile */
     double before[KNOBS], now[KNOBS], said[KNOBS]; values(kit, before); values(next, now); std::copy(now, now + KNOBS, said); const auto differ = [](double a, double b) { return std::fabs(a - b) > 1e-9 * (1 + std::fabs(a)); };

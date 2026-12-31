@@ -38,7 +38,7 @@ And by themselves:
 - Songs at 88.2 kHz and up run the synthesizer at a half, a quarter or an eighth of that, and fill in. The plugin tells the host how late that makes it (about 0.6 ms at most).
 - A key at velocity 100 is exactly as hard as the force knob says.
 - The host can change where a drum is hit (`PLACE` and `TOWARDS` in `engine/kit.h`) at any sample, and every note lands where it was last put. All the other knobs are turned once a block. `Score` in `plugin/desk.h` puts notes and places in order.
-- What an electronic drum kit sends is in [drum-kits.md](drum-kits.md). `Kit::pads` in `engine/kit.cpp` works out ahead what each of its notes plays and the hi-hat at seventeen openings, and `Player` follows the pedal. With the switch off, or before a pedal is heard, not one sample differs from 0.1.2. In a VST3 the pedal and the places come in as four knobs after all the others, which is how VST3 hands over controllers.
+- What an electronic drum kit sends is in [drum-kits.md](drum-kits.md). `Kit::pads` in `engine/kit.cpp` works out ahead what each of its notes plays and the hi-hat at seventeen openings, and `Player` follows the pedal. Before a pedal is heard, not one sample differs from 0.1.2. The plugin decides that by itself and keeps it with the song; the window has no part in it. In a VST3 the pedal and the places come in as four knobs after all the others, which is how VST3 hands over controllers.
 - Knobs that came later than 0.1.1 are at the end of the host's list, as some hosts know a knob by where it is in there.
 
 ## Never to change
