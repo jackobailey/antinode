@@ -39,7 +39,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 .menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;transform:rotate(45deg)}
 #keys>*,#tabs>*{--drop:1;--r:10;--w:1;--h:1}
 #kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#reset{--c:8}#undo{--c:9;--w:1.5}#redo{--c:10.5;--w:1.5}#look{--c:18}#fold{--c:19}
-#tabs>*{--w:1.5}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:1.5}#tabs>:nth-child(3){--c:3}#tabs>:nth-child(4){--c:4.5}
+#tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4;--w:1}#tabs>:nth-child(4){--c:5;--w:1}
 #fold .half{fill:currentColor}[data-fold] #fold .half{fill:none}
 .key[aria-pressed=true]{background:var(--key-on);color:var(--key-on-ink)}
 .key:active{transform:translate(0,calc(1*var(--u)))}
@@ -73,9 +73,20 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 #macroBar .knob{position:relative;left:auto;top:auto;width:auto;height:calc(var(--y) - var(--g));--d:calc(0.52*var(--s))}
 #macroBar .knob span{font-size:calc(11*var(--u))}
 #macroBar .knob svg{top:calc(50% + 6*var(--u))}
-#lcd{--c:0;--r:1;--w:8;--h:2}#lcd.curve{cursor:crosshair}#lcd.cu)AN~",
-R"AN~(rve canvas{pointer-events:auto}
-#matrix{--c:0;--r:0;--w:12;--h:10;overflow:auto;padding:calc(2*var(--g));background:var(--screen);color:#c3c5c5}
+#lcd{--c:0;--r:1;--w:8;--h:2}#lcd.curve{cursor:crosshair}#)AN~",
+R"AN~(lcd.curve canvas{pointer-events:auto}
+#matrix{--c:0;--r:0;--w:12;--h:10;overflow:hidden;padding:calc(2*var(--g));background:var(--screen);color:#c3c5c5;display:flex;flex-direction:column}
+#macroList{flex:1;min-height:0;overflow:auto}
+#sources{flex:none;margin-top:var(--g);border-top:1px solid #2a2c2d}
+#sourcesBar{display:block;width:100%;border:0;background:none;color:#c3c5c5;font:inherit;text-align:left;padding:calc(1.2*var(--g)) calc(2*var(--g))}
+#sources.open #sourcesBody{max-height:calc(4.2*var(--y));overflow:auto;padding:0 calc(2*var(--g)) calc(2*var(--g))}
+.srcGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--g)}
+.srcCard{background:#1c1d1e;border-radius:var(--g);padding:calc(1.2*var(--g));display:flex;flex-direction:column;gap:calc(1*var(--g));min-width:0}
+.srcCard b{font-weight:600}
+.srcCard label{display:flex;align-items:center;gap:var(--g);font-size:calc(12*var(--u));color:#8b8e8f}
+.srcCard select,.srcCard input[type=range]{flex:1;min-width:0}
+.srcCard .meter{display:block;height:calc(6*var(--u));background:#2a2c2d;border-radius:calc(3*var(--u));overflow:hidden}
+.srcCard .meter b{display:block;height:100%;background:var(--red)}
 #macroHead,#macroList .mapRow{display:grid;grid-template-columns:minmax(8em,1.4fr) auto minmax(12em,1.8fr) minmax(8em,2fr) auto;gap:calc(2*var(--g));align-items:center;width:100%}
 #macroHead{padding:var(--g) calc(2*var(--g));color:#8b8e8f;font-size:calc(12*var(--u))}
 #macroList .mapRow{padding:calc(1.2*var(--g)) calc(2*var(--g));border-radius:var(--g)}
@@ -91,6 +102,7 @@ R"AN~(rve canvas{pointer-events:auto}
 #macroList .mapAmt b{font-weight:600;min-width:calc(52*var(--u));text-align:right;white-space:nowrap}
 #macroList > span{display:block;padding:calc(2*var(--g));color:#8b8e8f}
 [data-macros] #matrix{--c:0;--r:1;--w:20;--h:9;padding-top:calc(2*var(--g));z-index:1}
+[data-macros] #sources{pointer-events:auto}
 [data-macros] #macroBar{left:0;width:calc(20*var(--s) + var(--g));transform:none}
 [data-macros] #lcd,[data-macros] #size,[data-macros] #knobs,[data-macros] #master{display:none}
 [data-macros] #panel{pointer-events:none}[data-macros] #tabs,[data-macros] #mapMenu{pointer-events:auto}
@@ -163,6 +175,8 @@ body{display:block;min-height:0}
     <div class="cell" id="matrix" hidden>
       <div id="macroHead"><span>source</span><span></span><span>amount</span><span>destination</span><span></span></div>
       <div id="macroList"></div>
+      <div id="sources"><button type="button" id="sourcesBar" aria-expanded="false">sources</button><div id=")AN~",
+R"AN~(sourcesBody" hidden></div></div>
     </div>
     <div id="macroBar" role="group" aria-label="Macros"></div>
   </section>
@@ -177,8 +191,7 @@ body{display:block;min-height:0}
   <!-- Every button is on one row along the bottom: the kit, the chosen piece, then undo. The tabs above and the last two keys finish it. -->
   <div id="keys">
     <label class="cell key pick menu" id="kits"><span></span><select id="kitpick" aria-label="Kit"></select></label>
-    <button class="cell key" id="save" aria-label="Save"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 2.2h7.4l3 3v7.4a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2V3.4a1.2 1.2 0)AN~",
-R"AN~( 0 1 1.2-1.2z"/><path d="M5.2 2.4v3.4h4.6V2.4M4.8 13.6V9.2h6.4v4.4"/></svg></button>
+    <button class="cell key" id="save" aria-label="Save"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 2.2h7.4l3 3v7.4a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2V3.4a1.2 1.2 0 0 1 1.2-1.2z"/><path d="M5.2 2.4v3.4h4.6V2.4M4.8 13.6V9.2h6.4v4.4"/></svg></button>
     <label class="cell key pick" id="add"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11"/></svg><select aria-label="Add a drum or cymbal"></select></label>
     <button class="cell key" id="remove"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h11"/></svg></button>
     <label class="cell key pick" id="note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.6 12V2.8l4.2 2.6"/><circle cx="5.4" cy="12" r="2.2" fill="currentColor"/></svg><span></span><select aria-label="MIDI note that plays it"></select></label>
@@ -980,8 +993,10 @@ function newRow(kind, t, extra = {}) {
   const w = { id: uid++, kind, sound: { ...stock(kind, t), ...copy(extra.sound || {}) }, spot: { ...(extra.spot || { r: TYPES[kind][t].hit, a: .7 }) }, level: extra.level ?? (kind === 'drum' ? .9 : .55), mute: !!extra.mute, note: extra.note, seat: extra.seat };      // seat: which pad of the window it sits on, once it has been given one
   w.from = extra.from ? copy(extra.from) : { sound: copy(w.sound), level: w.level }; w.model = build(kind, w.sound); return w;
 }
-const MACROS = 8, emptyMacro = i => ({ name: 'Macro ' + (i + 1), value: 0 });
-const Q = { kit: 'rock', own: null, edited: false, sel: 0, rows: [], macros: Array.from({ length: MACROS }, (_, i) => emptyMacro(i)), maps: [] };      // own: the player's saved kit on the pads, as { id, name, room, spill }, or null for one of the built-in ones. macros and maps belong to the song, not the kit
+const MACROS = 8, LFOS = 2, ADSRS = 2, emptyMacro = i => ({ name: 'Macro ' + (i + 1), value: 0 });
+const emptyLfo = () => ({ sync: false, rate: 1, shape: 'sine' }), emptyAdsr = () => ({ a: .001, d: .12, s: .7, r: .25 });
+const Q = { kit: 'rock', own: null, edited: false, sel: 0, rows: [], macros: Array.from({ length: MACROS }, (_, i) => emptyMacro(i)), maps: [], lfos: [emptyLfo(), emptyLfo()], adsrs: [] };      // own: the player's saved kit on the pads, as { id, name, room, spill }, or null for one of the built-in ones. macros, maps and sources belong to the song, not the kit
+const adsrsNow = () => Q.rows.map(w => { const had = Q.adsrs.find(o => o.ch === w.id); return had ? { ch: w.id, env: [0, 1].map(i => ({ ...emptyAdsr(), ...(had.env?.[i] || {}) })) } : { ch: w.id, env: [emptyAdsr(), emptyAdsr()] }; });
 const row = () => Q.rows[Q.sel];
 const channel = w => w.id + ':' + w.sound[w.kind];               // the name the engine knows this row's drum or cymbal by
 const tuning = s => JSON.stringify(FIELDS.drum.filter(k => k !== 'force').map(k => s[k]));
@@ -1013,10 +1028,10 @@ async function openSound() {
   if (ok) {
     const node = new AudioWorkletNode(ctx, 'sine-bank', { numberOfInputs: 0, outputChannelCount: [basic ? 3 : 2], processorOptions: { fast, far: Math.max(.03, 2 * (ctx.baseLatency || 0) + .01) } });      // far: how late, in seconds, is late enough to hear
     wire(node); port = m => node.port.postMessage(m, m.type === 'echo' ? [m.l.buffer, m.r.buffer] : []);
-    node.port.onmessage = e => { if (e.data === 'plain') { if (!basic) { basic = true; reopen(); } return; } if (e.data === 'late') return late(); heard = e.data || {}; if (e.data) wakeFrame(); else doze(); };
+    node.port.onmessage = e => { if (e.dat)AN~",
+R"AN~(a === 'plain') { if (!basic) { basic = true; reopen(); } return; } if (e.data === 'late') return late(); heard = e.data || {}; if (e.data) wakeFrame(); else doze(); };
   } else {                                                     // same oscillators, run on the page instead
-    let bank; try { bank = basic ? sineBank(ctx.sampleRate) : fastBank(ctx.sampleRate, fast); } catch { basic = true; bank = sineBank(ctx.sampleRate); } c)AN~",
-R"AN~(onst node = ctx.createScriptProcessor(512 << spare, 0, basic ? 3 : 2);
+    let bank; try { bank = basic ? sineBank(ctx.sampleRate) : fastBank(ctx.sampleRate, fast); } catch { basic = true; bank = sineBank(ctx.sampleRate); } const node = ctx.createScriptProcessor(512 << spare, 0, basic ? 3 : 2);
     node.onaudioprocess = e => { bank.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.playbackTime, basic ? e.outputBuffer.getChannelData(2) : null); const l = bank.levels(), was = heard; heard = l || {}; if (l) wakeFrame(); else if (Object.keys(was).length) doze(); };
     wire(node); port = m => bank.message(m); window.__node = node;
   }
@@ -1134,7 +1149,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) rest(
 let warming = 0;
 function warm() {
   clearTimeout(warming); const left = [...Q.rows], next = () => {
-    const w = left.shift(); if (!w) return; warming = setTimeout(next, 25); if (!Q.rows.includes(w)) return; const at = { r: w.spot.r, angle: w.spot.a, force: w.sound.force };
+    const w = left.shift(); if (!w) return; warming = setTimeout(next, 25); if (!Q.rows.includes(w)) return; const at = { r: w.spot.r, angle: w.spot.a, f)AN~",
+R"AN~(orce: w.sound.force };
     if (w.kind === 'drum') M.strike(w.model, at); else { C.strike(w.model, { ...at, r: Math.min(at.r, 1) }); if (w.sent !== w.model) sendCymbal(w); }
   }; warming = setTimeout(next, 300);
 }
@@ -1142,8 +1158,7 @@ function warm() {
 const letGo = id => send({ type: 'release', id });
 /* Hit a row: r is how far out from the middle, 1 being the edge, and a is the direction. A muted row makes no sound. */
 function hit(w, r, a, o = {}) {
-  wake(); w.)AN~",
-R"AN~(spot = { r, a }; const f = o.force || w.sound.force, force = clamp(f * (.96 + .08 * Math.random()), .02, Math.max(1, f)); if (w.mute) return null;
+  wake(); w.spot = { r, a }; const f = o.force || w.sound.force, force = clamp(f * (.96 + .08 * Math.random()), .02, Math.max(1, f)); if (w.mute) return null;
   const h = sound(w, nextId++, r, a, force); if (!o.hold) setTimeout(() => letGo(h.id), 90); return h;
 }
 /* How strongly a row is sounding now, 0 to 1. */
@@ -1184,7 +1199,7 @@ const preset = name => copy({ format: 'antinode-kit', version: 1, name, spill: S
 function loadOwn({ id, name, kit }) { const rows = readRows(kit?.rows); if (!rows.length) return null; Q.own = { id, name, room: readRoom(kit.room, { ...HOUSE(), room: .18 }), spill: S.ring = num(kit.spill, 0, 3, 0) }; setRing(); return settle(rows); }
 /* What is on the pads has just been saved: from now on, Reset goes back to this. */
 function saved(id, name) { Q.own = { id, name, room: roomNow(), spill: S.ring }; Q.edited = false; for (const w of Q.rows) w.from = { sound: copy(w.sound), level: w.level }; }
-const state = () => copy({ ...S, kit: Q.kit, own: Q.own, edited: Q.edited, sel: Q.sel, macros: Q.macros, maps: Q.maps, rows: Q.rows.map(({ kind, sound, spot, level, mute, note, from, seat }) => ({ kind, sound, spot, level, mute, note, from, seat })) });
+const state = () => copy({ ...S, kit: Q.kit, own: Q.own, edited: Q.edited, sel: Q.sel, macros: Q.macros, maps: Q.maps, lfos: Q.lfos, adsrs: adsrsNow(), rows: Q.rows.map(({ kind, sound, spot, level, mute, note, from, seat }) => ({ kind, sound, spot, level, mute, note, from, seat })) });
 /* Take in a saved kit, keeping only what makes sense. */
 const fits = (kind, t, o) => { const s = stock(kind, t); for (const k of FIELDS[kind]) { const v = o?.[k]; if (k !== kind && typeof v === typeof s[k] && (typeof v !== 'number' || isFinite(v)) && (!Array.isArray(s[k]) || (Array.isArray(v) && v.length === s[k].length && v.every(x => typeof x === 'number' && isFinite(x))))) s[k] = copy(v); } return s; };
 const readRows = list => { const rows = (Array.isArray(list) ? list : []).filter(w => TYPES[w?.kind]?.[w.sound?.[w.kind]]).slice(0, MOST).map(w => { const t = w.sound[w.kind], sound = fits(w.kind, t, w.sound), level = num(w.level, 0, 1.5, .9);
@@ -1196,14 +1211,16 @@ function restore(d) {
   Q.own = typeof d.own?.id === 'string' && typeof d.own.name === 'string' ? { id: d.own.id, name: d.own.name.slice(0, 40), room: readRoom(d.own.room, { ...HOUSE(), room: .18 }), spill: num(d.own.spill, 0, 3, 0) } : null;
   Q.kit = BEATS[d.kit] ? d.kit : 'rock'; Q.edited = !!d.edited; use(rows, num(d.sel, 0, 99, -1) | 0);
   Q.macros = Array.from({ length: MACROS }, (_, i) => { const m = Array.isArray(d.macros) ? d.macros[i] : null, o = emptyMacro(i); if (!m || typeof m !== 'object') return o; o.name = typeof m.name === 'string' && m.name ? m.name.slice(0, 15) : o.name; o.value = num(m.value, 0, 1, 0); return o; });
-  const srcOf = (inn, i) => { const kind = typeof inn?.kind === 'string' ? inn.kind : '', id = num(inn?.id, 0, 4096, 0) | 0; if (kind === 'cc' || kind === 'at' || kind === 'bend' || kind === 'vel' || kind === 'poly') { const s = { kind, id }; if (inn.body) s.body = inn.body; return s; } return { kind: 'macro', id: kind === 'macro' ? clamp(id, 0, MACROS - 1) | 0 : i }; };
+  const srcOf = (inn, i) => { const kind = typeof inn?.kind === 'string' ? inn.kind : '', id = num(inn?.id, 0, 4096, 0) | 0; if (kind === 'cc' || kind === 'at' || kind === 'bend' || kind === 'vel' || kind === 'poly' || kind === 'lfo' || kind === 'adsr' || kind === 'rand') { const s = { kind, id: kind === 'lfo' ? clamp(id, 0, LFOS - 1) | 0 : kind === 'adsr' ? clamp(id, 0, ADSRS - 1) | 0 : kind === 'rand' ? 0 : id }; if (inn.body) s.body = inn.body; return s; } return { kind: 'macro', id: kind === 'macro' ? clamp(id, 0, MACROS - 1) | 0 : i }; };
   const curveAmt = c => Array.isArray(c) && c.length >= 2 ? clamp(num(c[c.length - 1]?.[1], -1, 1, 1) - num(c[0]?.[1], -1, 1, 0), -1, 1) : 1;
   Q.maps = Array.isArray(d.maps) ? d.maps.slice(0, 128).map(x => ({ src: srcOf(x?.src || x?.in, 0), knob: num(x?.knob, -1, 4096, -1) | 0, amount: num(x?.amount, -1, 1, 1) })).filter(x => x.knob >= 0) : (Array.isArray(d.macros) ? d.macros : []).flatMap((m, i) => (Array.isArray(m?.outs) ? m.outs : []).map(x => ({ src: srcOf(m.in, i), knob: num(x?.knob, -1, 4096, -1) | 0, amount: typeof x?.amount === 'number' ? num(x.amount, -1, 1, 1) : curveAmt(x?.curve) }))).filter(x => x.knob >= 0).slice(0, 128);
+  Q.lfos = [0, 1].map(i => { const o = Array.isArray(d.lfos) ? d.lfos[i] : null, z = emptyLfo(); if (!o || typeof o !== 'object') return z; z.sync = !!o.sync; z.shape = ['sine', 'triangle', 'saw', 'square'].includes(o.shape) ? o.shape : 'sine'; z.rate = z.sync ? num(o.rate, 0, 7, 2) : num(o.rate, .05, 20, 1); return z; });
+  Q.adsrs = Array.isArray(d.adsrs) ? d.adsrs.map(o => ({ ch: num(o?.ch, 0, 1e15, 0), env: [0, 1].map(i => { const e = o?.env?.[i] || {}, z = emptyAdsr(); z.a = num(e.a, .001, 8, z.a); z.d = num(e.d, .001, 8, z.d); z.s = num(e.s, 0, 1, z.s); z.r = num(e.r, .001, 8, z.r); return z; }) })).filter(o => o.ch) : [];
   setMics(); setRing(); setLevels(); setRoom(true); return true;
 }
 const start = () => { setMics(); setRing(); setInterval(keepUp, 3000); return openSound(); };
 
-const api = { newId: () => uid++, sawId: n => { if (n >= uid) uid = n + 1; }, reseat: () => { seated.clear(); placeKit(); }, M, C, RM, home, outs, S, Q, TYPES, KINDS, MOST, MACROS, row, typeOf, hit, letGo, ringing, set, setPart, setKit, moveMic, resetRoom, become, reset, add, remove, hasRoom, loadKit, loadOwn, preset, saved, state, restore, start, wake, channel, onsound: null, get house() { return house; }, get spots() { return spots; } };
+const api = { newId: () => uid++, sawId: n => { if (n >= uid) uid = n + 1; }, reseat: () => { seated.clear(); placeKit(); }, M, C, RM, home, outs, S, Q, TYPES, KINDS, MOST, MACROS, LFOS, ADSRS, row, typeOf, hit, letGo, ringing, set, setPart, setKit, moveMic, resetRoom, become, reset, add, remove, hasRoom, loadKit, loadOwn, preset, saved, state, restore, start, wake, channel, adsrsNow, onsound: null, get house() { return house; }, get spots() { return spots; } };
 return api;
 })();
 
@@ -1223,7 +1240,8 @@ window.Library = (() => {
 const KEY = 'nodal-drum-kits', LONGEST = 15, copy = v => JSON.parse(JSON.stringify(v));      // fifteen letters is what the display holds
 /* A name as it is kept: one line, no invisible characters, and empty unless there is something in it to see. */
 const clean = s => { s = [...String(s ?? '').replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, ' ').trimStart()].slice(0, LONGEST).join('').trimEnd(); return /[\p{L}\p{N}\p{P}\p{S}]/u.test(s) ? s : ''; }, same = (a, b) => a.toLowerCase() === b.toLowerCase();
-const good = r => r && typeof r.id === 'string' && /^[\w-]{1,60}$/.test(r.id) && clean(r.name) && Array.isArray(r.kit?.rows) && r.kit.rows.length ? { id: r.id, name: clean(r.name), at: +r.at || 0, sent: !!r.sent, kit: r.kit } : null;
+const good = r => r && typeof r.id === 'string' && /^[\w-]{1,60}$/.test()AN~",
+R"AN~(r.id) && clean(r.name) && Array.isArray(r.kit?.rows) && r.kit.rows.length ? { id: r.id, name: clean(r.name), at: +r.at || 0, sent: !!r.sent, kit: r.kit } : null;
 let kits = [], gone = [], shelf = null, told = () => {};               // gone: deleted here, but not yet in the database. shelf: the player's part of the database, once it answers
 
 function look() { let d = null; try { d = JSON.parse(antinode.store.getItem(KEY) || 'null'); } catch {} kits = (Array.isArray(d?.kits) ? d.kits : []).map(good).filter(Boolean); gone = Array.isArray(d?.gone) ? d.gone.filter(i => typeof i === 'string') : []; }
@@ -1237,8 +1255,7 @@ function send(id) {
   const turn = (busy.get(id) || Promise.resolve()).then(async () => {
     if (!shelf) return false; const r = kits.find(k => k.id === id), at = r?.at;
     try {
-      if (r) { if (!r.sent) await shelf.doc(id).set(copy({ name: r.name, at, kit: r.kit }));)AN~",
-R"AN~( const now = kits.find(k => k.id === id); if (now && now.at === at) now.sent = true; }
+      if (r) { if (!r.sent) await shelf.doc(id).set(copy({ name: r.name, at, kit: r.kit })); const now = kits.find(k => k.id === id); if (now && now.at === at) now.sent = true; }
       else if (gone.includes(id)) { await shelf.doc(id).delete(); gone = gone.filter(i => i !== id); }
       keep(); if (r) told(); return true;
     } catch { return false; }
@@ -1342,7 +1359,8 @@ const SOUND = {
   thick: ['weight', 'a', exp(.6, 1.7), pct], bell: ['bell', 'a', lin(0, 1.8), v => v < .02 ? 'none' : pct(v)], open: ['openness', 'a', lin(0, 1), v => v < .02 ? 'closed' : v > .98 ? 'open' : pct(v)], tape: ['tape', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)], rivets: ['rivets', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)],
   force: ['force', 'b', lin(.08, 2), pct], glide: ['drop', 'b', pow(2.5, 1.6), pct], bloom: ['bloom', 'b', pow(2.5, 1.6), pct],
   decay: ['decay', 'c', exp(.1, 8), (v, w) => secs(rings(w))], release: ['release', 'c', null, v => v > 19.5 ? 'rings on' : secs(v)]
-};
+)AN~",
+R"AN~(};
 const ORDER = {      // Row by row: what it is made of (white) with the hit (red) below it, and how long and how loud (black) down the third column. The hit, the times and the level stay put as you move between pieces.
   drum: ['depth', 'tight', 'decay', 'snares', 'muffle', 'release', 'force', 'glide', 'level'], hat: ['thick', 'open', 'decay', 'rivets', 'tape', 'release', 'force', 'bloom', 'level'], cymbal: ['thick', 'bell', 'decay', 'rivets', 'tape', 'release', 'force', 'bloom', 'level']
 };
@@ -1352,8 +1370,7 @@ const loud = v => v < .005 ? 'off' : pct(v), WHOLE = {
 };
 const OCT = ['160–320 Hz', '320–640 Hz', '640 Hz–1.3 kHz', '1.3–2.5 kHz', '2.5–5 kHz', '5–10 kHz', '10–20 kHz'];
 
-/* ---------- Saving, u)AN~",
-R"AN~(ndo ---------- */
+/* ---------- Saving, undo ---------- */
 const all = () => ({ ...E.state(), view: { ...view } }), keep = () => { clearTimeout(saving); saving = 0; try { antinode.store.setItem(KEY, JSON.stringify(all())); } catch {} };
 /* Written down once things have been still for a moment, and at once if the page is about to go. */
 let saving = 0; const save = () => { if (!saving) saving = setTimeout(keep, 12); }; let keepNow = () => { if (saving) keep(); };
@@ -1429,15 +1446,15 @@ const STEP = 48; let gap = 4, gap2 = 4, row2 = STEP, dial = 1; const px = n => n
 function arrange() {
   const n = Q.rows.length, slots = SEATS[n];
   if (Q.rows.every(w => w.seat < n) && new Set(Q.rows.map(w => w.seat)).size === n) return Q.rows.map(w => slots[w.seat]);      // already seated: a pad that changes stays where it is
-  const seen = {}, want = Q.rows.map(w => { const t = type(w), k = seen[t] = (seen[t] ?? -1) + 1, [x, y, dx = 1.5, dy = 1] = HOME[t]; return { x: x + k * dx, y: y + k * dy, big: TYPES[w.kind][t].d * (drum(w) ? 1 : .9) }; });
+  const seen = {}, want )AN~",
+R"AN~(= Q.rows.map(w => { const t = type(w), k = seen[t] = (seen[t] ?? -1) + 1, [x, y, dx = 1.5, dy = 1] = HOME[t]; return { x: x + k * dx, y: y + k * dy, big: TYPES[w.kind][t].d * (drum(w) ? 1 : .9) }; });
   const cost = (i, [x, y, w, h]) => Math.hypot(x + w / 2 - want[i].x, y + h / 2 - want[i].y) + Math.max(0, want[i].big * 7 - Math.min(w, h)) * .9, at = Q.rows.map((_, i) => i); let better = true;
   while (better) { better = false; for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) if (cost(i, slots[at[k]]) + cost(k, slots[at[i]]) < cost(i, slots[at[i]]) + cost(k, slots[at[k]]) - 1e-6) { [at[i], at[k]] = [at[k], at[i]]; better = true; } }
   Q.rows.forEach((w, i) => { w.seat = at[i]; }); return at.map(i => slots[i]);
 }
 const cell = ([c, r, w, h]) => `--c:${c};--r:${r};--w:${w};--h:${h}`;
 /* A piece's disc grows with its size, easing off as it fills its block. A small kit has bigger blocks, so everything in it is drawn larger. */
-function discOf(w, [, , sw, sh]) { const W = px(sw), H = px(sh), top = 5 * gap, end = 2 * gap, max = Math.min(W - 2 * end, H - top - end), real = clamp(Math.sqrt(8 / Q.rows.length), .9, 2.2) * (drum(w) ? 160 * Math.pow(w.sound.size / 56, .72) : 155 * Math.pow(w.sound.size / 51, .95)), d = real / Math.pow(1 + Math.pow(real / max, 6), 1 / 6); return { )AN~",
-R"AN~(x: W / 2, y: (top + H - end) / 2, R: d / 2 }; }
+function discOf(w, [, , sw, sh]) { const W = px(sw), H = px(sh), top = 5 * gap, end = 2 * gap, max = Math.min(W - 2 * end, H - top - end), real = clamp(Math.sqrt(8 / Q.rows.length), .9, 2.2) * (drum(w) ? 160 * Math.pow(w.sound.size / 56, .72) : 155 * Math.pow(w.sound.size / 51, .95)), d = real / Math.pow(1 + Math.pow(real / max, 6), 1 / 6); return { x: W / 2, y: (top + H - end) / 2, R: d / 2 }; }
 
 let pads = [], names = [], lamps = [], seats = [], held = null, hover = -1, heldTimer = 0;
 const visOf = w => w.vis = w.vis || { c: null, top: 0, env: 0, peak: 0, fig: figure(w, w.spot.r), a: w.spot.a, wave: 0 };
@@ -1512,15 +1529,15 @@ const unlit = s => g => { plate(g, s.w, s.h, 2 * gap2); const off = []; for (let
 function paintLcd(now) {
   const w = E.row(), s = screenOn(8 * STEP - gap2, 2 * row2 - gap2), lit = [], red = [], room = view.tab === 'room', shown = held || (naming ? NAMING : null), one = shown ? shown.name : room ? 'the room' : rowName(w), two = shown ? shown.text() : room ? sizeText() : drum(w) ? `${Math.round(w.model.main.f)} Hz ${note(w.model.main.f)}` : `${Math.round(w.sound.size)} cm`;
   if (mapsOn() && !held && !naming) return paintMacroLcd(now, s);
-  const curve = !room || held?.ring, t = curve && 1 / (1 / rings(w) + 1 / w.sound.release), run = curve ? (now - (visOf(w).struck || -1e9)) / 4000 * s.cols : 1e9, going = run < s.cols && !calm.matches, hot = going ? 2 * Math.floor(run / 2) : 0, base = s.rows - 1; lcdNext = going ? visOf(w).struck + Math.min(s.cols, hot + 2) * 4000 / s.cols : 0;
+  const curve = !room || held?.ring, t = curve && 1 / (1 / rings(w) + 1 / w.sound.release), run = curve ? (now - (visOf(w).struck || -)AN~",
+R"AN~(1e9)) / 4000 * s.cols : 1e9, going = run < s.cols && !calm.matches, hot = going ? 2 * Math.floor(run / 2) : 0, base = s.rows - 1; lcdNext = going ? visOf(w).struck + Math.min(s.cols, hot + 2) * 4000 / s.cols : 0;
   const plain = [s.w, s.h, gap2, u2 * sharp(), view.look].join(), shows = [plain, one, two, t, hot].join('|'); if (shows === onLcd) return; onLcd = shows; const q = D.sheet($('lcd').firstChild, s.w, s.h, u2 * sharp(), plain, unlit(s));      // the same picture as last time needs no drawing
   letters(one, (c, r) => { if (c < s.cols) lit.push(s.at(c, r)); }); letters(two.replace('×', 'x'), (c, r) => { if (c < s.cols) lit.push(s.at(c, r + 8)); });
   if (curve) for (let c = 0; c < s.cols; c += 2) { const h = Math.round(Math.min(11, s.rows - 19) * Math.exp(-3.45 * (c / s.cols * 4) / t)); for (let i = 0; i <= h; i++) (c === hot ? red : lit).push(s.at(c, base - i)); }
   for (const [x, y] of lit) dot(q, x, y, LIT, ink(T.lit)); for (const [x, y] of red) dot(q, x, y, LIT, ink(T.red)); D.show(q); const say = `${one}, ${two}`; if ($('lcd').ariaLabel !== say) $('lcd').setAttribute('aria-label', say);
 }
 const mapNow = () => Q.maps[learnAt] || null;
-const srcName = inn => inn?.kind === 'macro' ? 'macro ' + ((inn.id | 0) + 1) : inn?.kind === 'cc' ? 'CC ' + inn.id : inn?.kind === 'at' ?)AN~",
-R"AN~( 'aftertouch' : inn?.kind === 'bend' ? 'bend' : inn?.kind === 'vel' ? 'velocity' : 'macro 1';
+const srcName = inn => inn?.kind === 'macro' ? 'macro ' + ((inn.id | 0) + 1) : inn?.kind === 'cc' ? 'CC ' + inn.id : inn?.kind === 'at' ? 'aftertouch' : inn?.kind === 'bend' ? 'bend' : inn?.kind === 'vel' ? 'velocity' : inn?.kind === 'lfo' ? 'lfo ' + ((inn.id | 0) + 1) : inn?.kind === 'adsr' ? 'adsr ' + ((inn.id | 0) + 1) : inn?.kind === 'rand' ? 'random' : 'macro 1';
 const amtText = a => (a > 0 ? '+' : '') + Math.round(a * 100) + '%';
 const knobTitle = k => { if (k === 90) return 'kit'; if (k >= 0 && k < 13) return ['volume', 'reverb', 'spill', 'close mics', 'overheads', 'room mics', 'room size', 'walls', 'ceiling', 'over distance', 'over spread', 'room distance', 'room spread'][k]; const p = k >= 1000 ? Math.floor((k - 1000) / 20) : Math.floor((k - 100) / 20), n = k >= 1000 ? (k - 1000) % 20 : (k - 100) % 20, w = Q.rows[p], name = w ? rowName(w) : 'pad ' + (p + 1); if (k >= 1000) return (p + 1) + ' ' + name + (w && !drum(w) ? ' ' + (OCT[n] || 'node ' + (n + 1)) : ' node ' + (n + 1)); const pads = w && !drum(w) ? ['level', 'size', 'weight', n === 3 && type(w) === 'hat' ? 'openness' : 'bell', 'rivets', 'tape', 'force', 'bloom', 'decay', 'release', 'mute', 'hit position', 'hit direction'] : ['level', 'size', 'depth', 'tension', 'wires', 'damp', 'force', 'drop', 'decay', 'release', 'mute', 'hit position', 'hit direction']; return (p + 1) + ' ' + name + ' ' + (pads[n] || ''); };
 const liveSrc = inn => {
@@ -1528,6 +1545,8 @@ const liveSrc = inn => {
   if (inn.kind === 'cc') { const hit = (liveMacros?.cc || []).find(q => q[0] === inn.id); return hit ? +hit[1] : 0; }
   if (inn.kind === 'at') return liveMacros?.at || 0; if (inn.kind === 'bend') return liveMacros ? liveMacros.bend ?? .5 : .5;
   if (inn.kind === 'vel') { const i = inn.body ? Q.rows.findIndex(w => w.id === inn.body) : Q.sel; return i >= 0 ? liveMacros?.vel?.[i] || 0 : 0; }
+  if (inn.kind === 'lfo') return liveMacros?.lfo?.[inn.id | 0] || 0;
+  if (inn.kind === 'adsr' || inn.kind === 'rand') { const i = inn.body ? Q.rows.findIndex(w => w.id === inn.body) : Q.sel; if (i < 0) return 0; return inn.kind === 'rand' ? liveMacros?.rand?.[i] || 0 : liveMacros?.adsr?.[i]?.[inn.id | 0] || 0; }
   return 0;
 };
 const mappedBy = k => Q.maps.findIndex(o => o.knob === k);
@@ -1547,14 +1566,17 @@ function paintMacroLcd(now, s) {
   letters(o ? amtText(o.amount) : Math.round(inn * 100) + '%', (c, r) => { if (c < s.cols) red.push(s.at(c, r + 16)); });
   for (const [x, y] of lit) dot(q, x, y, LIT, ink(T.lit)); for (const [x, y] of red) dot(q, x, y, LIT, ink(T.red)); D.show(q); $('lcd').setAttribute('aria-label', one + ', ' + two);
 }
-const srcValue = inn => inn?.kind === 'vel' ? 'vel:' + (inn.body || '') : inn?.kind === 'macro' ? 'macro:' + (inn.id | 0) : (inn?.kind || 'macro') + ':' + (inn?.id || 0);
-const srcFrom = v => { const [kind, id] = v.split(':'); return kind === 'vel' ? { kind, id: 0, body: +id } : kind === 'macro' ? { kind: 'macro', id: +id } : { kind, id: +id }; };
+const srcValue = inn => inn?.kind === 'vel' ? 'vel:' + (inn.body || '') : inn?.kind === 'rand' ? 'rand:' + (inn.body || '') : inn?.kind === 'adsr' ? 'adsr:' + (inn.body || '') + ':' + (inn.id | 0) : inn?.kind === 'macro' || inn?.kind === 'lfo' ? inn.kind + ':' + (inn.id | 0) : (inn?.kind || 'macro') + ':' + (inn?.id || 0);
+const srcFrom = v => { const [kind, id, more] = v.split(':'); return kind === 'vel' || kind === 'rand' ? { kind, id: 0, body: +id } : kind === 'adsr' ? { kind, id: +more || 0, body: +id } : kind === 'macro' || kind === 'lfo' ? { kind, id: +id } : { kind, id: +id }; };
 function srcOptions() {
   const opts = []; for (let i = 0; i < 8; i++) opts.push(`<option value="macro:${i}">macro ${i + 1}</option>`);
   for (let c = 0; c < 128; c++) opts.push(`<option value="cc:${c}">CC ${c}</option>`); opts.push('<option value="at:0">aftertouch</option><option value="bend:0">bend</option>');
-  Q.rows.forEach(w => { opts.push(`<option value="vel:${w.id}">velocity ${rowName(w)}</option>`); });
+  opts.push('<option value="lfo:0">lfo 1</option><option value="lfo:1">lfo 2</option>');
+  Q.rows.forEach(w => { opts.push(`<option value="vel:${w.id}">velocity ${rowName(w)}</option>`); opts.push(`<option value="adsr:${w.id}:0">adsr 1 ${rowName(w)}</option>`); opts.push(`<option value="adsr:${w.id}:1">adsr 2 ${rowName(w)}</option>`); opts.push(`<option value="rand:${w.id}">random ${rowName(w)}</option>`); });
   return opts.join('');
 }
+const sameSrc = (a, b) => a && b && a.kind === b.kind && (a.id | 0) === (b.id | 0) && (a.body || 0) === (b.body || 0);
+const addMap = (src, knob) => { if (Q.maps.length >= 128 || Q.maps.some(o => o.knob === knob && sameSrc(o.src, src))) return; Q.maps.push({ src, knob, amount: 1 }); };
 function fillMacroOuts() {
   const opts = srcOptions();
   $('macroList').innerHTML = Q.maps.map((q, i) => `<div class="mapRow" data-i="${i}"><select aria-label="Modulation source">${opts}</select><button type="button" class="learn" aria-pressed="${learnAt === i}">${learnAt === i ? 'learning' : 'learn'}</button><label class="mapAmt"><input type="range" min="-100" max="100" value="${Math.round(q.amount * 100)}" aria-label="Modulation amount"><b>${amtText(q.amount)}</b></label><span>${knobTitle(q.knob)}</span><button type="button" class="drop" aria-label="Remove this mapping">×</button></div>`).join('') || '<span>right-click a knob to map it</span>';
@@ -1567,8 +1589,22 @@ function drawMacroBar() {
 }
 function stopLearn() { if (learnAt < 0) return; learnAt = -1; window.antinode?.post?.({ t: 'learn', on: false }); if (mapsOn()) fillMacroOuts(); }
 function startLearn(i) { if (!Q.maps[i]) return; if (learnAt === i) return stopLearn(); learnAt = i; window.antinode?.post?.({ t: 'learn', on: true }); showHeld({ name: 'learn', text: () => 'move a midi control' }, true); fillMacroOuts(); }
+const DIVS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/4T', '1/8T'], SHAPES = ['sine', 'triangle', 'saw', 'square'];
+let sourcesOpen = false;
+function bodyAdsr(ch) { Q.adsrs = E.adsrsNow(); return Q.adsrs.find(o => o.ch === ch) || Q.adsrs[0]; }
+function drawSources(force) {
+  const bar = $('sourcesBar'), body = $('sourcesBody'); if (!bar || !body) return;
+  bar.setAttribute('aria-expanded', sourcesOpen); body.hidden = !sourcesOpen; $('sources').classList.toggle('open', sourcesOpen);
+  if (!sourcesOpen) return;
+  const w = E.row(), env = bodyAdsr(w.id), live = liveMacros || {}, row = Q.sel;
+  if (!force && body.contains(document.activeElement) && body.querySelector('.srcGrid')) { body.querySelectorAll('.meter b').forEach((el, i) => { const v = i < 2 ? live.lfo?.[i] : i < 4 ? live.adsr?.[row]?.[i - 2] : live.rand?.[row]; el.style.width = Math.round(clamp(v || 0, 0, 1) * 100) + '%'; }); return; }
+  const meter = v => `<i class="meter"><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%"></b></i>`;
+  const lfoCard = (o, i) => `<div class="srcCard" data-lfo="${i}"><b>lfo ${i + 1}</b>${meter(live.lfo?.[i] || 0)}<label>sync <input type="checkbox" data-lfo-sync="${i}" ${o.sync ? 'checked' : ''}></label><label>shape <select data-lfo-shape="${i}">${SHAPES.map(s => `<option${s === o.shape ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label>rate ${o.sync ? `<select data-lfo-rate="${i}">${DIVS.map((d, n) => `<option value="${n}"${n === (o.rate | 0) ? ' selected' : ''}>${d}</option>`).join('')}</select>` : `<input type="range" min="5" max="2000" value="${Math.round(o.rate * 100)}" data-lfo-rate="${i}"><span>${o.rate.toFixed(2)} Hz</span>`}</label></div>`;
+  const adsrCard = (e, i) => `<div class="srcCard" data-adsr="${i}"><b>adsr ${i + 1}</b>${meter(live.adsr?.[row]?.[i] || 0)}<label>A <input type="range" min="1" max="800" value="${Math.round(e.a * 1000)}" data-adsr-a="${i}"></label><label>D <input type="range" min="1" max="800" value="${Math.round(e.d * 1000)}" data-adsr-d="${i}"></label><label>S <input type="range" min="0" max="100" value="${Math.round(e.s * 100)}" data-adsr-s="${i}"></label><label>R <input type="range" min="1" max="800" value="${Math.round(e.r * 1000)}" data-adsr-r="${i}"></label></div>`;
+  body.innerHTML = `<div class="srcGrid">${Q.lfos.map(lfoCard).join('')}${env.env.map(adsrCard).join('')}<div class="srcCard"><b>random ${rowName(w)}</b>${meter(live.rand?.[row] || 0)}<span>${Math.round((live.rand?.[row] || 0) * 100)}%</span></div></div>`;
+}
 function drawMacros() {
-  if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); onLcd = ''; paintLcd(performance.now());
+  if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); drawSources(); onLcd = ''; paintLcd(performance.now());
 }
 function hideMap() { $('mapMenu').hidden = true; mapKnob = -1; }
 let mapX = 0, mapY = 0;
@@ -1581,7 +1617,8 @@ function placeMap(x, y) {
 function openMap(k, x, y) {
   if (!(k >= 0) || k === 90 || k >= 3000) return; mapKnob = k; const box = $('mapMenu'), on = mappedBy(k);
   box.innerHTML = Q.macros.map((m, i) => `<button type="button" data-macro="${i}">map to ${m.name.toLowerCase()}</button>`).join('') + '<button type="button" data-macro="midi">map from MIDI</button>' + (on >= 0 ? '<button type="button" data-macro="-1">unmap</button>' : '');
-  placeMap(x, y);
+  placeMap()AN~",
+R"AN~(x, y);
 }
 function openBodyMap(i, x, y) {
   if (i !== Q.sel) pick(i); mapKnob = -1; $('mapMenu').innerHTML = '<button type="button" data-spot="11">map position</button><button type="button" data-spot="12">map direction</button>'; placeMap(x, y);
@@ -1589,8 +1626,8 @@ function openBodyMap(i, x, y) {
 function mapTo(i) {
   if (!(mapKnob >= 0)) return hideMap(); remember();
   if (i < 0) Q.maps = Q.maps.filter(o => o.knob !== mapKnob);
-  else if (i === 'midi') { Q.maps = Q.maps.filter(o => o.knob !== mapKnob); if (Q.maps.length < 128) Q.maps.push({ src: { kind: 'macro', id: macroAt }, knob: mapKnob, amount: 1 }); hideMap(); save(); view.tab = 'maps'; draw(); startLearn(Q.maps.length - 1); return; }
-  else { Q.maps = Q.maps.filter(o => o.knob !== mapKnob); if (Q.maps.length < 128) Q.maps.push({ src: { kind: 'macro', id: i }, knob: mapKnob, amount: 1 }); macroAt = i; }
+  else if (i === 'midi') { addMap({ kind: 'macro', id: macroAt }, mapKnob); hideMap(); save(); view.tab = 'maps'; draw(); startLearn(Q.maps.length - 1); return; }
+  else { addMap({ kind: 'macro', id: i }, mapKnob); macroAt = i; }
   hideMap(); save(); if (mapsOn()) drawMacros(); else sync();
 }
 let lcdNext = 0;                                                  // when the red mark crossing the display moves on
@@ -1615,8 +1652,7 @@ function makeKnob(host, o, css) {
   /* A notch of a mouse's wheel is one big step, a stroke on a trackpad dozens of tiny ones. A slow notch is tiny too on a Mac, but comes by itself, and then counts for half a step at least. With Shift, for fine steps, a Mac says that the wheel went sideways. */
   let rolled = -1e9;
   el.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!d) return; const alone = e.timeStamp - rolled > 150; rolled = e.timeStamp; put(k.x() - Math.sign(d) * clamp(Math.abs(d) * (e.deltaMode ? 33 : 1) / 40, alone ? .5 : .15, 1) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; }, 350); }, { passive: false });
-  el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp:)AN~",
-R"AN~( .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) return; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; }, 350); });
+  el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) return; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; }, 350); });
   if (o.pattern >= 0) { const on = () => { hover = o.pattern; visOf(E.row()).dirty = true; wake(); }, off = () => { if (drag) return; hover = -1; visOf(E.row()).dirty = true; wake(); }; el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); }); }
   k.drop = () => { drag = null; }; return k;
 }
@@ -1665,7 +1701,8 @@ function drawPanel() {
     const n = drum(w) ? M.MODE_KEYS.length : C.OCTAVES, list = drum(w) ? 'levels' : 'bands';
     for (let i = 0; i < n; i++) {
       const row = drum(w) ? Math.floor(i / 4) : i < 3 ? 0 : i < 5 ? 1 : 2, wide = drum(w) ? 1.5 : row ? 3 : 2, at = drum(w) ? i % 4 : [0, 1, 2, 0, 1, 0, 1][i], [m, r] = drum(w) ? M.MODE_KEYS[i] : [], hz = () => Math.round(E.row().model.modes.find(q => q.m === m && q.n === r).f) + ' Hz';
-      const k = makeKnob(box, { name: drum(w) ? 'node ' + (i + 1) : OCT[i], say: drum(w) ? `Node ${i + 1}: ${m} straight and ${r - 1} round still lines` : `Octave ${OCT[i]}`, map: lin(0, 2), show: v => v < .005 ? 'off' : pct(v), knob: 1000 + Q.sel * 20 + i, get: () => E.row().sound[list][i], set: v => { const w = E.row(); E.setPart(w, i, v); if (!visOf(w).top) { visOf(w).fig = figure(w, w.spot.r); } }, base: () => E.row().from.sound[list][i], pattern: i }, cell([at * wide, 4 + row * 2, wide, 2]));
+      const k = makeKnob(box, { name: drum(w) )AN~",
+R"AN~(? 'node ' + (i + 1) : OCT[i], say: drum(w) ? `Node ${i + 1}: ${m} straight and ${r - 1} round still lines` : `Octave ${OCT[i]}`, map: lin(0, 2), show: v => v < .005 ? 'off' : pct(v), knob: 1000 + Q.sel * 20 + i, get: () => E.row().sound[list][i], set: v => { const w = E.row(); E.setPart(w, i, v); if (!visOf(w).top) { visOf(w).fig = figure(w, w.spot.r); } }, base: () => E.row().from.sound[list][i], pattern: i }, cell([at * wide, 4 + row * 2, wide, 2]));
       k.label = drum(w) ? hz : () => OCT[i].replace(' Hz', '').replace(' kHz', 'k'); knobs.push(k);
     }
   } else if (view.tab === 'room') {      // a row each for the room itself, the overheads and the room mics, with how loud (black) third, as on the sound page. A number is a pair of mics: 1 overheads, 2 room. Their blocks carry the mark the mics have on the floor plan.
@@ -1694,8 +1731,7 @@ function keysOn() {
   $('undo').disabled = !past.length; $('redo').disabled = !future.length; $('remove').disabled = Q.rows.length < 2;
   $('kits').firstElementChild.textContent = name + (off ? ' *' : ''); if (naming) nameKeys(); $('remove').setAttribute('aria-label', 'Remove ' + rowName(w));
   $('note').children[1].textContent = midiName(w.note); const sel = $('note').lastElementChild; if (!sel.options.length) sel.innerHTML = Array.from({ length: 85 }, (_, i) => `<option value="${i + 24}">${midiName(i + 24)}</option>`).join(''); sel.value = w.note;
-  const more = $('add').lastElementChild; if (more.options.length) more.value = ''; else more.innerHTML = '<option value="" selected hidden></option)AN~",
-R"AN~(>' + both(); more.disabled = !E.hasRoom();
+  const more = $('add').lastElementChild; if (more.options.length) more.value = ''; else more.innerHTML = '<option value="" selected hidden></option>' + both(); more.disabled = !E.hasRoom();
 }
 let notice = null;                                              // { text, bad, stay }: something that matters more than the usual tips
 function tips() { const n = Q.rows.length; $('tips').classList.toggle('fail', !!notice?.bad); $('tips').textContent = notice ? notice.text : `${n < 2 ? 'Key 1 plays' : `Keys 1 to ${Math.min(9, n)} play`} the kit. A to L play the chosen piece from the middle to the edge. ${view.tab === 'room' && !view.fold ? 'Drag a mic to move it, and its partner follows.' : 'Drag the bottom corner to resize the window.'}`; }
@@ -1705,7 +1741,7 @@ function draw() { tips(); drawKit(); drawPanel(); if (!masters.length) masters =
 function strike(i, r, a, o = {}) {
   const w = Q.rows[i], h = E.hit(w, r, a, o); if (i !== Q.sel) pick(i); letHeld(); if (h) { excite(w, r, a, h.force, h.hit); if (view.tab === 'room') ring(w, h.force); } syncPad(i); save(); wake(); return h;
 }
-function pick(i) { const was = E.row(), last = Q.sel; Q.sel = i; const w = E.row(); syncPad(last); syncPad(i); if (was !== w) { if (panel !== panelFor(w)) drawPanel(); else { hover = -1; for (const k of knobs) k.drop(); bindPadKnobs(); } } letHeld(); sync(); }
+function pick(i) { const was = E.row(), last = Q.sel; Q.sel = i; const w = E.row(); syncPad(last); syncPad(i); if (was !== w) { if (panel !== panelFor(w)) drawPanel(); else { hover = -1; for (const k of knobs) k.drop(); bindPadKnobs(); } } if (mapsOn()) drawSources(); letHeld(); sync(); }
 const spotIn = (i, e) => { const b = pads[i].getBoundingClientRect(), k = b.width / px(seats[i][2]), { x, y, R } = discOf(Q.rows[i], seats[i]), h = drum(Q.rows[i]) ? R * .92 : R, X = (e.clientX - b.left) / k - x, Y = (e.clientY - b.top) / k - y; return { r: Math.hypot(X, Y) / h, a: Math.atan2(X, -Y) }; };
 const down = new Map();
 $('pieces').addEventListener('pointerdown', e => {
@@ -1746,7 +1782,8 @@ let typed = false; addEventListener('keydown', () => { typed = true; }, true); a
 $('win').addEventListener('change', e => { if (!typed && e.target.matches('select')) document.activeElement?.blur?.(); });
 $('remove').addEventListener('click', () => { remember(); E.remove(E.row()); touched(); letHeld(); draw(); save(); });
 $('note').lastElementChild.addEventListener('change', e => { const n = +e.target.value; remember(); E.row().note = n; touched(); keysOn(); save(); });
-$('pieces').addEventListener('click', e => { const i = lamps.indexOf(e.target.closest('.lamp')); if (i < 0) return; const w = Q.rows[i]; remember(); w.mute = !w.mute; touched(); syncPad(i); sync(); save(); });      // muting is the light in the pad's corner
+$('pieces').addEventListener()AN~",
+R"AN~('click', e => { const i = lamps.indexOf(e.target.closest('.lamp')); if (i < 0) return; const w = Q.rows[i]; remember(); w.mute = !w.mute; touched(); syncPad(i); sync(); save(); });      // muting is the light in the pad's corner
 $('reset').addEventListener('click', () => {
   remember(); if (!$('plan').hidden) { E.resetRoom(); touched(); letHeld(); sync(); plan(); save(); return; }      // on the room tab it resets the room instead
   if (mapsOn()) { Q.maps = Q.maps.filter(o => !(o.src.kind === 'macro' && (o.src.id | 0) === macroAt)); stopLearn(); drawMacros(); save(); return; }
@@ -1757,6 +1794,20 @@ $('macroList').addEventListener('change', e => { const row = e.target.closest('.
 $('macroList').addEventListener('input', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.type !== 'range') return; remember('amount' + i); Q.maps[i].amount = clamp(+e.target.value / 100, -1, 1); row.querySelector('b').textContent = amtText(Q.maps[i].amount); onLcd = ''; paintLcd(performance.now()); save(); });
 $('macroList').addEventListener('click', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i]) return; if (e.target.closest('.drop')) { remember(); if (learnAt === i) stopLearn(); else if (learnAt > i) learnAt--; Q.maps.splice(i, 1); drawMacros(); save(); return; } if (e.target.closest('.learn')) { startLearn(i); return; } });
 $('mapMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.spot) return openMap(100 + Q.sel * 20 + +b.dataset.spot, mapX, mapY); const i = b.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
+$('sourcesBar').addEventListener('click', () => { sourcesOpen = !sourcesOpen; drawSources(); });
+const hearSource = e => {
+  const t = e.target, w = E.row(), env = bodyAdsr(w.id); remember('sources');
+  if (t.dataset.lfoSync !== undefined) { const i = +t.dataset.lfoSync; Q.lfos[i].sync = t.checked; Q.lfos[i].rate = t.checked ? 2 : 1; drawSources(true); save(); return; }
+  if (t.dataset.lfoShape !== undefined) { Q.lfos[+t.dataset.lfoShape].shape = t.value; save(); return; }
+  if (t.dataset.lfoRate !== undefined) { const i = +t.dataset.lfoRate; Q.lfos[i].rate = Q.lfos[i].sync ? +t.value : +t.value / 100; if (!Q.lfos[i].sync && t.nextElementSibling) t.nextElementSibling.textContent = Q.lfos[i].rate.toFixed(2) + ' Hz'; save(); return; }
+  if (t.dataset.adsrA !== undefined) env.env[+t.dataset.adsrA].a = +t.value / 1000;
+  else if (t.dataset.adsrD !== undefined) env.env[+t.dataset.adsrD].d = +t.value / 1000;
+  else if (t.dataset.adsrS !== undefined) env.env[+t.dataset.adsrS].s = +t.value / 100;
+  else if (t.dataset.adsrR !== undefined) env.env[+t.dataset.adsrR].r = +t.value / 1000;
+  Q.adsrs = E.adsrsNow(); save();
+};
+$('sourcesBody').addEventListener('input', hearSource);
+$('sourcesBody').addEventListener('change', hearSource);
 $('size').addEventListener('contextmenu', e => { e.preventDefault(); openMap(view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, e.clientX, e.clientY); });
 addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu')) hideMap(); }, true);
 $('sizer').addEventListener('input', e => { const z = sizer(); remember('size' + sizing); z.set(z.map.to(e.target.value / 1000)); touched(); showHeld(z, true); sync(); save(); }); let sizing = 0;
@@ -1773,8 +1824,7 @@ const SAYS = {
   mute: i => [Q.rows[i]?.mute ? 'muted' : 'mute', Q.rows[i] ? rowName(Q.rows[i]) : ''], reset: () => ['reset', $('plan').hidden ? rowName(E.row()) : 'the room'], undo: () => ['undo', steps(past.length)], redo: () => ['redo', steps(future.length)],
   look: () => ['switch to', other()], fold: () => view.fold ? ['show', 'the knobs'] : ['hide', 'the knobs'], way: () => ['outputs', S.apart ? 'separate' : 'one mix'], over: () => ['overheads', micGap(0).split(' from')[0] + ' away'], away: () => ['room mics', micGap(2).split(' from')[0] + ' away']
 };
-const keyOf = e => { const el = e.target.closest?.()AN~",
-R"AN~('#keys>.key,.mic,.lamp,#way'); return el ? el.id || (el.dataset.i ? 'mute ' + el.dataset.i : el.classList.contains('far') ? 'away' : 'over') : ''; }, sayer = key => { const [what, i] = key.split(' '), says = () => SAYS[what](i); return { get name() { return says()[0]; }, text: () => says()[1], tip: true }; }, hush = () => { if (held?.tip) { letHeld(); wake(); } };
+const keyOf = e => { const el = e.target.closest?.('#keys>.key,.mic,.lamp,#way'); return el ? el.id || (el.dataset.i ? 'mute ' + el.dataset.i : el.classList.contains('far') ? 'away' : 'over') : ''; }, sayer = key => { const [what, i] = key.split(' '), says = () => SAYS[what](i); return { get name() { return says()[0]; }, text: () => says()[1], tip: true }; }, hush = () => { if (held?.tip) { letHeld(); wake(); } };
 let told = '', spot = ''; const spotOf = e => e.clientX + ',' + e.clientY; for (const ev of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(ev, e => { spot = spotOf(e); }, { passive: true, capture: true });
 $('win').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const key = keyOf(e); if (key === told) return; told = key; if (spotOf(e) === spot) return;      // the pointer has not moved: the keys changed under it
   key ? showHeld(sayer(key), true) : hush(); });
@@ -1812,7 +1862,8 @@ $('naming').addEventListener('submit', e => { e.preventDefault(); const name = t
 $('rename').addEventListener('click', () => { const name = typedName(), before = { ...Q.own }; if (!name || !mine()) return; const r = L.rename(Q.own.id, name); Q.own.name = r.name; closeNaming(); report(r, 'renamed', before); });
 /* Deleting asks once more, on the same key. What is on the pads stays there, so it can still be saved again. */
 $('scrap').addEventListener('click', () => {
-  const r = mine(), now = performance.now(); if (!r) return; if (!naming.sure) { field.value = r.name; naming.sure = now; naming.timer = setTimeout(calmDown, 4000); nameKeys(); letHeld(); paintLcd(now); $('said').textContent = `Delete ${r.name}? Press again to delete it.`; return; } if (now - naming.sure < 400) return;      // a double click is one answer, not two
+  const r = mine(), now = performance.now(); if (!r) return; if (!naming.sure) { field.value = r.name; naming.sure = now; naming.timer = setTimeout(calmDown, 4000); nameKeys(); letHeld(); paintLcd(now); $('said').textContent = `Delete ${r.name}? Press again to delete it.`; return; } if (now - naming.sure < 400) return;      // a double click)AN~",
+R"AN~( is one answer, not two
   L.remove(r.id); Q.edited = true; closeNaming(); save(); say(r.name, 'deleted'); });
 $('cancel').addEventListener('click', closeNaming);
 field.addEventListener('input', () => { calmDown(); letHeld(); nameKeys(); paintLcd(performance.now()); });
@@ -1853,8 +1904,7 @@ function paintFloor(now) {                                       // returns whet
     const wall = [], nx = Math.round((x1 - x0) / 6), ny = Math.round((y1 - y0) / 6); for (let i = 0; i <= nx; i++) for (const y of [y0, y1]) wall.push([x0 + (x1 - x0) * i / nx, y]); for (let i = 1; i < ny; i++) for (const x of [x0, x1]) wall.push([x, y0 + (y1 - y0) * i / ny]); round(g, wall, 1.1 + 1.7 * S.walls, T.lit);
     const [X, Y] = toPlan(.05, -.52); g.fillStyle = T.lit; g.font = "500 13px 'Host Grotesk',system-ui,sans-serif"; g.textAlign = 'center'; g.fillText('you', X, Y + 5);
   });
-  for (let j = 0, n = 0; j < lines; j++) for (let i = 0; i < cols; i++, n++) if (size[n]) dot(q, x0 + step * (i + 1), y1 - step * )AN~",
-R"AN~((j + 1), size[n], lit); const g = D.show(q);
+  for (let j = 0, n = 0; j < lines; j++) for (let i = 0; i < cols; i++, n++) if (size[n]) dot(q, x0 + step * (i + 1), y1 - step * (j + 1), size[n], lit); const g = D.show(q);
   for (const k of kit) { g.beginPath(); k.tall ? g.rect(k.X - k.r, k.Y - k.tall / 2, 2 * k.r, k.tall) : g.arc(k.X, k.Y, k.r, 0, TAU); g.fillStyle = k.drum ? T.screen : '#8d9090'; g.fill(); g.lineWidth = k.line; g.strokeStyle = k.on ? T.red : T.lit; g.stroke(); }
   return true;
 }
@@ -1891,7 +1941,8 @@ addEventListener('resize', () => { if (document.activeElement === field && inner
 /* ---------- Frame loop: runs only while something moves ---------- */
 let raf = 0, tick = 0, cost = 0, skipped = 0, began = 0, chained = false, beat = 0, pace = 1000 / 60, quiet = 0;
 const onward = () => { chained = true; raf = requestAnimationFrame(frame); }, wake = () => { if (!raf) { clearTimeout(tick); chained = false; raf = requestAnimationFrame(frame); } };
-/* How long a whole frame takes, with what the browser does after this code is done: a note to itself, which arrives once the picture is out. */
+/* How lon)AN~",
+R"AN~(g a whole frame takes, with what the browser does after this code is done: a note to itself, which arrives once the picture is out. */
 const timed = new MessageChannel(); timed.port1.onmessage = () => { cost += (performance.now() - began - cost) * .15; };
 const humOf = w => Math.round(E.ringing(w) * 50) / 50;
 /* A fast screen asks for 120, 144 or even 240 pictures a second, which cost that much more and look the same. pace is how long the screen leaves between two,
@@ -1935,8 +1986,7 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
   E.letGo = id => P.post({ t: 'up', id }); E.wake = () => {}; E.start = async () => {}; E.ringing = w => glow.get(w.id) || 0;
   /* While a hand is on something the host is told that the touch goes on, however still the hand is. Otherwise a host that is writing down what the knob does takes it back too soon. */
   let gripped = false; const grip = on => { if (on === gripped) return; gripped = on; flush(); P.post({ t: 'hold', on }); };
-  addEventListener('pointerdown', e => { if (!e.button && e.target.closest?.('.knob, .mic, input[type=range]')) grip(true); }, true); for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListene)AN~",
-R"AN~(r(ev, () => grip(false)); addEventListener('pointermove', e => { if (gripped && !e.buttons) grip(false); });
+  addEventListener('pointerdown', e => { if (!e.button && e.target.closest?.('.knob, .mic, input[type=range]')) grip(true); }, true); for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => grip(false)); addEventListener('pointermove', e => { if (gripped && !e.buttons) grip(false); });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /* Only what is different from what this side last knew is taken over, so a knob in hand does not jump. */
   function adopt(s) {
@@ -1950,14 +2000,14 @@ R"AN~(r(ev, () => grip(false)); addEventListener('pointermove', e => { if (gripp
     });
     let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; for (const h of [0, 1]) if (s[k][h] !== was[k][h]) turnedByHost.set(k + h, { n: ++hostTurns, put: o => { o[k][h] = s[k][h]; } }); }
     if (s.apart !== was.apart) { S.apart = !!s.apart; outsOn(); }
-    if (s.macros) { Q.macros = copyOf(s.macros); Q.maps = copyOf(s.maps || []); drawMacroBar(); if (mapsOn()) drawMacros(); }
+    if (s.macros) { Q.macros = copyOf(s.macros); Q.maps = copyOf(s.maps || []); if (s.lfos) Q.lfos = copyOf(s.lfos); if (s.adsrs) Q.adsrs = copyOf(s.adsrs); drawMacroBar(); if (mapsOn()) drawMacros(); }
     Q.edited = s.edited; if (JSON.stringify(E.spots) && room) plan(); sync(); wake();
   }
   P.onnews = m => {
     if (m.state) { flush(); if (m.heard === posts) { letter = m.letter; adopt(m.state); } }      // written before what this side last said was read: it is out of date, and another is on its way
     if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
     if (m.glow) { glow.clear(); for (const [ch, v] of m.glow) glow.set(ch, v); E.onsound?.(); }
-    if (m.macros) { liveMacros = m.macros; sync(); for (const w of Q.rows) visOf(w).dirty = true; wake(); if (mapsOn()) { onLcd = ''; paintLcd(performance.now()); } }
+    if (m.macros) { liveMacros = m.macros; sync(); for (const w of Q.rows) visOf(w).dirty = true; wake(); if (mapsOn()) { onLcd = ''; paintLcd(performance.now()); if (sourcesOpen) drawSources(); } }
     if (m.learned && (m.learned.kind === 'cc' || m.learned.kind === 'at' || m.learned.kind === 'bend')) { const inn = m.learned, o = Q.maps[learnAt]; learnAt = -1; if (!o) return; remember(); o.src = { kind: inn.kind, id: inn.id | 0 }; if (mapsOn()) drawMacros(); save(); showHeld({ name: 'learn', text: () => srcName(o.src) }); }
   };
   /* The plugin's window is as big as this one, and changes with it. A web view that thinks it cannot be seen may keep the observer waiting, so P.state looks too. */

@@ -27,7 +27,7 @@ struct Unit;
 /* ---------- The instrument ---------- */
 struct Unit : Desk::Host {
   struct Listener { AudioUnitPropertyID id; AudioUnitPropertyListenerProc proc; void *data; }; struct Watcher { AURenderCallback proc; void *data; };
-  AudioComponentInstance me = nullptr; Desk desk; double rate = 44100; UInt32 most = 1156, bouncing = 0; bool on = false; OSStatus wrong = noErr; std::mutex lists; std::vector<Listener> listeners;
+  AudioComponentInstance me = nullptr; Desk desk; double rate = 44100; UInt32 most = 1156, bouncing = 0; bool on = false; OSStatus wrong = noErr; std::mutex lists; std::vector<Listener> listeners; HostCallbackInfo host{};
   std::atomic<const std::vector<Watcher> *> watchers{ nullptr }; std::vector<std::unique_ptr<const std::vector<Watcher>>> kept;      /* the sound may be reading an old list, so they are all kept until the end */
   /* One round of sound fills every output at once, whichever the host asks for first, and the rest are handed over as it comes for them. ago: how many rounds since it last came for each. Those it never comes for, as a program that has room for only two channels does, stay in the main one. */
   static constexpr UInt32 BUSES = 1 + antinode::OUTS; std::vector<float> own[BUSES][2]; int ago[BUSES]; bool given[BUSES] = {}, loud = false; antinode::Outs outs; Float64 when = -1; UInt32 filled = 0;
@@ -84,6 +84,7 @@ struct Unit : Desk::Host {
       case kAudioUnitProperty_MaximumFramesPerSlice: a.writable = true; a.put(most); break;
       case kAudioUnitProperty_LastRenderError: a.put(wrong); if (real) wrong = noErr; break;
       case kAudioUnitProperty_OfflineRender: a.writable = true; a.put(bouncing); break;
+      case kAudioUnitProperty_HostCallbacks: a.writable = true; a.put(host); break;
       case kAudioUnitProperty_FactoryPresets: cf(^{ static std::vector<AUPreset> all; static CFMutableArrayRef l; static dispatch_once_t once; dispatch_once(&once, ^{ l = CFArrayCreateMutable(nullptr, 0, nullptr); for (auto &p : antinode::presets()) all.push_back({ (SInt32)all.size(), (CFStringRef)CFBridgingRetain(@(p.name.c_str())) }); for (auto &p : all) CFArrayAppendValue(l, &p); }); return (CFTypeRef)CFRetain(l); }); break;
       case kAudioUnitProperty_PresentPreset: a.writable = true; a.put(AUPreset{ presetAt, real ? (CFStringRef)CFBridgingRetain(presetName) : nullptr }); break;
       case kAudioUnitProperty_CocoaUI: { if (!*Pane::kind()) return no(kAudioUnitErr_InvalidProperty); AudioUnitCocoaViewInfo v{}; if (real) { v.mCocoaAUViewBundleLocation = (CFURLRef)CFBridgingRetain([NSBundle bundleForClass:AntinodeWindow01.class].bundleURL); v.mCocoaAUViewClass[0] = (CFStringRef)CFBridgingRetain(NSStringFromClass(AntinodeWindow01.class)); } a.put(v); break; }
@@ -110,6 +111,7 @@ struct Unit : Desk::Host {
       case kAudioUnitProperty_ClassInfo: return load(*(const CFPropertyListRef *)from);
       case kAudioUnitProperty_MaximumFramesPerSlice: { const UInt32 n = *(const UInt32 *)from; if (n == most) return noErr; if (on) return kAudioUnitErr_Initialized; if (!n || n > 1u << 20) return kAudioUnitErr_InvalidPropertyValue; most = n; changed(id); return noErr; }
       case kAudioUnitProperty_OfflineRender: bouncing = *(const UInt32 *)from; desk.offline(bouncing != 0); return noErr;
+      case kAudioUnitProperty_HostCallbacks: if (size < sizeof(HostCallbackInfo)) return kAudioUnitErr_InvalidPropertyValue; host = *(const HostCallbackInfo *)from; return noErr;
       case kAudioUnitProperty_PresentPreset: { const AUPreset p = *(const AUPreset *)from; if (p.presetNumber > LAST_KIT_AT) return kAudioUnitErr_InvalidPropertyValue; if (p.presetNumber >= 0) { desk.choose((int)p.presetNumber); named(); presetAt = p.presetNumber; } else { presetAt = p.presetNumber; presetName = p.presetName ? [(__bridge NSString *)p.presetName copy] : @"Antinode"; } changed(id); return noErr; }
       default: return kAudioUnitErr_PropertyNotWritable;
     }
@@ -124,6 +126,7 @@ struct Unit : Desk::Host {
   /* Another round. Every output the host has come for lately gets its own share. */
   void another(UInt32 n) {
     now.clear(); os_unfair_lock_lock(&door); for (int notes = 1; notes >= 0; notes--) for (int i = 0; i < count; i++) { const antinode::Note &q = waiting[i]; const int at = std::min(std::max(0, q.at), (int)n - 1); if (notes && q.knob < 0) now.note(at, q.note, q.velocity, q.knob); else if (!notes && q.knob >= 0 && !now.place(at, q.knob, q.velocity)) desk.turn(q.knob, q.velocity); } count = 0; os_unfair_lock_unlock(&door);
+    Float64 beat = 0, tempo = 120; Boolean playing = false; if (host.beatAndTempoProc) host.beatAndTempoProc(host.hostUserData, &beat, &tempo); if (host.musicalTimeLocationProc) { UInt32 delta = 0; Float32 num = 4, den = 4; Float64 down = 0, sample = 0; host.musicalTimeLocationProc(host.hostUserData, &delta, &num, &den, &down, &beat, &sample, &playing); } desk.clock(tempo > 1 ? tempo : 120, beat, playing);
     outs.asked = 0; for (UInt32 b = 1; b < BUSES; b++) if (ago[b] < 1000 && ++ago[b] <= 16) { outs.asked |= 1u << (b - 1); for (int i = 0; i < 2; i++) outs.to[b - 1][i] = own[b][i].data(); }
     loud = desk.play(own[0][0].data(), own[0][1].data(), (int)n, now.all(), now.size(), &outs); std::fill(given, given + BUSES, false); filled = n;
   }

@@ -28,7 +28,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 .menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;transform:rotate(45deg)}
 #keys>*,#tabs>*{--drop:1;--r:10;--w:1;--h:1}
 #kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#reset{--c:8}#undo{--c:9;--w:1.5}#redo{--c:10.5;--w:1.5}#look{--c:18}#fold{--c:19}
-#tabs>*{--w:1.5}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:1.5}#tabs>:nth-child(3){--c:3}#tabs>:nth-child(4){--c:4.5}
+#tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4;--w:1}#tabs>:nth-child(4){--c:5;--w:1}
 #fold .half{fill:currentColor}[data-fold] #fold .half{fill:none}
 .key[aria-pressed=true]{background:var(--key-on);color:var(--key-on-ink)}
 .key:active{transform:translate(0,calc(1*var(--u)))}
@@ -63,7 +63,18 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 #macroBar .knob span{font-size:calc(11*var(--u))}
 #macroBar .knob svg{top:calc(50% + 6*var(--u))}
 #lcd{--c:0;--r:1;--w:8;--h:2}#lcd.curve{cursor:crosshair}#lcd.curve canvas{pointer-events:auto}
-#matrix{--c:0;--r:0;--w:12;--h:10;overflow:auto;padding:calc(2*var(--g));background:var(--screen);color:#c3c5c5}
+#matrix{--c:0;--r:0;--w:12;--h:10;overflow:hidden;padding:calc(2*var(--g));background:var(--screen);color:#c3c5c5;display:flex;flex-direction:column}
+#macroList{flex:1;min-height:0;overflow:auto}
+#sources{flex:none;margin-top:var(--g);border-top:1px solid #2a2c2d}
+#sourcesBar{display:block;width:100%;border:0;background:none;color:#c3c5c5;font:inherit;text-align:left;padding:calc(1.2*var(--g)) calc(2*var(--g))}
+#sources.open #sourcesBody{max-height:calc(4.2*var(--y));overflow:auto;padding:0 calc(2*var(--g)) calc(2*var(--g))}
+.srcGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--g)}
+.srcCard{background:#1c1d1e;border-radius:var(--g);padding:calc(1.2*var(--g));display:flex;flex-direction:column;gap:calc(1*var(--g));min-width:0}
+.srcCard b{font-weight:600}
+.srcCard label{display:flex;align-items:center;gap:var(--g);font-size:calc(12*var(--u));color:#8b8e8f}
+.srcCard select,.srcCard input[type=range]{flex:1;min-width:0}
+.srcCard .meter{display:block;height:calc(6*var(--u));background:#2a2c2d;border-radius:calc(3*var(--u));overflow:hidden}
+.srcCard .meter b{display:block;height:100%;background:var(--red)}
 #macroHead,#macroList .mapRow{display:grid;grid-template-columns:minmax(8em,1.4fr) auto minmax(12em,1.8fr) minmax(8em,2fr) auto;gap:calc(2*var(--g));align-items:center;width:100%}
 #macroHead{padding:var(--g) calc(2*var(--g));color:#8b8e8f;font-size:calc(12*var(--u))}
 #macroList .mapRow{padding:calc(1.2*var(--g)) calc(2*var(--g));border-radius:var(--g)}
@@ -79,6 +90,7 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 #macroList .mapAmt b{font-weight:600;min-width:calc(52*var(--u));text-align:right;white-space:nowrap}
 #macroList > span{display:block;padding:calc(2*var(--g));color:#8b8e8f}
 [data-macros] #matrix{--c:0;--r:1;--w:20;--h:9;padding-top:calc(2*var(--g));z-index:1}
+[data-macros] #sources{pointer-events:auto}
 [data-macros] #macroBar{left:0;width:calc(20*var(--s) + var(--g));transform:none}
 [data-macros] #lcd,[data-macros] #size,[data-macros] #knobs,[data-macros] #master{display:none}
 [data-macros] #panel{pointer-events:none}[data-macros] #tabs,[data-macros] #mapMenu{pointer-events:auto}

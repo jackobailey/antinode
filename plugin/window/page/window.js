@@ -201,7 +201,7 @@ function paintLcd(now) {
   for (const [x, y] of lit) dot(q, x, y, LIT, ink(T.lit)); for (const [x, y] of red) dot(q, x, y, LIT, ink(T.red)); D.show(q); const say = `${one}, ${two}`; if ($('lcd').ariaLabel !== say) $('lcd').setAttribute('aria-label', say);
 }
 const mapNow = () => Q.maps[learnAt] || null;
-const srcName = inn => inn?.kind === 'macro' ? 'macro ' + ((inn.id | 0) + 1) : inn?.kind === 'cc' ? 'CC ' + inn.id : inn?.kind === 'at' ? 'aftertouch' : inn?.kind === 'bend' ? 'bend' : inn?.kind === 'vel' ? 'velocity' : 'macro 1';
+const srcName = inn => inn?.kind === 'macro' ? 'macro ' + ((inn.id | 0) + 1) : inn?.kind === 'cc' ? 'CC ' + inn.id : inn?.kind === 'at' ? 'aftertouch' : inn?.kind === 'bend' ? 'bend' : inn?.kind === 'vel' ? 'velocity' : inn?.kind === 'lfo' ? 'lfo ' + ((inn.id | 0) + 1) : inn?.kind === 'adsr' ? 'adsr ' + ((inn.id | 0) + 1) : inn?.kind === 'rand' ? 'random' : 'macro 1';
 const amtText = a => (a > 0 ? '+' : '') + Math.round(a * 100) + '%';
 const knobTitle = k => { if (k === 90) return 'kit'; if (k >= 0 && k < 13) return ['volume', 'reverb', 'spill', 'close mics', 'overheads', 'room mics', 'room size', 'walls', 'ceiling', 'over distance', 'over spread', 'room distance', 'room spread'][k]; const p = k >= 1000 ? Math.floor((k - 1000) / 20) : Math.floor((k - 100) / 20), n = k >= 1000 ? (k - 1000) % 20 : (k - 100) % 20, w = Q.rows[p], name = w ? rowName(w) : 'pad ' + (p + 1); if (k >= 1000) return (p + 1) + ' ' + name + (w && !drum(w) ? ' ' + (OCT[n] || 'node ' + (n + 1)) : ' node ' + (n + 1)); const pads = w && !drum(w) ? ['level', 'size', 'weight', n === 3 && type(w) === 'hat' ? 'openness' : 'bell', 'rivets', 'tape', 'force', 'bloom', 'decay', 'release', 'mute', 'hit position', 'hit direction'] : ['level', 'size', 'depth', 'tension', 'wires', 'damp', 'force', 'drop', 'decay', 'release', 'mute', 'hit position', 'hit direction']; return (p + 1) + ' ' + name + ' ' + (pads[n] || ''); };
 const liveSrc = inn => {
@@ -209,6 +209,8 @@ const liveSrc = inn => {
   if (inn.kind === 'cc') { const hit = (liveMacros?.cc || []).find(q => q[0] === inn.id); return hit ? +hit[1] : 0; }
   if (inn.kind === 'at') return liveMacros?.at || 0; if (inn.kind === 'bend') return liveMacros ? liveMacros.bend ?? .5 : .5;
   if (inn.kind === 'vel') { const i = inn.body ? Q.rows.findIndex(w => w.id === inn.body) : Q.sel; return i >= 0 ? liveMacros?.vel?.[i] || 0 : 0; }
+  if (inn.kind === 'lfo') return liveMacros?.lfo?.[inn.id | 0] || 0;
+  if (inn.kind === 'adsr' || inn.kind === 'rand') { const i = inn.body ? Q.rows.findIndex(w => w.id === inn.body) : Q.sel; if (i < 0) return 0; return inn.kind === 'rand' ? liveMacros?.rand?.[i] || 0 : liveMacros?.adsr?.[i]?.[inn.id | 0] || 0; }
   return 0;
 };
 const mappedBy = k => Q.maps.findIndex(o => o.knob === k);
@@ -228,14 +230,17 @@ function paintMacroLcd(now, s) {
   letters(o ? amtText(o.amount) : Math.round(inn * 100) + '%', (c, r) => { if (c < s.cols) red.push(s.at(c, r + 16)); });
   for (const [x, y] of lit) dot(q, x, y, LIT, ink(T.lit)); for (const [x, y] of red) dot(q, x, y, LIT, ink(T.red)); D.show(q); $('lcd').setAttribute('aria-label', one + ', ' + two);
 }
-const srcValue = inn => inn?.kind === 'vel' ? 'vel:' + (inn.body || '') : inn?.kind === 'macro' ? 'macro:' + (inn.id | 0) : (inn?.kind || 'macro') + ':' + (inn?.id || 0);
-const srcFrom = v => { const [kind, id] = v.split(':'); return kind === 'vel' ? { kind, id: 0, body: +id } : kind === 'macro' ? { kind: 'macro', id: +id } : { kind, id: +id }; };
+const srcValue = inn => inn?.kind === 'vel' ? 'vel:' + (inn.body || '') : inn?.kind === 'rand' ? 'rand:' + (inn.body || '') : inn?.kind === 'adsr' ? 'adsr:' + (inn.body || '') + ':' + (inn.id | 0) : inn?.kind === 'macro' || inn?.kind === 'lfo' ? inn.kind + ':' + (inn.id | 0) : (inn?.kind || 'macro') + ':' + (inn?.id || 0);
+const srcFrom = v => { const [kind, id, more] = v.split(':'); return kind === 'vel' || kind === 'rand' ? { kind, id: 0, body: +id } : kind === 'adsr' ? { kind, id: +more || 0, body: +id } : kind === 'macro' || kind === 'lfo' ? { kind, id: +id } : { kind, id: +id }; };
 function srcOptions() {
   const opts = []; for (let i = 0; i < 8; i++) opts.push(`<option value="macro:${i}">macro ${i + 1}</option>`);
   for (let c = 0; c < 128; c++) opts.push(`<option value="cc:${c}">CC ${c}</option>`); opts.push('<option value="at:0">aftertouch</option><option value="bend:0">bend</option>');
-  Q.rows.forEach(w => { opts.push(`<option value="vel:${w.id}">velocity ${rowName(w)}</option>`); });
+  opts.push('<option value="lfo:0">lfo 1</option><option value="lfo:1">lfo 2</option>');
+  Q.rows.forEach(w => { opts.push(`<option value="vel:${w.id}">velocity ${rowName(w)}</option>`); opts.push(`<option value="adsr:${w.id}:0">adsr 1 ${rowName(w)}</option>`); opts.push(`<option value="adsr:${w.id}:1">adsr 2 ${rowName(w)}</option>`); opts.push(`<option value="rand:${w.id}">random ${rowName(w)}</option>`); });
   return opts.join('');
 }
+const sameSrc = (a, b) => a && b && a.kind === b.kind && (a.id | 0) === (b.id | 0) && (a.body || 0) === (b.body || 0);
+const addMap = (src, knob) => { if (Q.maps.length >= 128 || Q.maps.some(o => o.knob === knob && sameSrc(o.src, src))) return; Q.maps.push({ src, knob, amount: 1 }); };
 function fillMacroOuts() {
   const opts = srcOptions();
   $('macroList').innerHTML = Q.maps.map((q, i) => `<div class="mapRow" data-i="${i}"><select aria-label="Modulation source">${opts}</select><button type="button" class="learn" aria-pressed="${learnAt === i}">${learnAt === i ? 'learning' : 'learn'}</button><label class="mapAmt"><input type="range" min="-100" max="100" value="${Math.round(q.amount * 100)}" aria-label="Modulation amount"><b>${amtText(q.amount)}</b></label><span>${knobTitle(q.knob)}</span><button type="button" class="drop" aria-label="Remove this mapping">×</button></div>`).join('') || '<span>right-click a knob to map it</span>';
@@ -248,8 +253,22 @@ function drawMacroBar() {
 }
 function stopLearn() { if (learnAt < 0) return; learnAt = -1; window.antinode?.post?.({ t: 'learn', on: false }); if (mapsOn()) fillMacroOuts(); }
 function startLearn(i) { if (!Q.maps[i]) return; if (learnAt === i) return stopLearn(); learnAt = i; window.antinode?.post?.({ t: 'learn', on: true }); showHeld({ name: 'learn', text: () => 'move a midi control' }, true); fillMacroOuts(); }
+const DIVS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/4T', '1/8T'], SHAPES = ['sine', 'triangle', 'saw', 'square'];
+let sourcesOpen = false;
+function bodyAdsr(ch) { Q.adsrs = E.adsrsNow(); return Q.adsrs.find(o => o.ch === ch) || Q.adsrs[0]; }
+function drawSources(force) {
+  const bar = $('sourcesBar'), body = $('sourcesBody'); if (!bar || !body) return;
+  bar.setAttribute('aria-expanded', sourcesOpen); body.hidden = !sourcesOpen; $('sources').classList.toggle('open', sourcesOpen);
+  if (!sourcesOpen) return;
+  const w = E.row(), env = bodyAdsr(w.id), live = liveMacros || {}, row = Q.sel;
+  if (!force && body.contains(document.activeElement) && body.querySelector('.srcGrid')) { body.querySelectorAll('.meter b').forEach((el, i) => { const v = i < 2 ? live.lfo?.[i] : i < 4 ? live.adsr?.[row]?.[i - 2] : live.rand?.[row]; el.style.width = Math.round(clamp(v || 0, 0, 1) * 100) + '%'; }); return; }
+  const meter = v => `<i class="meter"><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%"></b></i>`;
+  const lfoCard = (o, i) => `<div class="srcCard" data-lfo="${i}"><b>lfo ${i + 1}</b>${meter(live.lfo?.[i] || 0)}<label>sync <input type="checkbox" data-lfo-sync="${i}" ${o.sync ? 'checked' : ''}></label><label>shape <select data-lfo-shape="${i}">${SHAPES.map(s => `<option${s === o.shape ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label>rate ${o.sync ? `<select data-lfo-rate="${i}">${DIVS.map((d, n) => `<option value="${n}"${n === (o.rate | 0) ? ' selected' : ''}>${d}</option>`).join('')}</select>` : `<input type="range" min="5" max="2000" value="${Math.round(o.rate * 100)}" data-lfo-rate="${i}"><span>${o.rate.toFixed(2)} Hz</span>`}</label></div>`;
+  const adsrCard = (e, i) => `<div class="srcCard" data-adsr="${i}"><b>adsr ${i + 1}</b>${meter(live.adsr?.[row]?.[i] || 0)}<label>A <input type="range" min="1" max="800" value="${Math.round(e.a * 1000)}" data-adsr-a="${i}"></label><label>D <input type="range" min="1" max="800" value="${Math.round(e.d * 1000)}" data-adsr-d="${i}"></label><label>S <input type="range" min="0" max="100" value="${Math.round(e.s * 100)}" data-adsr-s="${i}"></label><label>R <input type="range" min="1" max="800" value="${Math.round(e.r * 1000)}" data-adsr-r="${i}"></label></div>`;
+  body.innerHTML = `<div class="srcGrid">${Q.lfos.map(lfoCard).join('')}${env.env.map(adsrCard).join('')}<div class="srcCard"><b>random ${rowName(w)}</b>${meter(live.rand?.[row] || 0)}<span>${Math.round((live.rand?.[row] || 0) * 100)}%</span></div></div>`;
+}
 function drawMacros() {
-  if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); onLcd = ''; paintLcd(performance.now());
+  if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); drawSources(); onLcd = ''; paintLcd(performance.now());
 }
 function hideMap() { $('mapMenu').hidden = true; mapKnob = -1; }
 let mapX = 0, mapY = 0;
@@ -270,8 +289,8 @@ function openBodyMap(i, x, y) {
 function mapTo(i) {
   if (!(mapKnob >= 0)) return hideMap(); remember();
   if (i < 0) Q.maps = Q.maps.filter(o => o.knob !== mapKnob);
-  else if (i === 'midi') { Q.maps = Q.maps.filter(o => o.knob !== mapKnob); if (Q.maps.length < 128) Q.maps.push({ src: { kind: 'macro', id: macroAt }, knob: mapKnob, amount: 1 }); hideMap(); save(); view.tab = 'maps'; draw(); startLearn(Q.maps.length - 1); return; }
-  else { Q.maps = Q.maps.filter(o => o.knob !== mapKnob); if (Q.maps.length < 128) Q.maps.push({ src: { kind: 'macro', id: i }, knob: mapKnob, amount: 1 }); macroAt = i; }
+  else if (i === 'midi') { addMap({ kind: 'macro', id: macroAt }, mapKnob); hideMap(); save(); view.tab = 'maps'; draw(); startLearn(Q.maps.length - 1); return; }
+  else { addMap({ kind: 'macro', id: i }, mapKnob); macroAt = i; }
   hideMap(); save(); if (mapsOn()) drawMacros(); else sync();
 }
 let lcdNext = 0;                                                  // when the red mark crossing the display moves on
@@ -384,7 +403,7 @@ function draw() { tips(); drawKit(); drawPanel(); if (!masters.length) masters =
 function strike(i, r, a, o = {}) {
   const w = Q.rows[i], h = E.hit(w, r, a, o); if (i !== Q.sel) pick(i); letHeld(); if (h) { excite(w, r, a, h.force, h.hit); if (view.tab === 'room') ring(w, h.force); } syncPad(i); save(); wake(); return h;
 }
-function pick(i) { const was = E.row(), last = Q.sel; Q.sel = i; const w = E.row(); syncPad(last); syncPad(i); if (was !== w) { if (panel !== panelFor(w)) drawPanel(); else { hover = -1; for (const k of knobs) k.drop(); bindPadKnobs(); } } letHeld(); sync(); }
+function pick(i) { const was = E.row(), last = Q.sel; Q.sel = i; const w = E.row(); syncPad(last); syncPad(i); if (was !== w) { if (panel !== panelFor(w)) drawPanel(); else { hover = -1; for (const k of knobs) k.drop(); bindPadKnobs(); } } if (mapsOn()) drawSources(); letHeld(); sync(); }
 const spotIn = (i, e) => { const b = pads[i].getBoundingClientRect(), k = b.width / px(seats[i][2]), { x, y, R } = discOf(Q.rows[i], seats[i]), h = drum(Q.rows[i]) ? R * .92 : R, X = (e.clientX - b.left) / k - x, Y = (e.clientY - b.top) / k - y; return { r: Math.hypot(X, Y) / h, a: Math.atan2(X, -Y) }; };
 const down = new Map();
 $('pieces').addEventListener('pointerdown', e => {
@@ -436,6 +455,20 @@ $('macroList').addEventListener('change', e => { const row = e.target.closest('.
 $('macroList').addEventListener('input', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.type !== 'range') return; remember('amount' + i); Q.maps[i].amount = clamp(+e.target.value / 100, -1, 1); row.querySelector('b').textContent = amtText(Q.maps[i].amount); onLcd = ''; paintLcd(performance.now()); save(); });
 $('macroList').addEventListener('click', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i]) return; if (e.target.closest('.drop')) { remember(); if (learnAt === i) stopLearn(); else if (learnAt > i) learnAt--; Q.maps.splice(i, 1); drawMacros(); save(); return; } if (e.target.closest('.learn')) { startLearn(i); return; } });
 $('mapMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.spot) return openMap(100 + Q.sel * 20 + +b.dataset.spot, mapX, mapY); const i = b.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
+$('sourcesBar').addEventListener('click', () => { sourcesOpen = !sourcesOpen; drawSources(); });
+const hearSource = e => {
+  const t = e.target, w = E.row(), env = bodyAdsr(w.id); remember('sources');
+  if (t.dataset.lfoSync !== undefined) { const i = +t.dataset.lfoSync; Q.lfos[i].sync = t.checked; Q.lfos[i].rate = t.checked ? 2 : 1; drawSources(true); save(); return; }
+  if (t.dataset.lfoShape !== undefined) { Q.lfos[+t.dataset.lfoShape].shape = t.value; save(); return; }
+  if (t.dataset.lfoRate !== undefined) { const i = +t.dataset.lfoRate; Q.lfos[i].rate = Q.lfos[i].sync ? +t.value : +t.value / 100; if (!Q.lfos[i].sync && t.nextElementSibling) t.nextElementSibling.textContent = Q.lfos[i].rate.toFixed(2) + ' Hz'; save(); return; }
+  if (t.dataset.adsrA !== undefined) env.env[+t.dataset.adsrA].a = +t.value / 1000;
+  else if (t.dataset.adsrD !== undefined) env.env[+t.dataset.adsrD].d = +t.value / 1000;
+  else if (t.dataset.adsrS !== undefined) env.env[+t.dataset.adsrS].s = +t.value / 100;
+  else if (t.dataset.adsrR !== undefined) env.env[+t.dataset.adsrR].r = +t.value / 1000;
+  Q.adsrs = E.adsrsNow(); save();
+};
+$('sourcesBody').addEventListener('input', hearSource);
+$('sourcesBody').addEventListener('change', hearSource);
 $('size').addEventListener('contextmenu', e => { e.preventDefault(); openMap(view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, e.clientX, e.clientY); });
 addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu')) hideMap(); }, true);
 $('sizer').addEventListener('input', e => { const z = sizer(); remember('size' + sizing); z.set(z.map.to(e.target.value / 1000)); touched(); showHeld(z, true); sync(); save(); }); let sizing = 0;

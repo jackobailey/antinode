@@ -6,31 +6,52 @@
 #include <cstring>
 namespace antinode {
 static const char *kindName(int k) {
-  static const char *const N[] = { "", "macro", "knob", "cc", "at", "poly", "bend", "vel" }; return k >= 0 && k <= IN_VEL ? N[k] : "";
+  static const char *const N[] = { "", "macro", "knob", "cc", "at", "poly", "bend", "vel", "lfo", "adsr", "rand" }; return k >= 0 && k <= IN_RAND ? N[k] : "";
 }
 static int kindOf(const std::string &s) {
-  static const char *const N[] = { "", "macro", "knob", "cc", "at", "poly", "bend", "vel" }; for (int i = 1; i <= IN_VEL; i++) if (s == N[i]) return i; return IN_NONE;
+  static const char *const N[] = { "", "macro", "knob", "cc", "at", "poly", "bend", "vel", "lfo", "adsr", "rand" }; for (int i = 1; i <= IN_RAND; i++) if (s == N[i]) return i; return IN_NONE;
 }
+static const char *shapeName(int s) { static const char *const N[] = { "sine", "triangle", "saw", "square" }; return s >= 0 && s <= LFO_SQUARE ? N[s] : "sine"; }
+static int shapeOf(const std::string &s) { static const char *const N[] = { "sine", "triangle", "saw", "square" }; for (int i = 0; i <= LFO_SQUARE; i++) if (s == N[i]) return i; return LFO_SINE; }
 static double curveEnd(const Json &j) {                               /* an older mapping: how far its curve went from rest */
   if (!j.is(Json::LIST) || (int)j.list.size() < 2) return 1;
   const double y0 = j.list[0].is(Json::LIST) && j.list[0].list.size() > 1 ? j.list[0][1].in(-1, 1, 0) : 0;
   const double y1 = j.list.back().is(Json::LIST) && j.list.back().list.size() > 1 ? j.list.back()[1].in(-1, 1, 1) : 1;
   return clamp(y1 - y0, -1, 1);
 }
+static bool liveSrc(int kind) { return kind == IN_LFO || kind == IN_ADSR || kind == IN_RAND; }
 static bool takeMod(MacroBook &b, int kind, int id, uint64_t body, int knob, double amount) {
   if ((int)b.mods.size() >= MAPS || knob < 0 || knob == KIT_CHOICE_MACRO || isMacro(knob)) return false;
   if (kind == IN_MACRO) { if (id < 0 || id >= MACROS) return false; }
   else if (kind == IN_CC) { if (id < 0 || id > 127) return false; }
+  else if (kind == IN_LFO || kind == IN_ADSR) { if (id < 0 || id >= (kind == IN_LFO ? LFOS : ADSRS)) return false; }
+  else if (kind == IN_RAND) { id = 0; }
   else if (kind != IN_AT && kind != IN_BEND && kind != IN_POLY && kind != IN_VEL) return false;
   Mod m; m.kind = kind; m.id = id; m.body = body; m.knob = knob; m.amount = clamp(amount, -1, 1); b.mods.push_back(m); return true;
 }
-void macrosClear(MacroBook &b) { b.mods.clear(); for (int i = 0; i < MACROS; i++) { b.macros[i] = Macro{}; b.macros[i].name = "Macro " + std::to_string(i + 1); } }
+static void readLfo(const Json &j, LfoSet &o) {
+  o.sync = j["sync"].num != 0; o.shape = j["shape"].is(Json::TEXT) ? shapeOf(j["shape"].str) : (int)j["shape"].in(0, LFO_SQUARE, LFO_SINE);
+  o.rate = o.sync ? j["rate"].in(0, 7, 2) : j["rate"].in(.05, 20, 1);
+}
+static void readAdsr(const Json &j, AdsrSet &o) {
+  o.a = j["a"].in(.001, 8, .001); o.d = j["d"].in(.001, 8, .12); o.s = j["s"].in(0, 1, .7); o.r = j["r"].in(.001, 8, .25);
+}
+void macrosClear(MacroBook &b) {
+  b.mods.clear(); b.adsrs.clear(); for (int i = 0; i < MACROS; i++) { b.macros[i] = Macro{}; b.macros[i].name = "Macro " + std::to_string(i + 1); }
+  for (int i = 0; i < LFOS; i++) b.lfos[i] = LfoSet{};
+}
 void macrosRead(const Json &j, MacroBook &b) {
   macrosClear(b); if (!j.is(Json::THING) && !j.is(Json::LIST)) return;
   const Json &macros = j.is(Json::LIST) ? j : j["macros"], &maps = j.is(Json::THING) ? j["maps"] : Json();
   if (macros.is(Json::LIST)) for (int i = 0; i < MACROS && i < (int)macros.list.size(); i++) {
     const Json &m = macros.list[i]; if (m["name"].is(Json::TEXT) && !m["name"].str.empty()) b.macros[i].name = m["name"].str.substr(0, 15);
     b.macros[i].value = m["value"].in(0, 1, 0);
+  }
+  if (j.is(Json::THING) && j["lfos"].is(Json::LIST)) for (int i = 0; i < LFOS && i < (int)j["lfos"].list.size(); i++) readLfo(j["lfos"].list[i], b.lfos[i]);
+  if (j.is(Json::THING) && j["adsrs"].is(Json::LIST)) for (const Json &o : j["adsrs"].list) {
+    BodyAdsr w; w.ch = (uint64_t)o["ch"].in(0, 1e15, 0); if (!w.ch) continue;
+    if (o["env"].is(Json::LIST)) for (int i = 0; i < ADSRS && i < (int)o["env"].list.size(); i++) readAdsr(o["env"].list[i], w.env[i]);
+    b.adsrs.push_back(w);
   }
   if (maps.is(Json::LIST)) {
     for (const Json &o : maps.list) {
@@ -56,6 +77,15 @@ Json mapsWrite(const MacroBook &b) {
     m.put("src", src).put("knob", o.knob).put("amount", o.amount); l.add(m);
   } return l;
 }
+Json lfosWrite(const MacroBook &b) {
+  Json l = Json::array(); for (int i = 0; i < LFOS; i++) { Json m = Json::thing(); m.put("sync", b.lfos[i].sync).put("rate", b.lfos[i].rate).put("shape", shapeName(b.lfos[i].shape)); l.add(m); } return l;
+}
+Json adsrsWrite(const MacroBook &b) {
+  Json l = Json::array(); for (const BodyAdsr &w : b.adsrs) {
+    Json o = Json::thing(), env = Json::array(); o.put("ch", (double)w.ch);
+    for (int i = 0; i < ADSRS; i++) { Json e = Json::thing(); e.put("a", w.env[i].a).put("d", w.env[i].d).put("s", w.env[i].s).put("r", w.env[i].r); env.add(e); } o.put("env", env); l.add(o);
+  } return l;
+}
 std::string mapsMidiKey(const MacroBook &b) {
   std::string s; for (const Mod &o : b.mods) if (o.kind == IN_CC || o.kind == IN_AT || o.kind == IN_BEND || o.kind == IN_POLY) { s += kindName(o.kind); s += ':'; s += std::to_string(o.id); s += ':'; s += std::to_string(o.body); s += ';'; } return s;
 }
@@ -64,10 +94,60 @@ bool macrosNeedMidi(const MacroBook &b, int ctrl) {
   for (const Mod &o : b.mods) { if (ctrl >= 0 && ctrl < 128 && o.kind == IN_CC && o.id == ctrl) return true; if (ctrl == MIDI_AT && o.kind == IN_AT) return true; if (ctrl == MIDI_BEND && o.kind == IN_BEND) return true; } return false;
 }
 bool macrosNeedVel(const MacroBook &b) { for (const Mod &o : b.mods) if (o.kind == IN_VEL || o.kind == IN_POLY) return true; return false; }
+bool macrosNeedFollow(const MacroBook &b) { for (const Mod &o : b.mods) if (liveSrc(o.kind) && !perHit(o.knob)) return true; return false; }
 bool perHit(int k) { if (isSpot(k)) return true; if (!isPad(k)) return false; const int n = (k - PAD) % PAD_STEP; return n == FORCE || n == LEVEL || n == DECAY || n == LETGO || n == WIRES || n == DAMP || n == DROP; }
 int rowOf(const Kit &k, uint64_t ch) { if (!ch) return -1; for (int i = 0; i < (int)k.rows.size(); i++) if (k.rows[i].ch == ch) return i; return -1; }
+const AdsrSet &adsrOf(const MacroBook &b, uint64_t ch, int i) {
+  static const AdsrSet none; if (i < 0 || i >= ADSRS) return none;
+  for (const BodyAdsr &w : b.adsrs) if (w.ch == ch) return w.env[i]; return none;
+}
+static uint64_t followCh(uint64_t ch, const uint64_t *was, int nwas, const uint64_t *now, int nnow) {
+  if (!ch) return 0; for (int i = 0; i < nwas; i++) if (was[i] == ch) return i < nnow ? now[i] : 0; return ch;
+}
 void mapsFollow(MacroBook &b, const uint64_t *was, int nwas, const uint64_t *now, int nnow) {
-  for (Mod &o : b.mods) if ((o.kind == IN_VEL || o.kind == IN_POLY) && o.body) { int at = -1; for (int i = 0; i < nwas; i++) if (was[i] == o.body) { at = i; break; } if (at >= 0) o.body = at < nnow ? now[at] : 0; }
+  for (Mod &o : b.mods) if ((o.kind == IN_VEL || o.kind == IN_POLY || o.kind == IN_ADSR || o.kind == IN_RAND) && o.body) o.body = followCh(o.body, was, nwas, now, nnow);
+  for (BodyAdsr &w : b.adsrs) w.ch = followCh(w.ch, was, nwas, now, nnow);
+  b.adsrs.erase(std::remove_if(b.adsrs.begin(), b.adsrs.end(), [](const BodyAdsr &w) { return !w.ch; }), b.adsrs.end());
+}
+
+static const double DIV[] = { 4, 2, 1, .5, .25, .125, 2. / 3, 1. / 3 };      /* beats in one cycle: whole, half, quarter, and two triplets */
+double lfoHz(const LfoSet &o, double tempo) {
+  if (!o.sync) return clamp(o.rate, .05, 20);
+  const int i = (int)clamp(std::floor(o.rate + .5), 0, 7); const double bpm = tempo > 1 ? tempo : 120; return (bpm / 60) / DIV[i];
+}
+double lfoWave(int shape, double phase) {
+  phase -= std::floor(phase); if (phase < 0) phase += 1;
+  if (shape == LFO_TRI) return phase < .5 ? phase * 2 : 2 - phase * 2;
+  if (shape == LFO_SAW) return phase;
+  if (shape == LFO_SQUARE) return phase < .5 ? 1 : 0;
+  return .5 + .5 * std::sin(TAU * phase);
+}
+void tickLfos(ModRun &r, const MacroBook &b, double dt, double tempo, double ppq, bool lock) {
+  for (int i = 0; i < LFOS; i++) {
+    const double hz = lfoHz(b.lfos[i], tempo);
+    if (lock && b.lfos[i].sync && ppq >= 0) { const int d = (int)clamp(std::floor(b.lfos[i].rate + .5), 0, 7); r.phase[i] = ppq / DIV[d]; r.phase[i] -= std::floor(r.phase[i]); }
+    else { r.phase[i] += hz * dt; r.phase[i] -= std::floor(r.phase[i]); }
+  }
+}
+static void stepAdsr(AdsrRun &e, const AdsrSet &s, bool gate, double dt) {
+  if (gate && (e.stage == ADSR_IDLE || e.stage == ADSR_RELEASE)) e.stage = ADSR_ATTACK;
+  if (!gate && e.stage != ADSR_IDLE && e.stage != ADSR_RELEASE) e.stage = ADSR_RELEASE;
+  if (e.stage == ADSR_ATTACK) { e.level += dt / std::max(s.a, .001); if (e.level >= 1) { e.level = 1; e.stage = ADSR_DECAY; } }
+  else if (e.stage == ADSR_DECAY) { const double t = dt / std::max(s.d, .001); e.level += (s.s - e.level) * std::min(1., t * 4); if (std::fabs(e.level - s.s) < .002 || t >= 1) { e.level = s.s; e.stage = gate ? ADSR_SUSTAIN : ADSR_RELEASE; } }
+  else if (e.stage == ADSR_SUSTAIN) e.level = s.s;
+  else if (e.stage == ADSR_RELEASE) { e.level -= dt / std::max(s.r, .001) * std::max(e.level, .001); if (e.level <= 0) { e.level = 0; e.stage = ADSR_IDLE; } }
+}
+void tickAdsrs(ModRun &r, const MacroBook &b, const uint64_t *ch, int rows, double dt) {
+  for (int i = 0; i < 12; i++) for (int k = 0; k < ADSRS; k++) stepAdsr(r.env[i][k], adsrOf(b, i < rows && ch ? ch[i] : 0, k), r.gate[i], dt);
+}
+void gateAdsr(ModRun &r, int row, bool on) {
+  if (row < 0 || row >= 12) return; r.gate[row] = on; if (on) for (int k = 0; k < ADSRS; k++) r.env[row][k].stage = ADSR_ATTACK;
+}
+void drawRand(ModRun &r, int row) {
+  if (row < 0 || row >= 12) return; r.luck = r.luck * 1664525u + 1013904223u; r.rand[row] = (r.luck >> 8) / 16777216.f;
+}
+void fillSources(MacroLive &live, const ModRun &r) {
+  for (int i = 0; i < 12; i++) { live.rand[i] = r.rand[i]; for (int k = 0; k < ADSRS; k++) live.adsr[i][k] = (float)r.env[i][k].level; }
 }
 
 static double sourceOf(const Mod &o, const MacroLive &live, const Kit &kit, int row, bool hit) {
@@ -78,13 +158,16 @@ static double sourceOf(const Mod &o, const MacroLive &live, const Kit &kit, int 
     case IN_BEND: return live.bend;
     case IN_POLY: { const int r = o.body ? rowOf(kit, o.body) : row; return r >= 0 && r < MOST ? live.poly[r] : 0; }
     case IN_VEL: { const int r = o.body ? rowOf(kit, o.body) : row; return r >= 0 && r < MOST ? live.vel[r] : 0; }
+    case IN_LFO: return o.id >= 0 && o.id < LFOS ? live.lfo[o.id] : 0;
+    case IN_ADSR: { const int r = o.body ? rowOf(kit, o.body) : row; return r >= 0 && r < MOST && o.id >= 0 && o.id < ADSRS ? live.adsr[r][o.id] : 0; }
+    case IN_RAND: { const int r = o.body ? rowOf(kit, o.body) : row; return r >= 0 && r < MOST ? live.rand[r] : 0; }
     default: return 0;
   }
 }
 static void addTo(double *off, int k, double d) { if (k >= 0 && k < 1300) off[k] += d; }
 void applyMacros(Kit &kit, const MacroBook &b, const MacroLive &live) {
   if (macrosIdle(b)) return; double off[1300] = {};                     /* NODE is 1000, twelve pads of 20: 1240 covers every kit knob */
-  for (const Mod &o : b.mods) { if ((o.kind == IN_VEL || o.kind == IN_POLY) && perHit(o.knob)) continue; addTo(off, o.knob, sourceOf(o, live, kit, -1, false) * o.amount); }
+  for (const Mod &o : b.mods) { if (((o.kind == IN_VEL || o.kind == IN_POLY) || liveSrc(o.kind)) && perHit(o.knob)) continue; addTo(off, o.knob, sourceOf(o, live, kit, -1, false) * o.amount); }
   for (int k = 0; k < 1300; k++) if (off[k] && kit.has(k)) { const double x = clamp(kit.toTurn(k, kit.get(k)) + off[k], 0, 1); kit.set(k, kit.toValue(k, x)); }
 }
 void hitMacros(const MacroBook &b, const MacroLive &live, const uint64_t *ch, int rows, int row, double velocity, double *add, int n) {
@@ -92,9 +175,16 @@ void hitMacros(const MacroBook &b, const MacroLive &live, const uint64_t *ch, in
   MacroLive now = live; if (row < MOST) now.vel[row] = (float)clamp(velocity, 0, 1);
   const auto bodyRow = [&](uint64_t body) { if (!body) return row; for (int i = 0; i < rows; i++) if (ch[i] == body) return i; return -1; };
   for (const Mod &o : b.mods) {
-    if (o.kind != IN_VEL && o.kind != IN_POLY) continue; const int src = bodyRow(o.body); if (src < 0 || src >= MOST) continue;
-    const double in = o.kind == IN_VEL ? now.vel[src] : now.poly[src];
-    if (o.knob >= 0 && o.knob < n) add[o.knob] += in * o.amount;
+    if (o.kind == IN_VEL || o.kind == IN_POLY) {
+      const int src = bodyRow(o.body); if (src < 0 || src >= MOST) continue;
+      const double in = o.kind == IN_VEL ? now.vel[src] : now.poly[src];
+      if (o.knob >= 0 && o.knob < n) add[o.knob] += in * o.amount;
+    } else if (liveSrc(o.kind) && perHit(o.knob)) {
+      double in = 0;
+      if (o.kind == IN_LFO) in = o.id >= 0 && o.id < LFOS ? now.lfo[o.id] : 0;
+      else { const int src = bodyRow(o.body); if (src < 0 || src >= MOST) continue; in = o.kind == IN_RAND ? now.rand[src] : (o.id >= 0 && o.id < ADSRS ? now.adsr[src][o.id] : 0); }
+      if (o.knob >= 0 && o.knob < n) add[o.knob] += in * o.amount;
+    }
   }
 }
 /* The same scales as Kit::toTurn / toValue for the knobs a hit can take. */
