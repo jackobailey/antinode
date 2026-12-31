@@ -52,7 +52,7 @@ Because Antinode is based on real physics, the sound depends on the size of the 
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kits-dark.gif"><img src="docs/images/kits-light.gif" align="right" width="300" alt="The kit changes from grunge to metal, fusion, prog, reggae and big band while a beat plays, with different drums and cymbals in each"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nodes-dark.gif"><img src="docs/images/nodes-light.gif" align="right" width="300" alt="Knobs on the nodes page turn four nodes up and down, each knob showing the pattern its node makes on the skin"></picture>
 
 ### Customise your sound
 
@@ -60,7 +60,7 @@ A drum skin rings in many ways at once. Tweak each one until your sound is perfe
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/room-dark.gif"><img src="docs/images/room-light.gif" align="right" width="300" alt="On the room page, a pair of microphones is dragged towards the kit and back while sound spreads out from the snare and bounces off the walls"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/own-dark.gif"><img src="docs/images/own-light.gif" align="right" width="300" alt="A splash cymbal is added to the bebop kit, which is then saved as my kit"></picture>
 
 ### Make a kit your own
 
