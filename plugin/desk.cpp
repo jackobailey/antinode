@@ -170,7 +170,7 @@ void Desk::hear(const std::string &message) {
   else if (t == "size") { want.w = j["w"].in(100, 6000, 0); want.h = j["h"].in(100, 6000, 0); want.resize = want.w > 0 && want.h > 0; }
   else if (t == "type") want.typing = j["on"].num != 0; else if (t == "look") Store::one().keepLook(j["view"]);
   else if (t == "keep") { const bool ok = Store::one().save(j["kit"]); if (ok) kitsSeen++; Json l = Json::array(); l.add(j["kit"]["id"]).add(ok); saved.add(l); } else if (t == "drop") { if (Store::one().remove(j["id"].str)) kitsSeen++; }
-  else if (t == "learn") { learn.store(j["on"].num != 0 ? 1 : 0, std::memory_order_release); if (host) host->midiMapped(); }
+  else if (t == "learn") { learn.store(j["on"].num != 0 ? 1 : 0, std::memory_order_release); }
 }
 std::string Desk::news() {
   Json j = Json::thing(); const uint32_t t = ms(); bool tell = false, soil = false;
