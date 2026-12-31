@@ -68,11 +68,11 @@ Add and remove drums and cymbals, tweak each until its perfect, then save kits f
 
 <br clear="all">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/outputs-dark.gif"><img src="docs/images/outputs-light.gif" align="right" width="300" alt="The separate outputs switch is turned on, and the display changes from one mix to separate"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/outputs-dark.gif"><img src="docs/images/outputs-light.gif" align="right" width="300" alt="On the room page, a small menu is changed from one mix to separate, and the crash and the bass drum then show the numbers of their own channels"></picture>
 
 ### Mix it yourself
 
-Switch on separate outputs, and every drum, cymbal, and mic gets a channel of its own.
+Choose separate outputs on the room page, and every drum, cymbal, and mic gets a channel of its own.
 
 <br clear="all">
 
