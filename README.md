@@ -64,7 +64,7 @@ A drum skin rings in many ways at once. Tweak each one until your sound is perfe
 
 ### Make a kit your own
 
-Add and remove drums and cymbals, tweak each until its perfect, then save kits for later use.
+Add and remove drums and cymbals, tweak each until it's perfect, then save kits for later use.
 
 <br clear="all">
 
