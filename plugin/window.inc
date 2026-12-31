@@ -1523,7 +1523,7 @@ const knobTitle = k => { if (k === 90) return 'kit'; if (k >= 0 && k < 13) retur
 R"AN~( 'close mics', 'overheads', 'room mics', 'room size', 'walls', 'ceiling', 'over distance', 'over spread', 'room distance', 'room spread'][k]; const p = k >= 1000 ? Math.floor((k - 1000) / 20) : Math.floor((k - 100) / 20), n = k >= 1000 ? (k - 1000) % 20 : (k - 100) % 20, w = Q.rows[p], name = w ? rowName(w) : 'pad ' + (p + 1); if (k >= 1000) return (p + 1) + ' ' + name + (w && !drum(w) ? ' ' + (OCT[n] || 'node ' + (n + 1)) : ' node ' + (n + 1)); const pads = w && !drum(w) ? ['level', 'size', 'weight', n === 3 && type(w) === 'hat' ? 'openness' : 'bell', 'rivets', 'tape', 'force', 'bloom', 'decay', 'release', 'mute', 'hit position', 'hit direction'] : ['level', 'size', 'depth', 'tension', 'wires', 'damp', 'force', 'drop', 'decay', 'release', 'mute', 'hit position', 'hit direction']; return (p + 1) + ' ' + name + ' ' + (pads[n] || ''); };
 const liveSrc = inn => {
   if (!inn || inn.kind === 'macro' || !inn.kind) return Q.macros[inn?.id | 0]?.value || 0;
-  if (inn.kind === 'cc') { const hit = (liveMacros?.cc || []).find(q => q[0] === inn.id); return hit ? hit[1] : 0; }
+  if (inn.kind === 'cc') { const hit = (liveMacros?.cc || []).find(q => q[0] === inn.id); return hit ? +hit[1] : 0; }
   if (inn.kind === 'at') return liveMacros?.at || 0; if (inn.kind === 'bend') return liveMacros ? liveMacros.bend ?? .5 : .5;
   if (inn.kind === 'vel') { const i = inn.body ? Q.rows.findIndex(w => w.id === inn.body) : Q.sel; return i >= 0 ? liveMacros?.vel?.[i] || 0 : 0; }
   return 0;
@@ -1613,8 +1613,8 @@ function makeKnob(host, o, css) {
   /* A notch of a mouse's wheel is one big step, a stroke on a trackpad dozens of tiny ones. A slow notch is tiny too on a Mac, but comes by itself, and then counts for half a step at least. With Shift, for fine steps, a Mac says that the wheel went sideways. */
   let rolled = -1e9;
   el.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!d) return; const alone = e.timeStamp - rolled > 150; rolled = e.timeStamp; put(k.x() - Math.sign(d) * clamp(Math.abs(d) * (e.deltaMode ? 33 : 1) / 40, alone ? .5 : .15, 1) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); }, { passive: false });
-  el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) retur)AN~",
-R"AN~(n; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); });
+  el.addEventListener('keydown', e => { const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key], to = d ? k.x() + d * (e.shiftKey ? .2 : 1) : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : null; if (to === null) retu)AN~",
+R"AN~(rn; e.preventDefault(); put(to, undoName + 'k' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; done(); }, 350); });
   if (o.pattern >= 0) { const on = () => { hover = o.pattern; visOf(E.row()).dirty = true; wake(); }, off = () => { if (drag) return; hover = -1; visOf(E.row()).dirty = true; wake(); }; el.addEventListener('pointerenter', on); el.addEventListener('focus', on); el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); }); }
   k.drop = () => { drag = null; }; return k;
 }
@@ -1692,8 +1692,8 @@ function keysOn() {
   if (reading); else if (html !== menu) $('kitpick').innerHTML = menu = html; else $('kitpick').value = off ? '' : Q.own ? 'own:' + Q.own.id : Q.kit;
   $('undo').disabled = !past.length; $('redo').disabled = !future.length; $('remove').disabled = Q.rows.length < 2; $('mute').setAttribute('aria-pressed', w.mute);
   $('kits').firstElementChild.textContent = name + (off ? ' *' : ''); if (naming) nameKeys(); $('remove').setAttribute('aria-label', 'Remove ' + rowName(w));
-  $('note').children[1].textContent = midiName(w.note); const sel = $('note').lastElementChild; if (!sel.options.length) sel.innerHTML = Array.from({ length: 85 }, (_, i) => `<option value="${i + 24}">${midiName(i + 24)}</option>`).join()AN~",
-R"AN~(''); sel.value = w.note;
+  $('note').children[1].textContent = midiName(w.note); const sel = $('note').lastElementChild; if (!sel.options.length) sel.innerHTML = Array.from({ length: 85 }, (_, i) => `<option value="${i + 24}">${midiName(i + 24)}</option>`).join)AN~",
+R"AN~((''); sel.value = w.note;
   const more = $('add').lastElementChild; if (more.options.length) more.value = ''; else more.innerHTML = '<option value="" selected hidden></option>' + both(); more.disabled = !E.hasRoom();
 }
 let notice = null;                                              // { text, bad, stay }: something that matters more than the usual tips
@@ -1771,8 +1771,8 @@ const other = () => view.look === 'pale' ? 'black' : 'pale', steps = n => n ? n 
 const SAYS = {
   kits: () => [nameNow(), stateNow() || count()], save: () => ['save', !Q.own || !L.get(Q.own.id) ? 'as your own kit' : Q.edited ? 'your changes' : 'rename, delete'], add: () => ['add', 'a piece'], remove: () => ['remove', rowName(E.row())], note: () => ['midi note', midiName(E.row().note)],
   mute: () => [E.row().mute ? 'muted' : 'mute', rowName(E.row())], reset: () => ['reset', $('plan').hidden ? rowName(E.row()) : 'the room'], undo: () => ['undo', steps(past.length)], redo: () => ['redo', steps(future.length)],
-  look: () => ['switch to', other()], fold: () => view.fold ? ['show', 'the knobs'] : ['hide', 'the knobs'], outs: () => [')AN~",
-R"AN~(outputs', S.apart ? 'separate' : 'one mix'], ekit: () => ['e-kit input', ['off', 'on', 'auto'][S.pads]], over: () => ['overheads', micGap(0).split(' from')[0] + ' away'], away: () => ['room mics', micGap(2).split(' from')[0] + ' away']
+  look: () => ['switch to', other()], fold: () => view.fold ? ['show', 'the knobs'] : ['hide', 'the knobs'], outs: () => [)AN~",
+R"AN~('outputs', S.apart ? 'separate' : 'one mix'], ekit: () => ['e-kit input', ['off', 'on', 'auto'][S.pads]], over: () => ['overheads', micGap(0).split(' from')[0] + ' away'], away: () => ['room mics', micGap(2).split(' from')[0] + ' away']
 };
 const keyOf = e => { const el = e.target.closest?.('#keys>.key,.mic,#flips>button'); return el ? el.id || (el.classList.contains('far') ? 'away' : 'over') : ''; }, sayer = key => ({ get name() { return SAYS[key]()[0]; }, text: () => SAYS[key]()[1], tip: true }), hush = () => { if (held?.tip) { letHeld(); wake(); } };
 let told = '', spot = ''; const spotOf = e => e.clientX + ',' + e.clientY; for (const ev of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(ev, e => { spot = spotOf(e); }, { passive: true, capture: true });
@@ -1851,8 +1851,8 @@ function paintFloor(now) {                                       // returns whet
   const q = D.sheet($('floor').firstChild, FW, FH, z, plain, g => {
     plate(g, FW, FH, 2 * gap); const off = []; for (let j = 0; j < lines; j++) for (let i = 0; i < cols; i++) off.push([x0 + step * (i + 1), y1 - step * (j + 1)]); round(g, off, .85, T.unlit);
     const wall = [], nx = Math.round((x1 - x0) / 6), ny = Math.round((y1 - y0) / 6); for (let i = 0; i <= nx; i++) for (const y of [y0, y1]) wall.push([x0 + (x1 - x0) * i / nx, y]); for (let i = 1; i < ny; i++) for (const x of [x0, x1]) wall.push([x, y0 + (y1 - y0) * i / ny]); round(g, wall, 1.1 + 1.7 * S.walls, T.lit);
-    const [X, Y] = toPlan(.05, -.52); g.fillStyle = T.lit; g.font = "500 13px 'Host Grotesk',system-ui,sans-serif)AN~",
-R"AN~("; g.textAlign = 'center'; g.fillText('you', X, Y + 5);
+    const [X, Y] = toPlan(.05, -.52); g.fillStyle = T.lit; g.font = "500 13px 'Host Grotesk',system-ui,sans-seri)AN~",
+R"AN~(f"; g.textAlign = 'center'; g.fillText('you', X, Y + 5);
   });
   for (let j = 0, n = 0; j < lines; j++) for (let i = 0; i < cols; i++, n++) if (size[n]) dot(q, x0 + step * (i + 1), y1 - step * (j + 1), size[n], lit); const g = D.show(q);
   for (const k of kit) { g.beginPath(); k.tall ? g.rect(k.X - k.r, k.Y - k.tall / 2, 2 * k.r, k.tall) : g.arc(k.X, k.Y, k.r, 0, TAU); g.fillStyle = k.drum ? T.screen : '#8d9090'; g.fill(); g.lineWidth = k.line; g.strokeStyle = k.on ? T.red : T.lit; g.stroke(); }
@@ -1935,8 +1935,8 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
   E.letGo = id => P.post({ t: 'up', id }); E.wake = () => {}; E.start = async () => {}; E.ringing = w => glow.get(w.id) || 0;
   /* While a hand is on something the host is told that the touch goes on, however still the hand is. Otherwise a host that is writing down what the knob does takes it back too soon. */
   let gripped = false; const grip = on => { if (on === gripped) return; gripped = on; flush(); P.post({ t: 'hold', on }); };
-  )AN~",
-R"AN~(addEventListener('pointerdown', e => { if (!e.button && e.target.closest?.('.knob, .mic, input[type=range]')) grip(true); }, true); for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => grip(false)); addEventListener('pointermove', e => { if (gripped && !e.buttons) grip(false); });
+ )AN~",
+R"AN~( addEventListener('pointerdown', e => { if (!e.button && e.target.closest?.('.knob, .mic, input[type=range]')) grip(true); }, true); for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => grip(false)); addEventListener('pointermove', e => { if (gripped && !e.buttons) grip(false); });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /* Only what is different from what this side last knew is taken over, so a knob in hand does not jump. */
   function adopt(s) {

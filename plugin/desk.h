@@ -47,6 +47,7 @@ class Desk {
   bool turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1. Changes of where a note lands are better given to play(). Returns false if the window has only just turned it */
   void midi(int ctrl, double x);                                      /* a controller, aftertouch (128) or bend (129), 0 to 1. The sound's thread, or a host that has no other way in */
   void poly(int note, double x);                                      /* a hand on the note, 0 to 1 */
+  double midiHeard(int ctrl) const;                                  /* the last value of that controller, 0 to 1. Safe from the window's thread */
   bool midiUsed(int ctrl) const;                                     /* whether a macro is listening. Safe from the window's thread */
   bool play(float *left, float *right, int n, const Note *, int notes, Outs *outs = nullptr);      /* returns false if there was nothing but silence. Whatever the host does not listen to elsewhere is in left and right, which may be nullptr if it does not want those */
   void silence() { hushed = true; } void offline(bool on) { bouncing = on; bell.ring(); }      /* the bell: what changed meanwhile was left for play() to see to, and there may have been no play() since */
