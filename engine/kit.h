@@ -75,6 +75,8 @@ class Kit {
   std::vector<int> outs() const;                                     /* which output each row has when they are apart, from 1 */
   int standIn(int note) const;                                       /* for a note no drum has: the row that plays it, or -1 */
   std::shared_ptr<Shot> shot(const Filters &);                       /* rebuilds what has changed */
+  void reuseBuilt(const Kit &from);                                  /* keep models already worked out for the same pieces */
+  bool sameHeard(int row, const Kit &other) const;                   /* the same sound, but for how hard it is hit */
   void refit() { for (Row &w : rows) { w.plateModel = 0; w.stepsFor.clear(); } }            /* after the sample rate has changed */
  private:
   uint64_t next = 1; uint32_t models = 0; Row make(bool drum, int type); int freeNote(const Row &, const std::vector<Row> &) const; void notes(std::vector<Row> &) const; void pads(const Filters &, Shot &);

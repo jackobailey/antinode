@@ -91,6 +91,12 @@ static bool alike(const Row &a, const Row &b) {                      /* the same
   if (a.drum != b.drum || a.type() != b.type()) return false; if (a.drum) { for (const auto &f : DRUM_FIELDS) if (f.at != &DrumSound::force && a.d.*f.at != b.d.*f.at) return false; return std::equal(a.d.levels, a.d.levels + KEYS, b.d.levels); }
   for (const auto &f : CYMBAL_FIELDS) if (f.at != &CymbalSound::force && a.c.*f.at != b.c.*f.at) return false; return std::equal(a.c.bands, a.c.bands + OCTAVES, b.c.bands);
 }
+void Kit::reuseBuilt(const Kit &from) {
+  models = from.models; for (Row &w : rows) for (const Row &c : from.rows) if (w.ch == c.ch && w.drum == c.drum && w.type() == c.type()) {
+    w.model = c.model; w.dm = c.dm; w.cm = c.cm; w.stale = c.stale; w.at = c.at; w.atModel = c.atModel; w.atR = c.atR; w.plate = c.plate; w.plateModel = c.plateModel; w.hum = c.hum; w.humLevel = c.humLevel; w.humModel = c.humModel; w.steps = c.steps; w.stepsFor = c.stepsFor; break;
+  }
+}
+bool Kit::sameHeard(int row, const Kit &other) const { return row >= 0 && row < (int)rows.size() && row < (int)other.rows.size() && rows[row].ch == other.rows[row].ch && alike(rows[row], other.rows[row]); }
 static void readRoom(const Json &j, Settings &S) {
   S.room = j["room"].in(0, .7, S.room); S.space = j["space"].in(0, 1, S.space); S.walls = j["walls"].in(0, 1, S.walls); S.ceiling = j["ceiling"].in(0, 1, S.ceiling); S.close = j["close"].in(0, 3, S.close); S.over = j["over"].in(0, 3, S.over); S.away = j["away"].in(0, 3, S.away);
   S.overAt[0] = j["overAt"][0].in(.1, 8, S.overAt[0]); S.overAt[1] = j["overAt"][1].in(-2, 18, S.overAt[1]); S.roomAt[0] = j["roomAt"][0].in(.1, 8, S.roomAt[0]); S.roomAt[1] = j["roomAt"][1].in(-2, 18, S.roomAt[1]);

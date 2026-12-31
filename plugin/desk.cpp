@@ -70,7 +70,7 @@ void Desk::fillLive() {
 bool Desk::anyMacros() const { return !macrosIdle(kit.macros); }
 void Desk::publishBook() { delete nextBook.exchange(new MacroBook(kit.macros), std::memory_order_acq_rel); }
 void Desk::buildShot() {
-  fillLive(); Kit heard = kit; applyMacros(heard, heard.macros, live); const auto s = heard.shot(filters); for (size_t i = 0; i < s->rows.size() && i < kit.rows.size(); i++) std::copy(moved[i], moved[i] + SPOTS, s->rows[i].moves); built = version; midiSeen = midiGen.load(std::memory_order_acquire); publishBook(); delete nextShot.exchange(new Shot(std::move(*s)), std::memory_order_acq_rel);
+  fillLive(); Kit next = kit; next.reuseBuilt(cache); applyMacros(next, next.macros, live); for (int i = 0; i < (int)next.rows.size(); i++) if (!next.sameHeard(i, cache)) next.rows[i].stale = true; cache = next; const auto s = cache.shot(filters); for (size_t i = 0; i < s->rows.size() && i < kit.rows.size(); i++) std::copy(moved[i], moved[i] + SPOTS, s->rows[i].moves); built = version; midiSeen = midiGen.load(std::memory_order_acquire); publishBook(); delete nextShot.exchange(new Shot(std::move(*s)), std::memory_order_acq_rel);
 }      /* with the lock held. The kit itself keeps the base of every knob; the shot hears what the macros add */
 void Desk::buildEcho() { std::lock_guard<std::mutex> e(echoLock); House h; std::string key; { std::lock_guard<std::mutex> g(lock); h = kit.house(); key = roomKey(); } if (key == echoKey) return; auto *q = new Echo; tailOf(h, rate, q->l, q->r, &cancel); if (cancel) { delete q; return; } echoKey = key; delete nextEcho.exchange(q, std::memory_order_acq_rel); }
 void Desk::sweep() { std::lock_guard<std::mutex> g(broom); const Shot *s; while (oldShots.take(s)) delete s; const Echo *e; while (oldEchoes.take(e)) delete e; const MacroBook *m; while (oldBooks.take(m)) delete m; const Sitting *a; while (oldSeats.take(a)) delete a; }
@@ -88,7 +88,7 @@ static int timesAt(double r) { int n = 1; while (r / n >= 88200 && n < 8) n *= 2
 int Desk::lateAt(double r) { Upsampler u; u.make(timesAt(r)); return u.late(); }
 void Desk::activate(double r) {
   deactivate(); std::lock_guard<std::mutex> p(stage); times = timesAt(r); rate = r / times; for (auto &u : up) u.make(times); more.reset(times > 1 ? new Upsampler[2 * OUTS] : nullptr); for (int i = 0; more && i < 2 * OUTS; i++) more[i].make(times); full = 0; std::fill(wet, wet + OUTS, 0); player = std::make_unique<Player>(); player->begin(rate); player->chance((uint64_t)std::chrono::steady_clock::now().time_since_epoch().count() % 2147483646 + 1); filters.make(rate); have = at = 0; lastQuiet = true; hushed = false; held = 0; late = Hand{};
-  { std::lock_guard<std::mutex> g(lock); kit.refit(); takeTurns(); buildShot(); } echoKey.clear(); cancel = false; buildEcho();
+  { std::lock_guard<std::mutex> g(lock); kit.refit(); cache.refit(); takeTurns(); buildShot(); } echoKey.clear(); cancel = false; buildEcho();
   { const Tiny tiny; pickUp(); for (int i = 0; i < 20000 && player->building(); i++) player->step(); }      /* a room is taken in a little at a time, which takes a tenth of a second. A song that opens on a drum must not open in the dry */
   quitting = false; worker = std::thread([this] { work(); });
 }
