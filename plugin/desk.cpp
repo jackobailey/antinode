@@ -124,7 +124,7 @@ std::string Desk::boot() {
   { std::lock_guard<std::mutex> p(stage); Struck1 s; if (player) while (player->told.take(s)) {} } watched = true; toldAt = ms(); return j.text();
 }
 /* As layout() in window.js works it out, on a screen with two dots to a pixel. */
-void Desk::windowSize(double &w, double &h) { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); const double z = kit.view["zoom"].in(.6, 2, 1), s = std::max(1., std::floor(48 * z * 2 + .001)) / 2, p = std::max(1., std::floor(4 * z * 2 + .5)) / 2; w = std::ceil(20 * s + p); h = std::ceil(11 * s + 10 * p); }
+void Desk::windowSize(double &w, double &h) { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); const double z = kit.view["zoom"].in(.6, 2, 1), s = std::max(1., std::floor(48 * z * 2 + .001)) / 2, p = std::max(1., std::floor(4 * z * 2 + .5)) / 2; w = std::ceil((kit.view["fold"].num ? 12 : 20) * s + p); h = std::ceil(11 * s + 10 * p); }
 void Desk::endTouches() { const auto l = std::move(touching); touching.clear(); if (host) for (int i : l) host->end(knobAt(i)); }
 void Desk::windowGone() { watched = gripped = false; endTouches(); }
 Desk::Wish Desk::wish() { const Wish w = want; want = Wish{}; return w; }

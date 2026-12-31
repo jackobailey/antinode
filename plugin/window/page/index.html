@@ -25,17 +25,18 @@
     <div id="master" role="group" aria-label="Whole kit"></div>
     <div id="tabs"><button class="cell key" data-tab="sound">sound</button><button class="cell key" data-tab="patterns">nodes</button><button class="cell key" data-tab="room">room</button></div>
   </section>
-  <!-- Every button is on one row along the bottom: the kit, the chosen piece, then undo. The tabs above and the last key finish it. -->
+  <!-- Every button is on one row along the bottom: the kit, the chosen piece, then undo. The tabs above and the last two keys finish it. -->
   <div id="keys">
     <label class="cell key pick menu" id="kits"><span></span><select id="kitpick" aria-label="Kit"></select></label>
-    <button class="cell key" id="save">save</button>
+    <button class="cell key" id="save" aria-label="Save"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 2.2h7.4l3 3v7.4a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2V3.4a1.2 1.2 0 0 1 1.2-1.2z"/><path d="M5.2 2.4v3.4h4.6V2.4M4.8 13.6V9.2h6.4v4.4"/></svg></button>
     <label class="cell key pick" id="add"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11"/></svg><select aria-label="Add a drum or cymbal"></select></label>
     <button class="cell key" id="remove"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h11"/></svg></button>
     <label class="cell key pick" id="note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.6 12V2.8l4.2 2.6"/><circle cx="5.4" cy="12" r="2.2" fill="currentColor"/></svg><span></span><select aria-label="MIDI note that plays it"></select></label>
-    <button class="cell key" id="undo" aria-label="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.8 2.6 2.6 5.8 5.8 9M3 5.8h6.6a3.8 3.8 0 0 1 0 7.6H6.4"/></svg></button>
     <button class="cell key" id="reset">reset</button>
+    <button class="cell key" id="undo" aria-label="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.8 2.6 2.6 5.8 5.8 9M3 5.8h6.6a3.8 3.8 0 0 1 0 7.6H6.4"/></svg></button>
     <button class="cell key" id="redo" aria-label="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.2 2.6l3.2 3.2L10.2 9M13 5.8H6.4a3.8 3.8 0 0 0 0 7.6h3.2"/></svg></button>
     <button class="cell key" id="look"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg></button>
+    <button class="cell key" id="fold"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="3" width="12.4" height="10" rx="1.6"/><path class="half" d="M8 3h4.6a1.6 1.6 0 0 1 1.6 1.6v6.8a1.6 1.6 0 0 1-1.6 1.6H8z"/></svg></button>
     <!-- What the save key turns the row into: a name, and what can be done with it. -->
     <form id="naming" aria-label="Save your kit" hidden><input class="cell" id="kitname" aria-label="Name of your kit" placeholder="name your kit" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="cell key" id="keep">save</button><button type="button" class="cell key" id="rename">rename</button><button type="button" class="cell key" id="scrap">delete</button><button type="button" class="cell key" id="cancel" aria-label="Cancel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8"/></svg></button></form>
   </div>

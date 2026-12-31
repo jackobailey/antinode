@@ -19,7 +19,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 /* The name, in the display's own letters, straight on the body: it is not in a block, so it does not look like something to press.
    Two gaps above it and two below, and it starts level with the names on the pads. */
 #name{position:absolute;left:calc(3*var(--g));top:calc(2*var(--g));height:calc(5*var(--g));margin:0;line-height:0;pointer-events:none}#name svg{height:100%;display:block;fill:none;stroke:var(--ink);stroke-linecap:round;overflow:visible}
-/* ---- Keys: one row along the bottom, on a strip of the opposite shade. Nothing else sits on it, so whatever is on the strip is a button. Under every edge of a pad or a knob is the edge of a key, in kits of any size: pads are three, four, six or twelve steps wide, and that is why undo and redo are either side of reset.
+/* ---- Keys: one row along the bottom, on a strip of the opposite shade. Nothing else sits on it, so whatever is on the strip is a button. Under every edge of a pad or a knob is the edge of a key, in kits of any size: pads are three, four, six or twelve steps wide, and that is why undo and redo are a step and a half each.
    Below the pads comes the usual gap, then the strip starts, with the same gap again all the way round the keys. */
 #win::before,[data-stack] #panel::before{content:'';position:absolute;left:0;right:0;top:calc(var(--t) + 10*var(--y));bottom:0;background:var(--strip)}
 .key{background:var(--key);color:var(--key-ink);display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
@@ -27,8 +27,9 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 .menu{justify-content:space-between;padding:0 calc(2*var(--g) + 1*var(--u)) 0 calc(2*var(--g))}
 .menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;transform:rotate(45deg)}
 #keys>*,#tabs>*{--drop:1;--r:10;--w:1;--h:1}
-#kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#undo{--c:8}#reset{--c:9;--w:2}#redo{--c:11}#look{--c:18;--w:2}
+#kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#reset{--c:8}#undo{--c:9;--w:1.5}#redo{--c:10.5;--w:1.5}#look{--c:18}#fold{--c:19}
 #tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4}
+#fold .half{fill:currentColor}[data-fold] #fold .half{fill:none}
 .key[aria-pressed=true]{background:var(--key-on);color:var(--key-on-ink)}
 .key:active{transform:translate(0,calc(1*var(--u)))}
 .key:disabled{color:var(--key-off);cursor:default;transform:none}
@@ -37,7 +38,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 #naming.mine #kitname{--w:5}#naming.mine #keep{--c:5}#naming.mine #rename{--c:7;display:flex}#naming.mine #scrap{--c:9;display:flex}
 #kitname{padding:0 calc(2*var(--g));background:var(--mod);color:var(--ink);user-select:text;-webkit-user-select:text;appearance:none;-webkit-appearance:none}#kitname::placeholder{color:var(--ink);opacity:.55}
 #scrap.sure{background:var(--red);color:#fff}[data-look=black] #scrap.sure{color:#000}
-[data-naming] #keys>:not(#naming,#look){display:none}
+[data-naming] #keys>:not(#naming,#look,#fold),[data-fold] [data-naming] #look,[data-fold] [data-naming] #fold{display:none}
 .pick select{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;border-radius:inherit;opacity:0;font:500 16px 'Host Grotesk',system-ui,sans-serif}
 .pick:has(select:disabled){color:var(--key-off)}
 .screen{background:var(--screen)}#mics{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;overflow:hidden;pointer-events:none}#mics>*{pointer-events:auto}
@@ -77,8 +78,10 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 #tips{min-height:42px;margin:0 16px 16px;max-width:74ch;text-align:center;font-weight:400;font-size:15px;color:var(--tip)}#tips.fail{color:var(--red);font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :focus-visible,.pick:has(select:focus-visible){outline:3px solid var(--red);outline-offset:1px}#frame .piece:focus-visible,#frame .knob:focus-visible,#frame .lamp:focus-visible{outline-offset:-3px}
+/* Folded, only the kit is left. The last two keys take the places of undo and redo. */
+[data-fold] #win{width:calc(12*var(--s) + var(--g))}[data-fold] #panel,[data-fold] #undo,[data-fold] #redo{display:none}[data-fold] #look{--c:9;--w:1.5}[data-fold] #fold{--c:10.5;--w:1.5}
 /* Too narrow for one window: the kit on top, its settings underneath, each filling the width. */
-[data-stack] body{display:block}[data-stack] #frame{margin:0}[data-stack] #grip,[data-stack] #tips:not(.fail){display:none}
+[data-stack] body{display:block}[data-stack] #frame{margin:0}[data-stack] #grip,[data-stack] #fold,[data-stack] #tips:not(.fail){display:none}
 /* --z is a step in the settings, which are eight steps across the same width that holds twelve for the kit. The gap is the same in both. --kh is the height of the kit with its keys. */
 [data-stack] #win{--kh:calc(11.5*var(--s) + 10*var(--g));width:100%;height:auto;overflow:visible;background:var(--body);font-size:calc(14.5*var(--u))}
 [data-stack] #kit{position:relative;top:auto;right:auto;bottom:auto;left:auto;height:var(--kh)}[data-stack] #win::before{bottom:auto;height:calc(1.5*var(--s) + var(--g))}[data-stack] #panel,[data-stack] #look{--u:var(--v);--s:var(--z);--y:calc(.875*var(--z))}[data-stack] #panel{--t:var(--g);position:relative;left:0;width:100%;height:calc(11*var(--y) + 2*var(--g));font-size:calc(13*var(--u));line-height:calc(16*var(--u))}

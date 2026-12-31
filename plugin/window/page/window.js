@@ -8,7 +8,7 @@ const INKS = {
   pale: { ink: '#141414', rest: '#b1b4b2', screen: '#0c0c0d', edge: '#0c0c0d', lit: '#ffffff', unlit: '#353637', metal: '#f7f7f5', hole: '#232425', rim: '#8f9291', red: '#e02a18', a: '#ffffff', b: '#e02a18', c: '#161617', d: '#9da09f', line: '#161617' },
   black: { ink: '#f2f2f0', rest: '#4d5051', screen: '#050505', edge: '#4a4c4e', lit: '#ffffff', unlit: '#333436', metal: '#c3c5c5', hole: '#0c0c0d', rim: '#8b8e8f', red: '#ff3a26', a: '#f2f2f0', b: '#ff3a26', c: '#050505', d: '#7c7f80', line: '#7c7f80' }
 };
-const view = { look: 'pale', zoom: 1, tab: 'sound' }; let T = INKS.pale, u = 1, u2 = 1;      // u: screen pixels per pixel at 100%, in the kit and in the settings
+const view = { look: 'pale', fold: false, zoom: 1, tab: 'sound' }; let T = INKS.pale, u = 1, u2 = 1;      // u: screen pixels per pixel at 100%, in the kit and in the settings
 
 /* ---------- Words and numbers ---------- */
 const tenths = v => (Math.floor(v * 10 + .5 + 1e-6) / 10).toFixed(1);      // as Kit::words does it for the host. A half is rounded up even if the computer has it as a hair less
@@ -124,7 +124,7 @@ const visOf = w => w.vis = w.vis || { c: null, top: 0, env: 0, peak: 0, fig: fig
 const kinds = (kind, before = '') => Object.entries(TYPES[kind]).map(([k, t]) => `<option value="${before}${k}">${t.name.toLowerCase()}</option>`).join('');
 const both = () => E.KINDS.map(k => `<optgroup label="${k}s">${kinds(k, k + ':')}</optgroup>`).join('');
 function drawKit() {
-  const s = seats = arrange(), at = document.activeElement, focus = at?.closest?.('.piece')?.dataset.i, asked = names.indexOf(at?.closest?.('.who')), lit = lamps.indexOf(at), room = view.tab === 'room';
+  const s = seats = arrange(), at = document.activeElement, focus = at?.closest?.('.piece')?.dataset.i, asked = names.indexOf(at?.closest?.('.who')), lit = lamps.indexOf(at), room = view.tab === 'room' && !view.fold;
   $('pieces').innerHTML = Q.rows.map((w, i) => `<button class="cell piece" data-i="${i}" style="${cell(s[i])}"><b></b><canvas></canvas></button><label class="who pick" style="${cell(s[i])}"><span></span><select>${both()}</select></label><button class="lamp" data-i="${i}" style="${cell(s[i])}"></button>`).join(''); pads = [...$('pieces').querySelectorAll('.piece')]; names = [...$('pieces').querySelectorAll('.who')]; lamps = [...$('pieces').querySelectorAll('.lamp')]; for (const w of Q.rows) visOf(w).hum = 0;
   $('pieces').hidden = room; $('plan').hidden = !room;
   outsOn(); if (focus !== undefined) pads[focus]?.focus(); if (asked >= 0) names[asked]?.lastChild.focus(); if (lit >= 0) lamps[lit]?.focus(); for (let i = 0; i < pads.length; i++) syncPad(i); wake();
@@ -134,7 +134,7 @@ const chans = o => `${2 * o + 1}–${2 * o + 2}`;
 function outsOn() { const l = E.outs(), way = $('way'); way.firstChild.textContent = S.apart ? 'separate' : 'one mix'; way.lastChild.value = S.apart ? 'apart' : ''; pads.forEach((el, i) => { const t = S.apart ? chans(l[i]) : ''; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }); $('roomout').textContent = S.apart ? chans(E.MOST + 1) : ''; }
 function syncPad(i) {
   const w = Q.rows[i], el = pads[i]; if (!el) return; const name = rowName(w); const who = names[i]; who.firstChild.textContent = seats[i][2] <= 3 ? name.replace('half-open hat', 'half-open') : name; who.classList.toggle('on', i === Q.sel); who.lastChild.value = w.kind + ':' + type(w); who.lastChild.setAttribute('aria-label', `${name}: swap for another drum or cymbal`); el.setAttribute('aria-label', `${name}, ${Math.round(w.sound.size)} cm, hit ${where(w)}. Enter hits it, arrow keys move the spot.`);
-  el.setAttribute('aria-pressed', i === Q.sel); el.classList.toggle('muted', w.mute); visOf(w).dirty = true; const lamp = lamps[i]; lamp.classList.toggle('on', i === Q.sel); lamp.setAttribute('aria-pressed', w.mute); lamp.setAttribute('aria-label', 'Mute ' + name);
+  el.setAttribute('aria-pressed', i === Q.sel); el.classList.toggle('muted', w.mute); visOf(w).dirty = true; const lamp = lamps[i]; lamp.classList.toggle('on', i === Q.sel); lamp.setAttribute('aria-pressed', w.mute); lamp.setAttribute('aria-label', 'Mute ' + name); lamp.title = view.fold ? 'Mute' : '';
 }
 const where = w => { const r = w.spot.r; return drum(w) ? r > 1 ? 'on the rim' : r < .04 ? 'in the middle' : pct(r) + ' of the way out' : r < C.BELL * w.sound.bell ? 'on the bell' : r > .96 ? 'on the edge' : pct(r) + ' of the way out'; };
 
@@ -283,7 +283,7 @@ function keysOn() {
   const more = $('add').lastElementChild; if (more.options.length) more.value = ''; else more.innerHTML = '<option value="" selected hidden></option>' + both(); more.disabled = !E.hasRoom();
 }
 let notice = null;                                              // { text, bad, stay }: something that matters more than the usual tips
-function tips() { const n = Q.rows.length; $('tips').classList.toggle('fail', !!notice?.bad); $('tips').textContent = notice ? notice.text : `${n < 2 ? 'Key 1 plays' : `Keys 1 to ${Math.min(9, n)} play`} the kit. A to L play the chosen piece from the middle to the edge. ${view.tab === 'room' ? 'Drag a mic to move it, and its partner follows.' : 'Drag the bottom corner to resize the window.'}`; }
+function tips() { const n = Q.rows.length; $('tips').classList.toggle('fail', !!notice?.bad); $('tips').textContent = notice ? notice.text : `${n < 2 ? 'Key 1 plays' : `Keys 1 to ${Math.min(9, n)} play`} the kit. A to L play the chosen piece from the middle to the edge. ${view.tab === 'room' && !view.fold ? 'Drag a mic to move it, and its partner follows.' : 'Drag the bottom corner to resize the window.'}`; }
 function draw() { tips(); drawKit(); drawPanel(); if (!masters.length) masters = ['ring', 'room', 'volume'].map(k => whole($('master'), k, '', true)); sync(); plan(); }
 
 /* ---------- Hitting ---------- */
@@ -339,6 +339,7 @@ $('sizer').addEventListener('input', e => { const z = sizer(); remember('size' +
 $('sizer').addEventListener('change', () => { sizing++; showHeld(sizer()); });
 $('sizer').addEventListener('dblclick', () => { remember(); const w = E.row(); if (view.tab === 'room') E.setKit('space', E.home().space); else E.set(w, 'size', w.from.sound.size); touched(); sync(); plan(); save(); });
 $('look').addEventListener('click', () => { view.look = view.look === 'pale' ? 'black' : 'pale'; dress(); save(); });
+$('fold').addEventListener('click', () => { view.fold = !view.fold; layout(); draw(); save(); });
 $('way').lastChild.addEventListener('change', e => { const on = e.target.value === 'apart'; if (on === !!S.apart) return; remember(); S.apart = on; outsOn(); keysOn(); save(); });
 function dress() { root.dataset.look = view.look; T = INKS[view.look]; $('look').setAttribute('aria-label', 'Switch to ' + other()); for (const w of Q.rows) visOf(w).dirty = true; if (masters.length) { sync(); plan(); } }
 /* Pointing at a key, or a mic, makes the display say what it does. */
@@ -346,7 +347,7 @@ const other = () => view.look === 'pale' ? 'black' : 'pale', steps = n => n ? n 
 const SAYS = {
   kits: () => [nameNow(), stateNow() || count()], save: () => ['save', !Q.own || !L.get(Q.own.id) ? 'as your own kit' : Q.edited ? 'your changes' : 'rename, delete'], add: () => ['add', 'a piece'], remove: () => ['remove', rowName(E.row())], note: () => ['midi note', midiName(E.row().note)],
   mute: i => [Q.rows[i]?.mute ? 'muted' : 'mute', Q.rows[i] ? rowName(Q.rows[i]) : ''], reset: () => ['reset', $('plan').hidden ? rowName(E.row()) : 'the room'], undo: () => ['undo', steps(past.length)], redo: () => ['redo', steps(future.length)],
-  look: () => ['switch to', other()], way: () => ['outputs', S.apart ? 'separate' : 'one mix'], over: () => ['overheads', micGap(0).split(' from')[0] + ' away'], away: () => ['room mics', micGap(2).split(' from')[0] + ' away']
+  look: () => ['switch to', other()], fold: () => view.fold ? ['show', 'the knobs'] : ['hide', 'the knobs'], way: () => ['outputs', S.apart ? 'separate' : 'one mix'], over: () => ['overheads', micGap(0).split(' from')[0] + ' away'], away: () => ['room mics', micGap(2).split(' from')[0] + ' away']
 };
 const keyOf = e => { const el = e.target.closest?.('#keys>.key,.mic,.lamp,#way'); return el ? el.id || (el.dataset.i ? 'mute ' + el.dataset.i : el.classList.contains('far') ? 'away' : 'over') : ''; }, sayer = key => { const [what, i] = key.split(' '), says = () => SAYS[what](i); return { get name() { return says()[0]; }, text: () => says()[1], tip: true }; }, hush = () => { if (held?.tip) { letHeld(); wake(); } };
 let told = '', spot = ''; const spotOf = e => e.clientX + ',' + e.clientY; for (const ev of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(ev, e => { spot = spotOf(e); }, { passive: true, capture: true });
@@ -444,17 +445,17 @@ let micMoves = 0; mics.forEach((el, i) => {
 
 /* ---------- Size of the window ---------- */
 /* Steps and gaps are rounded to whole screen pixels, so that no gap comes out a pixel wider than the next at sizes in between. */
-const FULL = 20 * STEP + 4, TALL = 11 * STEP + 40;
+const FULL = 20 * STEP + 4, HALF = 12 * STEP + 4, TALL = 11 * STEP + 40;
 function layout() {
-  const W = innerWidth, stack = W < 620 && innerHeight > W; root.toggleAttribute('data-stack', stack);
+  const W = innerWidth, stack = W < 620 && innerHeight > W; root.toggleAttribute('data-stack', stack); root.toggleAttribute('data-fold', view.fold && !stack);
   const dpr = devicePixelRatio || 1, whole = (v, f = Math.round) => Math.max(1, f(v * dpr + (f === Math.floor ? .001 : 0))) / dpr; let s, s2, g;
-  if (stack) { g = whole(4 * W / (8 * STEP + 4)); s = (W - g) / 12; s2 = (W - g) / 8; } else { const z = Math.max(.35, Math.min(view.zoom, (W - 44) / FULL, Math.max(300, innerHeight - 32) / TALL)); s = s2 = whole(STEP * z, Math.floor); g = whole(4 * z); }
+  if (stack) { g = whole(4 * W / (8 * STEP + 4)); s = (W - g) / 12; s2 = (W - g) / 8; } else { const z = Math.max(.35, Math.min(view.zoom, (W - 44) / (view.fold ? HALF : FULL), Math.max(300, innerHeight - 32) / TALL)); s = s2 = whole(STEP * z, Math.floor); g = whole(4 * z); }
   u = s / STEP; u2 = s2 / STEP; gap = g / u; gap2 = g / u2; dial = (1.5 * s2 - 5 * g) / 52; row2 = stack ? .875 * STEP : STEP; FW = px(12); FH = px(10); for (const [k, v] of Object.entries({ s, z: s2, g })) root.style.setProperty('--' + k, v.toFixed(4) + 'px');
-  root.style.setProperty('--u', u.toFixed(4) + 'px'); root.style.setProperty('--v', u2.toFixed(4) + 'px');
+  root.style.setProperty('--u', u.toFixed(4) + 'px'); root.style.setProperty('--v', u2.toFixed(4) + 'px'); $('fold').setAttribute('aria-label', view.fold ? 'Show the knobs' : 'Hide the knobs'); for (const id of ['save', 'add', 'remove', 'note', 'look', 'fold']) view.fold ? $(id).title = { save: 'Save this kit as your own', add: 'Add a piece', remove: 'Remove this piece', note: 'MIDI note', look: 'Pale or black', fold: 'Show the knobs' }[id] : $(id).removeAttribute('title');      // folded, there is no display to explain them
   $('grip').setAttribute('aria-valuenow', Math.round(u * 100)); $('grip').setAttribute('aria-valuetext', pct(u));
 }
 { let from = null; const g = $('grip'), set = z => { view.zoom = clamp(z, .6, 2); layout(); redraw(); save(); };
-  g.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); const b = $('win').getBoundingClientRect(); from = { cx: b.left + b.width / 2, w: FULL, off: e.clientX - b.right }; try { g.setPointerCapture(e.pointerId); } catch {} });
+  g.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); const b = $('win').getBoundingClientRect(); from = { cx: b.left + b.width / 2, w: view.fold ? HALF : FULL, off: e.clientX - b.right }; try { g.setPointerCapture(e.pointerId); } catch {} });
   g.addEventListener('pointermove', e => { if (from) set((e.clientX - from.off - from.cx) * 2 / from.w); }); g.addEventListener('pointerup', () => { from = null; }); g.addEventListener('pointercancel', () => { from = null; });
   g.addEventListener('dblclick', () => set(1)); g.addEventListener('keydown', e => { const d = { ArrowRight: .05, ArrowUp: .05, ArrowLeft: -.05, ArrowDown: -.05 }[e.key]; if (d) { e.preventDefault(); set(u + d); } }); }
 let wide = innerWidth;                                          // a phone's keyboard makes the page shorter, not narrower, and nothing should move for that
@@ -475,7 +476,7 @@ function frame(now) {
   if (skipped < each * Math.min(3, Math.floor(cost / 12)) + (chained ? each - 1 : 0)) { skipped++; return onward(); } skipped = 0;
   began = performance.now(); timed.port2.postMessage(0); const room = !$('plan').hidden, still = calm.matches; let busy = room && waves.length > 0, drawn = false;
   Q.rows.forEach((w, i) => { const v = visOf(w); if (!room && !still && (swing(w, now) || now - v.wave < 420)) { busy = v.dirty = true; } if (v.dirty && !room && pads[i]) { v.dirty = false; if (paintPad(i, now)) drawn = true; } const h = humOf(w); if (pads[i] && v.hum !== h) { v.hum = h; lamps[i].style.setProperty('--hum', h); } });
-  lcdNext = 0; paintLcd(began); if (paintFloor(now)) drawn = true;
+  lcdNext = 0; if (!view.fold || root.hasAttribute('data-stack')) paintLcd(began); if (paintFloor(now)) drawn = true;
   /* Late in a ring, one frame after another comes out the same. After three of those it only looks in twenty times a second, until something moves again. Nor does the mark on the display need more than a look when it is due. */
   quiet = drawn ? 0 : quiet + 1; if (busy && quiet < 3) return onward();
   const rest = Math.min(busy ? 50 : Infinity, lcdNext ? Math.max(8, lcdNext + 1 - performance.now()) : Infinity); if (rest < Infinity) { clearTimeout(tick); tick = setTimeout(wake, rest); }
@@ -483,7 +484,7 @@ function frame(now) {
 E.onsound = () => { if (!raf && Q.rows.some(w => visOf(w).hum !== humOf(w))) wake(); };      // the engine reports many times a second, even in silence
 
 /* ---------- Start ---------- */
-const take = d => { if (!d) return false; const v = d.view || {}; if (INKS[v.look]) view.look = v.look; if (['sound', 'patterns', 'room'].includes(v.tab)) view.tab = v.tab; if (typeof v.zoom === 'number' && isFinite(v.zoom)) view.zoom = clamp(v.zoom, .6, 2); return E.restore(d); };
+const take = d => { if (!d) return false; const v = d.view || {}; if (INKS[v.look]) view.look = v.look; if (['sound', 'patterns', 'room'].includes(v.tab)) view.tab = v.tab; if (typeof v.fold === 'boolean') view.fold = v.fold; if (typeof v.zoom === 'number' && isFinite(v.zoom)) view.zoom = clamp(v.zoom, .6, 2); return E.restore(d); };
 let kept = null; try { kept = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
 if (!take(kept)) E.loadKit('rock'); mend();
 layout(); dress(); draw(); showHeld({ name: 'antinode', text: nameNow });

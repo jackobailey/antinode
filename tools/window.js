@@ -12,7 +12,7 @@ const win = store(swap('window.js', read('window.js'), [
   ['const save = () => { clearTimeout(saving); saving = setTimeout(keep, 400); }, keepNow = () => { if (saving) keep(); };', 'const save = () => { if (!saving) saving = setTimeout(keep, 12); }; let keepNow = () => { if (saving) keep(); };'],
   ["addEventListener('pagehide', keepNow);", "addEventListener('pagehide', () => keepNow());"],
   ['stack = W < 620 && innerHeight > W;', 'stack = false;'],
-  ['const z = Math.max(.35, Math.min(view.zoom, (W - 44) / FULL, Math.max(300, innerHeight - 32) / TALL));', 'const z = view.zoom;'],
+  ['const z = Math.max(.35, Math.min(view.zoom, (W - 44) / (view.fold ? HALF : FULL), Math.max(300, innerHeight - 32) / TALL));', 'const z = view.zoom;'],
   ['if (from) set((e.clientX - from.off - from.cx) * 2 / from.w);', 'if (from) set((e.clientX - from.off) / from.w);'],
   ['if (old[i]?.t === type(w)) w.vis = old[i].vis;', 'if (old[i]?.t === type(w)) w.vis = old[i].vis; w.id = back.rows[i].id;'],
   ['This browser does not let the page keep anything, and your Claude account could not be reached.', 'The folder for your kits could not be written to.'],
