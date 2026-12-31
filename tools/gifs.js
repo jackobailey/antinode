@@ -9,8 +9,8 @@ const scenes = {
     for (const [x, R, r, a] of [[290, 47, .05, 0], [290, 47, .5, .8], [290, 47, .88, 2.6], [482, 52, .88, 3.6], [482, 52, .5, 5.2], [482, 52, .05, 0]]) { await h.to(...at(x, R, r, a), .32); await h.tap(); await h.wait(.7); } await h.to(386, 350, .4); await h.wait(.2);
   } },
   size: { part: [384, 32, 580, 196], go: async h => {
-    const slider = await h.page.evaluate(() => { const e = document.querySelector('#sizer'), r = e.getBoundingClientRect(), k = (e.value - e.min) / (e.max - e.min); return [r.x + 7 + k * (r.width - 14), r.y + r.height / 2, r.x + 7, r.right - 7]; }), [x, y, a, b] = slider;
-    await h.jump(x + 60, y - 70); await h.wait(.2); await h.to(x, y, .5); await h.down(); await h.to(a + (b - a) * .74, y, .9); await h.up(); await h.wait(1.9); await h.down(); await h.to(a + (b - a) * .24, y, 1.1); await h.up(); await h.wait(1.9); await h.down(); await h.to(x, y, .6); await h.up(); await h.wait(1);
+    const slider = await h.page.evaluate(() => { const e = document.querySelector('#sizer'), r = e.getBoundingClientRect(), k = (e.value - e.min) / (e.max - e.min); return [r.x + 7 + k * (r.width - 14), r.y + r.height / 2, r.x + 7, r.right - 7]; }), [x, y, a, b] = slider, key = await h.page.evaluate(() => +document.querySelector('#note select').value), play = async s => { await h.wait(.15); h.note(key, .85); await h.wait(s); };      // played at each size: only a hit makes a sound
+    await h.jump(x + 60, y - 70); await h.wait(.2); await h.to(x, y, .5); await h.down(); await h.to(a + (b - a) * .74, y, .9); await h.up(); await play(1.75); await h.down(); await h.to(a + (b - a) * .24, y, 1.1); await h.up(); await play(1.75); await h.down(); await h.to(x, y, .6); await h.up(); await play(1.2);
   }, first: async h => { await h.choose('#kitpick', 'grunge'); const i = await h.at(482, 130); await h.page.mouse.click(482, 130); await h.choose(`.who:nth-of-type(${i + 1}) select`, 'drum:floor'); await h.page.mouse.click(482, 132); } },      // a drum beside the slider: a pad that changes stays where it is
   kits: { part: [0, 224, 580, 344], first: h => h.choose('#kitpick', 'grunge'), go: async h => {
     await h.jump(92, 548); const beat = [[36, 42], [], [42], [], [38, 42], [], [36, 42], [46]];
@@ -28,7 +28,9 @@ const scenes = {
     const mid = q => h.page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2 + 4]; }, q); await h.jump(330, 440); await h.wait(.4); await h.to(...await mid('#add'), .5); await h.press(); await h.add('cymbal:splash'); await h.wait(1);
     await h.to(...await mid('#save'), .4); await h.tap(); await h.wait(.4); for (const c of 'my kit') { await h.page.keyboard.type(c); await h.wait(.12); } await h.wait(.3); await h.page.keyboard.press('Enter'); await h.wait(1.5);
   } },
-  outputs: { part: [576, 0, 388, 180], first: h => h.choose('#kitpick', 'grunge'), go: async h => { await h.jump(800, 110); await h.wait(.5); await h.to(938, 20, .6); await h.tap(); await h.wait(1.6); await h.tap(); await h.wait(.9); } },
+  outputs: { part: [0, 32, 388, 196], first: async h => { await h.choose('#kitpick', 'grunge'); await h.page.locator('[data-tab=room]').click(); }, go: async h => {      // the menu on the floor plan, then the numbers it puts on the pads
+    const page = t => h.page.locator(`[data-tab=${t}]`).dispatchEvent('click'); await h.jump(250, 170); await h.wait(.5); await h.to(44, 50, .7); await h.press(); await h.wait(.2); await h.choose('#way select', 'apart'); await h.wait(1); await h.to(250, 240, .5); await page('sound'); await h.wait(2.2); await page('room'); await h.wait(.4); await h.choose('#way select', ''); await h.wait(.3);
+  } },
 };
 /* The window's clock, and a pointer, since pictures of a page do not have one. */
 const clock = `{ let now = 1000, id = 1, frames = []; const timers = new Map(); performance.now = () => now; Date.now = () => 1.7e12 + now; window.setTimeout = (f, d = 0, ...a) => { timers.set(id, { t: now + Math.max(0, +d || 0), f, a }); return id++; }; window.setInterval = (f, d, ...a) => { timers.set(id, { t: now + d, f, a, every: d }); return id++; }; window.clearTimeout = window.clearInterval = i => { timers.delete(i); };

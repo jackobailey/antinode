@@ -24,7 +24,7 @@ class Player {
   void begin(double rate);                                           /* not while playing. Everything is forgotten */
   /* Takes over the shot or echo it is given and hands back the one it is done with, if any. */
   const Shot *wear(const Shot *); const Echo *hang(const Echo *); const Echo *finished() { const Echo *e = done; done = nullptr; return e; }
-  int hit(int row, double r, double a, double force, const Sitting *at = nullptr, bool fresh = false, bool tell = true, int step = -1, int foot = 0);      /* returns the hit's number, or 0 if nothing sounds. step: how far open a hi-hat is under its pedal, or -1 for as it is set. foot: 1 if the pedal does it and no stick, 2 if it is the pedal letting go */
+  int hit(int row, double r, double a, double force, const Sitting *at = nullptr, bool tell = true, int step = -1, int foot = 0);      /* returns the hit's number, or 0 if nothing sounds. step: how far open a hi-hat is under its pedal, or -1 for as it is set. foot: 1 if the pedal does it and no stick, 2 if it is the pedal letting go */
   void letGo(int id); void aim(int row, int knob, double x, uint64_t move);      /* where the keys land from now on: knob is PLACE or TOWARDS, x how far round it is. move: the number of this change, so that a shot made before it does not undo it */
   void note(int note, double velocity); void noteOff(int note); void silence();
   void onceHit(int row, double force, double level, double decay, double release, double r, double a, double snares, double muffle, double glide, bool place, bool way); void clearOnce();      /* what a velocity mapping adds to the next hit of that piece. The shot itself is left as it is */

@@ -4,14 +4,12 @@
 
 [How to install it](https://github.com/jackobailey/antinode#install). If you already have Antinode, install this one the same way, over the old one. Your kits are kept.
 
-New in 0.1.3: play it with an electronic drum kit.
+New in 0.1.5: a simpler window, with only the name at the top.
 
-- The hi-hat opens and closes with your foot, and what is already ringing follows.
-- Grab a cymbal and it stops.
-- If your kit can tell where you hit, the snare, the toms and the ride sound as they do in that place. Rims, edges and bells play those parts of the same drum or cymbal.
+- **Mute a drum from its own pad.** Click the circle in the pad's top right corner. An empty ring means it's muted. This takes the place of the mute button at the bottom.
+- **Only a hit makes a sound.** Turning a knob, moving a mic, choosing a kit or adding a drum is now always silent, so the preview switch from 0.1.4 is no longer needed. Thanks again to [matias-levy](https://github.com/matias-levy), whose switch led to this.
+- **Separate outputs** are now a small menu in the top left corner of the room page: one mix, or separate outputs. Songs that use separate outputs still do.
+- **The buttons along the bottom** line up with the pads in every kit. Save is a floppy disk, and the button that folds the knobs away is on the far right.
+- **Fixed on a Mac:** after folding or resizing Antinode, the window around it could stay the old size if the Mac thought it was out of sight.
 
-Choose your kit as the MIDI input of the track Antinode is on, and press the hi-hat pedal: that turns on **e-kit input**, a new switch at the top of the window. [Settings, notes and what to do if something is not right](https://github.com/jackobailey/antinode/blob/main/docs/drum-kits.md).
-
-It has been tried with over a thousand recordings of drummers playing a Roland kit, but not yet with a kit plugged in. If yours does something odd, please [say so](https://github.com/jackobailey/antinode/issues), with the name of the kit.
-
-Songs made with 0.1.1 or 0.1.2 open and sound the same. Songs made with 0.1.0 will sound different, because the kits themselves changed in 0.1.1.
+Songs made with 0.1.4 open and sound the same, and so do songs from 0.1.1, 0.1.2 and 0.1.3, with one exception: if one has hi-hat pedal messages (MIDI CC 4) in it and didn't follow them before, it does now. Songs made with 0.1.0 will sound different, because the kits themselves changed in 0.1.1.

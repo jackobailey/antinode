@@ -118,7 +118,7 @@ bool Kit::restore(const Json &j, bool keep) {
     }
     list.push_back(std::move(w));
   }
-  if (list.empty()) return false; notes(list); rows = std::move(list); readRoom(j["room"].is(Json::THING) ? j["room"] : j, S); S.ring = j["spill"].in(0, 3, j["ring"].in(0, 3, S.ring)); S.volume = j["volume"].in(0, 1, S.volume); S.apart = j["apart"].num != 0; S.pads = (int)j["pads"].in(0, 2, 0);      /* a song from before there was such a thing says nothing about pads, and goes on sounding as it did. a kit saved by itself says room: {...} and spill; a whole state says it all on one level */
+  if (list.empty()) return false; notes(list); rows = std::move(list); readRoom(j["room"].is(Json::THING) ? j["room"] : j, S); S.ring = j["spill"].in(0, 3, j["ring"].in(0, 3, S.ring)); S.volume = j["volume"].in(0, 1, S.volume); S.apart = j["apart"].num != 0; S.pads = j["pads"].num == 1 ? 1 : 2;      /* only a song that has heard a drum kit says 1 for pads. Any other waits for one, and sounds as it did until then: those from before there was such a thing say nothing, and 0.1.3, which had a switch for it, could say 0. a kit saved by itself says room: {...} and spill; a whole state says it all on one level */
   kit = "rock"; for (const Preset &p : presets()) if (p.id == j["kit"].str) kit = p.id; own = j["own"].is(Json::THING) ? j["own"] : Json(); edited = j["edited"].num != 0; sel = (int)j["sel"].in(0, (double)rows.size() - 1, 0); view = j["view"].is(Json::THING) ? j["view"] : view; macrosRead(j, macros); return true;      /* a song from before there were macros says nothing about them, and goes on sounding as it did */
 }
 Json Kit::state() const {
