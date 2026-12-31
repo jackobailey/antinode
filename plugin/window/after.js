@@ -36,7 +36,7 @@
     if (m.state) { flush(); if (m.heard === posts) { letter = m.letter; adopt(m.state); } }      // written before what this side last said was read: it is out of date, and another is on its way
     if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
     if (m.glow) { glow.clear(); for (const [ch, v] of m.glow) glow.set(ch, v); E.onsound?.(); }
-    if (m.macros) { liveMacros = m.macros; if (mapsOn()) { onLcd = ''; paintLcd(performance.now()); } }
+    if (m.macros) { liveMacros = m.macros; sync(); for (const w of Q.rows) visOf(w).dirty = true; wake(); if (mapsOn()) { onLcd = ''; paintLcd(performance.now()); } }
     if (m.learned && (m.learned.kind === 'cc' || m.learned.kind === 'at' || m.learned.kind === 'bend')) { const inn = m.learned, o = Q.maps[learnAt]; learnAt = -1; if (!o) return; remember(); o.src = { kind: inn.kind, id: inn.id | 0 }; if (mapsOn()) drawMacros(); save(); showHeld({ name: 'learn', text: () => srcName(o.src) }); }
   };
   /* The plugin's window is as big as this one, and changes with it. */

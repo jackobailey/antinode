@@ -2,8 +2,8 @@
    --s  one step (48 at 100%). Every block starts on a step and is a whole number of steps wide and tall, less one gap.
    --g  one gap (4 at 100%). One between any two blocks and round the edge; two inside a block, between its edge and what is in it; two above and below the name, and between the pads and the keys.
    --u  one pixel at 100%, for type and drawings. */
-:root{--page:#efefed;--body:#c5c7c5;--mod:#e4e5e3;--sel:#fff;--ink:#141414;--screen:#0c0c0d;--rest:#b1b4b2;--red:#e02a18;--strip:#0c0c0d;--key:#343638;--key-ink:#fff;--key-off:#74787a;--key-on:#fff;--key-on-ink:#111;--fader:#fff;--tip:#555857;color-scheme:light}
-:root[data-look=black]{--page:#2e3031;--body:#000;--mod:#1c1d1e;--sel:#343638;--ink:#f2f2f0;--screen:#050505;--rest:#4d5051;--red:#ff3a26;--strip:#c5c7c5;--key:#f4f4f2;--key-ink:#111;--key-off:#a3a6a5;--key-on:#111;--key-on-ink:#fff;--fader:#f2f2f0;--tip:#c3c5c5;color-scheme:dark}
+:root{--page:#efefed;--body:#c5c7c5;--mod:#e4e5e3;--sel:#fff;--ink:#141414;--screen:#0c0c0d;--rest:#b1b4b2;--red:#e02a18;--ghost:#3e84ce;--strip:#0c0c0d;--key:#343638;--key-ink:#fff;--key-off:#74787a;--key-on:#fff;--key-on-ink:#111;--fader:#fff;--tip:#555857;color-scheme:light}
+:root[data-look=black]{--page:#2e3031;--body:#000;--mod:#1c1d1e;--sel:#343638;--ink:#f2f2f0;--screen:#050505;--rest:#4d5051;--red:#ff3a26;--ghost:#7eb6ea;--strip:#c5c7c5;--key:#f4f4f2;--key-ink:#111;--key-off:#a3a6a5;--key-on:#111;--key-on-ink:#fff;--fader:#f2f2f0;--tip:#c3c5c5;color-scheme:dark}
 *{box-sizing:border-box}
 #win{--y:var(--s);--t:calc(9*var(--g))}
 [hidden]{display:none!important}
@@ -84,6 +84,9 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 #mapMenu button{display:block;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:calc(1*var(--g)) calc(2*var(--g));border-radius:var(--g)}
 #mapMenu button:hover,#mapMenu button:focus-visible{background:var(--sel)}
 .knob.mapped::before,#size.mapped::before{content:'';position:absolute;left:calc(2*var(--g));bottom:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--red)}
+.knob .ghost{fill:var(--ghost);stroke:none;opacity:.78}
+.knob:not(.mapped) .ghost{display:none}
+#size i{position:absolute;width:calc(12*var(--u));height:calc(26*var(--u));margin:calc(-13*var(--u)) 0 0 calc(-6*var(--u));border-radius:calc(3*var(--u));border:0;background:var(--ghost);opacity:.72;pointer-events:none;box-sizing:border-box}
 #size{--c:0;--r:3;--w:8;--h:1;display:flex;align-items:center;gap:calc(3*var(--g));padding:0 calc(2*var(--g))}
 #size b{font-weight:600;min-width:calc(62*var(--u));text-align:right;white-space:nowrap}
 #sizer{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:calc(26*var(--u));margin:0;cursor:pointer;background:linear-gradient(var(--ink),var(--ink)) center/100% calc(3*var(--u)) no-repeat}
