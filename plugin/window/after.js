@@ -29,12 +29,15 @@
     });
     let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; for (const h of [0, 1]) if (s[k][h] !== was[k][h]) turnedByHost.set(k + h, { n: ++hostTurns, put: o => { o[k][h] = s[k][h]; } }); }
     if (s.apart !== was.apart) { S.apart = !!s.apart; outsOn(); } if (s.pads !== was.pads) { S.pads = s.pads; outsOn(); turnedByHost.set('pads', { n: ++hostTurns, put: o => { if (o.pads === 2) o.pads = s.pads; } }); }      // an electronic drum kit has been heard
+    if (s.macros) { Q.macros = copyOf(s.macros); Q.maps = copyOf(s.maps || []); drawMacroBar(); if (mapsOn()) drawMacros(); }
     Q.edited = s.edited; if (JSON.stringify(E.spots) && room) plan(); sync(); wake();
   }
   P.onnews = m => {
     if (m.state) { flush(); if (m.heard === posts) { letter = m.letter; adopt(m.state); } }      // written before what this side last said was read: it is out of date, and another is on its way
     if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
     if (m.glow) { glow.clear(); for (const [ch, v] of m.glow) glow.set(ch, v); E.onsound?.(); }
+    if (m.macros) { liveMacros = m.macros; if (mapsOn()) { onLcd = ''; paintLcd(performance.now()); } }
+    if (m.learned && (m.learned.kind === 'cc' || m.learned.kind === 'at' || m.learned.kind === 'bend')) { const inn = m.learned, o = Q.maps[learnAt]; learnAt = -1; if (!o) return; remember(); o.src = { kind: inn.kind, id: inn.id | 0 }; if (mapsOn()) drawMacros(); save(); showHeld({ name: 'learn', text: () => srcName(o.src) }); }
   };
   /* The plugin's window is as big as this one, and changes with it. */
   const fitted = () => { const w = $('win'), key = Math.ceil(w.offsetWidth - .01) + 'x' + Math.ceil(w.offsetHeight - .01); if (key === size) return; size = key; const [a, b] = key.split('x').map(Number); P.post({ t: 'size', w: a, h: b }); };

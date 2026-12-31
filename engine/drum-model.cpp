@@ -102,8 +102,8 @@ std::shared_ptr<const Drum> buildDrum(const DrumSound &p) {
   answerer(D); return made;
 }
 
-Struck strike(const Drum &drum, const Hit &hit, const DrumPlace &at, std::vector<Part> &parts) {
-  const DrumSound &p = drum.p; const DrumBase &base = BASES[p.type]; const Beater &b = BEATERS[base.beater]; const double a = drum.a, area = drum.area; Chance rnd(hit.seed); const auto &Z = zeros(); parts.clear(); (void)a;
+Struck strike(const Drum &drum, const Hit &hit, const DrumPlace &at, std::vector<Part> &parts, double snares, double muffle, double glide) {
+  const DrumSound &set = drum.p; DrumSound p = set; if (snares >= 0) p.snares = snares; if (muffle >= 0) p.muffle = muffle; if (glide >= 0) p.glide = glide; const DrumBase &base = BASES[p.type]; const Beater &b = BEATERS[base.beater]; const double a = drum.a, area = drum.area; Chance rnd(hit.seed); const auto &Z = zeros(); parts.clear(); (void)a;
   const double v = std::max(.02, hit.force), loud = beyond(v, .35), over = std::max(1., v), r = std::min(hit.r, .985); const bool onHoop = hit.r > 1; const double swing = (hit.raw ? 1 : drum.ref * .27) * b.gain * std::pow(loud / .75, 1.25 * base.feel);
   const double contact = b.contact * 1e-3 * std::pow(v / .75, -.2 - base.touch) * std::pow(over, -.35) * (1 - .3 * r * r), fc = .59 / contact; const auto push = [&](double f) { return std::pow(1 + sq(f / fc), -b.order / 2); };
   const double low = drum.mainF(), amp = over > 1 ? swing * std::pow(1 + sq(low / fc * std::pow(over, .35)), -b.order / 2) / push(low) : swing, skin = onHoop ? .3 : 1; const auto late = [&] { return b.scatter ? std::pow(rnd(), 1.6) * b.scatter : 0; }; double E = 0;

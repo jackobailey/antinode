@@ -4,6 +4,7 @@
 #include "cymbal-model.h"
 #include "drum-model.h"
 #include "json.h"
+#include "macro.h"
 #include "room-model.h"
 #include <memory>
 #include <string>
@@ -60,7 +61,7 @@ const std::vector<Preset> &presets();
 class Kit {
  public:
   Kit();
-  Settings S; std::vector<Row> rows; std::string kit = "rock"; Json own, view; bool edited = false; int sel = 0;
+  Settings S; std::vector<Row> rows; std::string kit = "rock"; Json own, view; bool edited = false; int sel = 0; MacroBook macros;      /* song-level mappings. Kept when the kit changes */
   bool load(int preset);                                             /* one of the built-in ones, in its own room. Volume, spill and the outputs are left alone */
   bool restore(const Json &, bool keep);                             /* keep: this is the same kit a little changed, so what has not changed rings on */
   Json state() const;

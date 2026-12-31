@@ -1,4 +1,5 @@
 #include "kit.h"
+#include "macro.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -35,7 +36,7 @@ static std::vector<double> packPlate(const Filters &F, const Cymbal &c, double l
 }
 
 /* ---------- Pieces ---------- */
-Kit::Kit() { load(0); }
+Kit::Kit() { macrosClear(macros); load(0); }
 Row Kit::make(bool drum, int t) {
   Row w; w.ch = next++; w.drum = drum; if (drum) { const DrumBase &b = drumBase(t); w.d.type = t; w.d.size = b.d * 100; w.d.depth = b.depth * 100; w.d.snares = b.snares; w.r = b.hit; w.level = .9; } else { const CymbalBase &b = cymbalBase(t); w.c.type = t; w.c.size = b.d * 100; w.r = b.hit; w.level = .55; }
   w.d0 = w.d; w.c0 = w.c; w.level0 = w.level; return w;
@@ -98,25 +99,25 @@ int Kit::preset() const { const auto &all = presets(); for (size_t i = 0; i < al
 bool Kit::load(int i) {
   const auto &all = presets(); if (i < 0 || i >= (int)all.size()) return false; const Preset &p = all[i]; std::vector<Row> list; list.reserve(MOST);
   for (const Json &b : p.json["rows"].list) { const std::string &t = b["t"].str; const int d = typeNamed(t, true), c = typeNamed(t, false); Row w = make(d >= 0, d >= 0 ? d : c); readSound(b["sound"], w, false); w.r = b["r"].num; w.level = b["level"].num; w.note = (int)b["note"].in(0, 127, -1); w.seat = (int)b["seat"].in(0, MOST - 1, -1); w.d0 = w.d; w.c0 = w.c; w.level0 = w.level; list.push_back(std::move(w)); }
-  notes(list); rows = std::move(list); const Settings was = S; S = Settings(); S.ring = was.ring; S.volume = was.volume; S.apart = was.apart; S.pads = was.pads; readRoom(p.json["room"], S); kit = p.id; own = Json(); edited = false; sel = 0; for (size_t k = 0; k < rows.size(); k++) if (rows[k].drum && rows[k].d.type == TOM) { sel = (int)k; break; } return true;
+  notes(list); std::vector<uint64_t> before; before.reserve(rows.size()); for (const Row &w : rows) before.push_back(w.ch); rows = std::move(list); const Settings was = S; const MacroBook kept = macros; S = Settings(); S.ring = was.ring; S.volume = was.volume; S.apart = was.apart; S.pads = was.pads; macros = kept; uint64_t now[MOST]; const int nnow = (int)rows.size(); for (int k = 0; k < nnow; k++) now[k] = rows[k].ch; mapsFollow(macros, before.data(), (int)before.size(), now, nnow); readRoom(p.json["room"], S); kit = p.id; own = Json(); edited = false; sel = 0; for (size_t k = 0; k < rows.size(); k++) if (rows[k].drum && rows[k].d.type == TOM) { sel = (int)k; break; } return true;
 }
 bool Kit::restore(const Json &j, bool keep) {
   std::vector<Row> list; list.reserve(MOST);
   for (const Json &b : j["rows"].list) {
     if ((int)list.size() == MOST) break; const Json &s = b["sound"]; const bool drum = b["kind"].str == "drum"; const int t = typeNamed(s[drum ? "drum" : "cymbal"].str, drum); if (t < 0) continue; Row w = make(drum, t); readSound(s, w, false); w.d0 = w.d; w.c0 = w.c; if (b["from"]["sound"]) { Row blank = make(drum, t); w.d0 = blank.d; w.c0 = blank.c; readSound(b["from"]["sound"], w, true); }
     w.r = b["spot"]["r"].in(0, 1.16, .3); w.a = b["spot"]["a"].in(-10, 10, .7); w.level = b["level"].in(0, 1.5, .9); w.level0 = b["from"]["level"].in(0, 1.5, w.level); w.mute = b["mute"].num != 0; w.note = (int)b["note"].in(0, 127, -1); w.seat = (int)b["seat"].in(0, MOST - 1, -1);
-    if (keep) if (const uint64_t ch = (uint64_t)b["ch"].in(0, 1e15, 0)) {      /* the same piece as before: what has already been worked out for it still holds, and it goes on ringing */
-      bool taken = false; for (const Row &v : list) taken |= v.ch == ch; Row *was = nullptr; for (Row &v : rows) if (v.ch == ch) was = &v; if (was && (was->drum != drum || was->type() != t)) taken = true;
-      if (!taken) { w.ch = ch; next = std::max(next, ch + 1); if (was) { w.model = was->model; if (!was->stale && alike(*was, w)) { w.dm = was->dm; w.cm = was->cm; w.stale = false; } w.at = was->at; w.atModel = was->atModel; w.atR = was->atR; w.plate = was->plate; w.plateModel = was->plateModel; w.steps = was->steps; w.stepsFor = was->stepsFor; w.hum = was->hum; w.humLevel = was->humLevel; w.humModel = was->humModel; } }
+    if (const uint64_t ch = (uint64_t)b["ch"].in(0, 1e15, 0)) {      /* the song's own number for this piece, so a velocity mapping still finds it after the song is opened again */
+      bool taken = false; for (const Row &v : list) taken |= v.ch == ch; Row *was = nullptr; if (keep) { for (Row &v : rows) if (v.ch == ch) was = &v; if (was && (was->drum != drum || was->type() != t)) taken = true; }
+      if (!taken) { w.ch = ch; next = std::max(next, ch + 1); if (keep && was) { w.model = was->model; if (!was->stale && alike(*was, w)) { w.dm = was->dm; w.cm = was->cm; w.stale = false; } w.at = was->at; w.atModel = was->atModel; w.atR = was->atR; w.plate = was->plate; w.plateModel = was->plateModel; w.steps = was->steps; w.stepsFor = was->stepsFor; w.hum = was->hum; w.humLevel = was->humLevel; w.humModel = was->humModel; } }
     }
     list.push_back(std::move(w));
   }
   if (list.empty()) return false; notes(list); rows = std::move(list); readRoom(j["room"].is(Json::THING) ? j["room"] : j, S); S.ring = j["spill"].in(0, 3, j["ring"].in(0, 3, S.ring)); S.volume = j["volume"].in(0, 1, S.volume); S.apart = j["apart"].num != 0; S.pads = (int)j["pads"].in(0, 2, 0);      /* a song from before there was such a thing says nothing about pads, and goes on sounding as it did. a kit saved by itself says room: {...} and spill; a whole state says it all on one level */
-  kit = "rock"; for (const Preset &p : presets()) if (p.id == j["kit"].str) kit = p.id; own = j["own"].is(Json::THING) ? j["own"] : Json(); edited = j["edited"].num != 0; sel = (int)j["sel"].in(0, (double)rows.size() - 1, 0); view = j["view"].is(Json::THING) ? j["view"] : view; return true;
+  kit = "rock"; for (const Preset &p : presets()) if (p.id == j["kit"].str) kit = p.id; own = j["own"].is(Json::THING) ? j["own"] : Json(); edited = j["edited"].num != 0; sel = (int)j["sel"].in(0, (double)rows.size() - 1, 0); view = j["view"].is(Json::THING) ? j["view"] : view; macrosRead(j, macros); return true;      /* a song from before there were macros says nothing about them, and goes on sounding as it did */
 }
 Json Kit::state() const {
   Json j = Json::thing(), l = Json::array(); const auto two = [](const double *p) { Json a = Json::array(); a.add(p[0]).add(p[1]); return a; };
-  j.put("format", "antinode-plugin").put("version", 1).put("space", S.space).put("walls", S.walls).put("ceiling", S.ceiling).put("close", S.close).put("over", S.over).put("away", S.away).put("overAt", two(S.overAt)).put("roomAt", two(S.roomAt)).put("room", S.room).put("ring", S.ring).put("volume", S.volume).put("apart", S.apart).put("pads", S.pads).put("kit", kit).put("own", own).put("edited", edited).put("sel", sel); if (view) j.put("view", view);
+  j.put("format", "antinode-plugin").put("version", 1).put("space", S.space).put("walls", S.walls).put("ceiling", S.ceiling).put("close", S.close).put("over", S.over).put("away", S.away).put("overAt", two(S.overAt)).put("roomAt", two(S.roomAt)).put("room", S.room).put("ring", S.ring).put("volume", S.volume).put("apart", S.apart).put("pads", S.pads).put("kit", kit).put("own", own).put("edited", edited).put("sel", sel).put("macros", macrosWrite(macros)).put("maps", mapsWrite(macros)); if (view) j.put("view", view);
   for (const Row &w : rows) { Json o = Json::thing(), spot = Json::thing(), from = Json::thing(); spot.put("r", w.r).put("a", w.a); from.put("sound", writeSound(w, true)).put("level", w.level0); o.put("ch", (double)w.ch).put("kind", w.drum ? "drum" : "cymbal").put("sound", writeSound(w, false)).put("spot", spot).put("level", w.level).put("mute", w.mute).put("note", w.note); if (w.seat >= 0) o.put("seat", w.seat); o.put("from", from); l.add(o); } j.put("rows", l); return j;
 }
 
