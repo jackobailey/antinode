@@ -92,7 +92,7 @@ R"AN~(c3c5c5}
 [data-macros] #macroBar{left:0;width:calc(20*var(--s) + var(--g));transform:none}
 [data-macros] #lcd,[data-macros] #size,[data-macros] #knobs,[data-macros] #master{display:none}
 [data-macros] #panel{pointer-events:none}[data-macros] #tabs,[data-macros] #mapMenu{pointer-events:auto}
-#mapMenu{position:absolute;z-index:5;min-width:calc(4*var(--s));padding:var(--g);background:var(--mod);border-radius:calc(2*var(--g));box-shadow:0 0 0 1px var(--ink)}
+#mapMenu{position:absolute;z-index:6;min-width:calc(4*var(--s));padding:var(--g);background:var(--mod);border-radius:calc(2*var(--g));box-shadow:0 0 0 1px var(--ink)}
 #mapMenu button{display:block;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:calc(1*var(--g)) calc(2*var(--g));border-radius:var(--g)}
 #mapMenu button:hover,#mapMenu button:focus-visible{background:var(--sel)}
 .knob.mapped::before,#size.mapped::before{content:'';position:absolute;left:calc(2*var(--g));bottom:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--red)}
@@ -166,8 +166,8 @@ body{display:block;min-height:0}
     <div id="knobs"></div>
     <div id="master" role="group" aria-label="Whole kit"></div>
     <div id="tabs"><button class="cell key" data-tab="sound">sound</button><button class="cell key" data-tab="patterns">nodes</button><button class="cell key" data-tab="room">room</button><button class="cell key" data-tab="maps">maps</button></div>
-    <div id="mapMenu" hidden></div>
   </section>
+  <div id="mapMenu" hidden></div>
   <!-- Every button is on one row along the bottom: the kit, the chosen piece, then undo. The tabs above and the last two keys finish it. -->
   <div id="keys">
     <label class="cell key pick menu" id="kits"><span></span><select id="kitpick" aria-label="Kit"></select></label>
@@ -177,8 +177,8 @@ body{display:block;min-height:0}
     <label class="cell key pick" id="note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.6 12V2.8l4.2 2.6"/><circle cx="5.4" cy="12" r="2.2" fill="currentColor"/></svg><span></span><select aria-label="MIDI note that plays it"></select></label>
     <button class="cell key" id="mute" aria-pressed="false">mute</button>
     <button class="cell key" id="reset">reset</button>
-    <button class="cell key" id="undo" aria-label="Undo"><sv)AN~",
-R"AN~(g viewBox="0 0 16 16" aria-hidden="true"><path d="M5.8 2.6 2.6 5.8 5.8 9M3 5.8h6.6a3.8 3.8 0 0 1 0 7.6H6.4"/></svg></button>
+    <button class="cell key" id="undo" aria-label="Undo"><svg )AN~",
+R"AN~(viewBox="0 0 16 16" aria-hidden="true"><path d="M5.8 2.6 2.6 5.8 5.8 9M3 5.8h6.6a3.8 3.8 0 0 1 0 7.6H6.4"/></svg></button>
     <button class="cell key" id="redo" aria-label="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.2 2.6l3.2 3.2L10.2 9M13 5.8H6.4a3.8 3.8 0 0 0 0 7.6h3.2"/></svg></button>
     <button class="cell key" id="look"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg></button>
     <button class="cell key" id="fold"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="3" width="12.4" height="10" rx="1.6"/><path class="half" d="M8 3h4.6a1.6 1.6 0 0 1 1.6 1.6v6.8a1.6 1.6 0 0 1-1.6 1.6H8z"/></svg></button>
@@ -1548,10 +1548,20 @@ function drawMacros() {
   if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); onLcd = ''; paintLcd(performance.now());
 }
 function hideMap() { $('mapMenu').hidden = true; mapKnob = -1; }
+let mapX = 0, mapY = 0;
+function placeMap(x, y) {
+  const box = $('mapMenu'), win = $('win').getBoundingClientRect(); mapX = x; mapY = y; box.hidden = false;
+  const w = box.offsetWidth, h = box.offsetHeight; let left = x - win.left, top = y - win.top;
+  if (left + w > win.width - 8) left = win.width - w - 8; if (top + h > win.height - 8) top = y - win.top - h;
+  box.style.left = clamp(left, 8, Math.max(8, win.width - w - 8)) + 'px'; box.style.top = clamp(top, 8, Math.max(8, win.height - h - 8)) + 'px';
+}
 function openMap(k, x, y) {
   if (!(k >= 0) || k === 90 || k >= 3000) return; mapKnob = k; const box = $('mapMenu'), on = mappedBy(k);
   box.innerHTML = Q.macros.map((m, i) => `<button type="button" data-macro="${i}">map to ${m.name.toLowerCase()}</button>`).join('') + '<button type="button" data-macro="midi">map from MIDI</button>' + (on >= 0 ? '<button type="button" data-macro="-1">unmap</button>' : '');
-  box.hidden = false; const host = $('panel').getBoundingClientRect(); box.style.left = clamp(x - host.left, 8, host.width - 160) + 'px'; box.style.top = clamp(y - host.top, 8, host.height - 220) + 'px';
+  placeMap(x, y);
+}
+function openBodyMap(i, x, y) {
+  if (i !== Q.sel) pick(i); mapKnob = -1; $('mapMenu').innerHTML = '<button type="button" data-spot="11">map position</button><button type="button" data-spot="12">map direction</button>'; placeMap(x, y);
 }
 function mapTo(i) {
   if (!(mapKnob >= 0)) return hideMap(); remember();
@@ -1589,13 +1599,13 @@ function makeKnob(host, o, css) {
 function syncKnob(k) {
   k.el.classList.toggle('mapped', k.knob >= 0 && mappedBy(k.knob) >= 0);      /* the knob number changes with the chosen piece, even when the value does not */
   const x = k.x(), t = k.text(), lit = x < .004 ? 1 : Math.min(13, 1 + Math.round(x * 12)), w = E.row(), looks = [x.toFixed(4), t, view.look, k.label?.(), k.pattern >= 0 && [w.kind, w.sound.bell, dial, sharp(), k.pattern, drum(w) || octavePattern(w, k.pattern)]].join('|'); if (looks === k.looks) return; k.looks = looks;      // only what has changed is drawn again
-  k.el.setAttribute('aria-valuenow', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t);
+  k.el.setAttribute('aria-value)AN~",
+R"AN~(now', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t);
   if (k.pattern >= 0) {
     const c = 28, g = fit(k.el.firstChild, 2 * c, 2 * c, dial), s = patternOf(w, k.pattern), R = 19.8;      // the same ring and the same size as the other knobs
     if (k.label) k.el.children[1].textContent = k.label();
     for (const on of [false, true]) { const d = []; for (let i = 0; i < 13; i++) if (i < lit === on) { const a = (135 + 22.5 * i) * Math.PI / 180; d.push([c + 24.2 * Math.cos(a), c + 24.2 * Math.sin(a)]); } round(g, d, 1.8, on ? T.ink : T.rest); }
-  )AN~",
-R"AN~(  disc(g, w.kind, c, c, R, R / 6.1, (i, r, a) => Math.abs(s.tab[r] * Math.cos(s.m * a)), w.sound.bell); return;
+    disc(g, w.kind, c, c, R, R / 6.1, (i, r, a) => Math.abs(s.tab[r] * Math.cos(s.m * a)), w.sound.bell); return;
   }
   const [off, on, cap, dot] = k.el.querySelector('svg').children; off.setAttribute('d', ticks(lit, false)); on.setAttribute('d', ticks(lit, true)); cap.style.fill = T[k.cap]; cap.style.stroke = k.cap === 'b' ? T.b : T.line; dot.style.fill = k.cap === 'b' || k.cap === 'c' ? '#fff' : '#141414'; dot.setAttribute('transform', `rotate(${(-135 + 270 * x).toFixed(1)} 24 24)`);
 }
@@ -1673,14 +1683,14 @@ function pick(i) { const was = E.row(), last = Q.sel; Q.sel = i; const w = E.row
 const spotIn = (i, e) => { const b = pads[i].getBoundingClientRect(), k = b.width / px(seats[i][2]), { x, y, R } = discOf(Q.rows[i], seats[i]), h = drum(Q.rows[i]) ? R * .92 : R, X = (e.clientX - b.left) / k - x, Y = (e.clientY - b.top) / k - y; return { r: Math.hypot(X, Y) / h, a: Math.atan2(X, -Y) }; };
 const down = new Map();
 $('pieces').addEventListener('pointerdown', e => {
-  const el = e.target.closest('.piece'); if (!el || e.button) return; const i = +el.dataset.i, w = Q.rows[i], s = spotIn(i, e), on = s.r <= (drum(w) ? 1.12 : 1.06), force = e.pointerType === 'pen' && e.pressure > 0 ? clamp(e.pressure * 1.4, .08, 1) : 0;
+  const el = e.target.closest('.piece'); if (!el || e.button) return; const i = +el.dataset.i, w = Q.rows[i], s = spotIn(i, e))AN~",
+R"AN~(, on = s.r <= (drum(w) ? 1.12 : 1.06), force = e.pointerType === 'pen' && e.pressure > 0 ? clamp(e.pressure * 1.4, .08, 1) : 0;
   const h = strike(i, on ? Math.min(s.r, drum(w) ? 1.08 : 1) : w.spot.r, on ? s.a : w.spot.a, { hold: true, force }); if (h) down.set('p' + e.pointerId, h.id);
 });
 const lift = k => { if (down.has(k)) { E.letGo(down.get(k)); down.delete(k); } };
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => lift('p' + e.pointerId));
-$('pieces').addEventListener('contextmenu', e => e.preventDefault());
-const allUp = () =)AN~",
-R"AN~(> { for (const k of [...down.keys()]) lift(k); }; addEventListener('blur', allUp); document.addEventListener('visibilitychange', () => { if (document.hidden) allUp(); });
+$('pieces').addEventListener('contextmenu', e => { e.preventDefault(); const el = e.target.closest('.piece'); if (el) openBodyMap(+el.dataset.i, e.clientX, e.clientY); });
+const allUp = () => { for (const k of [...down.keys()]) lift(k); }; addEventListener('blur', allUp); document.addEventListener('visibilitychange', () => { if (document.hidden) allUp(); });
 const SPOTS = { drum: [0, .16, .32, .46, .6, .73, .85, .95, 1.06], cymbal: [.05, .14, .24, .38, .52, .65, .78, .9, 1] };
 addEventListener('keydown', e => {
   if (e.target === field) return;      // typing a name plays nothing, and Ctrl+Z undoes the typing
@@ -1721,9 +1731,9 @@ $('macroBar').addEventListener('pointerdown', e => { const i = [...$('macroBar')
 $('macroList').addEventListener('change', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.tagName !== 'SELECT') return; remember(); Q.maps[i].src = srcFrom(e.target.value); if (Q.maps[i].src.kind === 'macro') macroAt = Q.maps[i].src.id | 0; drawMacros(); save(); });
 $('macroList').addEventListener('input', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.type !== 'range') return; remember('amount' + i); Q.maps[i].amount = clamp(+e.target.value / 100, -1, 1); row.querySelector('b').textContent = amtText(Q.maps[i].amount); onLcd = ''; paintLcd(performance.now()); save(); });
 $('macroList').addEventListener('click', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i]) return; if (e.target.closest('.drop')) { remember(); if (learnAt === i) stopLearn(); else if (learnAt > i) learnAt--; Q.maps.splice(i, 1); drawMacros(); save(); return; } if (e.target.closest('.learn')) { startLearn(i); return; } });
-$('mapMenu').addEventListener('click', e => { const i = e.target.closest('button')?.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
+$('mapMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.spot) return openMap(100 + Q.sel * 20 + +b.dataset.spot, mapX, mapY); const i = b.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
 $('size').addEventListener('contextmenu', e => { e.preventDefault(); openMap(view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, e.clientX, e.clientY); });
-addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu') && !e.target.closest('.knob') && e.target.id !== 'size' && !e.target.closest('#size')) hideMap(); }, true);
+addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu')) hideMap(); }, true);
 $('sizer').addEventListener('input', e => { const z = sizer(); remember('size' + sizing); z.set(z.map.to(e.target.value / 1000)); touched(); showHeld(z, true); sync(); save(); }); let sizing = 0;
 $('sizer').addEventListener('change', () => { sizing++; showHeld(sizer()); audition(); });
 $('sizer').addEventListener('dblclick', () => { remember(); const w = E.row(); if (view.tab === 'room') E.setKit('space', E.home().space); else E.set(w, 'size', w.from.sound.size); touched(); sync(); plan(); save(); audition(); });
@@ -1752,11 +1762,11 @@ for (const id of ['kits', 'note']) $(id).addEventListener('change', () => showHe
    The save key turns the keys under the pads into a name and what can be done with it. Everything else goes on working, so a kit can be played while it is being named.
    Typing the kit's own name saves over it, another kit's name replaces that one, and a new name makes a new kit. library.js keeps them. */
 const mine = () => Q.own && L.get(Q.own.id), typedName = () => L.clean(field.value);
-const namesake = s => { const r = mine(); return r && L.same(r.name, s) ? r : L.named(s); };      // two files can hold kits of the same name, and then the one that is open comes first
+const namesake = s => { const r = mine(); return r && L.same(r.name, )AN~",
+R"AN~(s) ? r : L.named(s); };      // two files can hold kits of the same name, and then the one that is open comes first
 const NAMING = { get name() { const s = typedName(); return !s ? 'name your kit' : [...s.normalize('NFD').toUpperCase()].some(c => G57[c]) ? s : 'your kit'; }, text() { const s = typedName(), twin = namesake(s); return naming.sure ? 'delete it?' : !s ? 'then save' : !twin ? 'new kit' : twin !== mine() ? 'name is taken' : Q.edited ? 'save changes' : 'saved'; } };
 const say = (name, text, stay) => { showHeld({ name, text: () => text }, stay); $('said').textContent = `${name}, ${text}`; };
-const freeName = s => { let name = L.clean(s); for (let i = 2; L.named(name); i++) )AN~",
-R"AN~(name = [...L.clean(s)].slice(0, L.LONGEST - 1 - String(i).length).join('').trimEnd() + ' ' + i; return name; };
+const freeName = s => { let name = L.clean(s); for (let i = 2; L.named(name); i++) name = [...L.clean(s)].slice(0, L.LONGEST - 1 - String(i).length).join('').trimEnd() + ' ' + i; return name; };
 function nameKeys() {
   const s = typedName(), r = mine(), twin = namesake(s); $('naming').classList.toggle('mine', !!r);
   $('keep').textContent = twin && twin !== r ? 'replace' : r && s && !twin ? 'save new' : 'save'; $('keep').disabled = !s; $('rename').disabled = !s || (twin && twin !== r) || s === r?.name;
@@ -1829,13 +1839,13 @@ $('floor').addEventListener('pointerdown', e => { if (!e.button && !e.target.clo
 let micMoves = 0; mics.forEach((el, i) => {
   let drag = null, keyed = 0, wait = 0; const move = (x, y, g) => { remember(g); E.moveMic(i, x, y); touched(); plan(); sync(); save(); };
   el.addEventListener('pointerdown', e => { if (e.button) return; const b = $('floor').getBoundingClientRect(), k = b.width / FW, [X, Y] = toPlan(...E.spots[i]); drag = { k, dx: (e.clientX - b.left) / k - X, dy: (e.clientY - b.top) / k - Y, x: e.clientX, y: e.clientY, on: false, g: 'mic' + ++micMoves }; try { el.setPointerCapture(e.pointerId); } catch {} });
-  el.addEventListener('pointermove', e => { if (!drag || (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4)) return; drag.on = true; const b = $('floor').getBoundingClientRect(); move(...toRoom((e.clientX - b.left) / drag.k - drag.dx, (e.clientY - b.top) / drag.k - drag.dy), drag.g); });
+  el.addEventListener('pointermove', e => { if (!drag || (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4)) return; drag.on = true; const b = $('floor').getBoundingClientRect(); move(...toRoom((e.clientX - b.left) / drag.k - drag.dx, (e.clientY - b.top) / drag.k - drag.dy), drag.g); });)AN~",
+R"AN~(
   el.addEventListener('pointerup', e => { const d = drag; drag = null; if (d?.on) audition(); else if (d) { hitAt(e); setTimeout(() => lift('p' + e.pointerId), 90); } }); el.addEventListener('pointercancel', () => { drag = null; });      // a click goes through to whatever is under the mic
   el.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const s = e.shiftKey ? .5 : .1; move(E.spots[i][0] + d[0] * s, E.spots[i][1] + d[1] * s, 'mickey' + (keyed = keyed || ++micMoves)); clearTimeout(wait); wait = setTimeout(() => { keyed = 0; }, 350); });
 });
 
-/* ---------- Size)AN~",
-R"AN~( of the window ---------- */
+/* ---------- Size of the window ---------- */
 /* Steps and gaps are rounded to whole screen pixels, so that no gap comes out a pixel wider than the next at sizes in between. */
 const FULL = 20 * STEP + 4, HALF = 12 * STEP + 4, TALL = 11 * STEP + 40;
 function layout() {
@@ -1913,10 +1923,10 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
       const built = keys.filter(f => f !== 'force'); if (built.length) { const f = ['size', 'thick'].find(q => built.includes(q)) || built[0]; E.set(w, f, w.sound[f]); visOf(w).dirty = true; } for (const f of ['level', 'mute', 'note']) if (r[f] !== k[f]) { w[f] = r[f]; byHost(f, q => { q[f] = r[f]; }); }
       const moved = !same(r.spot, k.spot); if (moved) { w.spot = copyOf(r.spot); byHost('spot', q => { q.spot = copyOf(r.spot); }); const v = visOf(w); if (!v.top) { v.fig = figure(w, w.spot.r); v.a = w.spot.a; } } if (keys.length || moved || r.mute !== k.mute) syncPad(i);
     });
-    let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; for (const h of [0, 1]) if (s[k][h] !== was[k][h]) turnedByHost.set(k + h, { n: ++hostTurns, put: o => { o[k][h] = s[k][h]; } }); }
+    let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', ')AN~",
+R"AN~(walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; for (const h of [0, 1]) if (s[k][h] !== was[k][h]) turnedByHost.set(k + h, { n: ++hostTurns, put: o => { o[k][h] = s[k][h]; } }); }
     if (s.apart !== was.apart) { S.apart = !!s.apart; outsOn(); } if (s.pads !== was.pads) { S.pads = s.pads; outsOn(); turnedByHost.set('pads', { n: ++hostTurns, put: o => { if (o.pads === 2) o.pads = s.pads; } }); }      // an electronic drum kit has been heard
-    if (s.)AN~",
-R"AN~(macros) { Q.macros = copyOf(s.macros); Q.maps = copyOf(s.maps || []); drawMacroBar(); if (mapsOn()) drawMacros(); }
+    if (s.macros) { Q.macros = copyOf(s.macros); Q.maps = copyOf(s.maps || []); drawMacroBar(); if (mapsOn()) drawMacros(); }
     Q.edited = s.edited; if (JSON.stringify(E.spots) && room) plan(); sync(); wake();
   }
   P.onnews = m => {

@@ -80,7 +80,7 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 [data-macros] #macroBar{left:0;width:calc(20*var(--s) + var(--g));transform:none}
 [data-macros] #lcd,[data-macros] #size,[data-macros] #knobs,[data-macros] #master{display:none}
 [data-macros] #panel{pointer-events:none}[data-macros] #tabs,[data-macros] #mapMenu{pointer-events:auto}
-#mapMenu{position:absolute;z-index:5;min-width:calc(4*var(--s));padding:var(--g);background:var(--mod);border-radius:calc(2*var(--g));box-shadow:0 0 0 1px var(--ink)}
+#mapMenu{position:absolute;z-index:6;min-width:calc(4*var(--s));padding:var(--g);background:var(--mod);border-radius:calc(2*var(--g));box-shadow:0 0 0 1px var(--ink)}
 #mapMenu button{display:block;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:calc(1*var(--g)) calc(2*var(--g));border-radius:var(--g)}
 #mapMenu button:hover,#mapMenu button:focus-visible{background:var(--sel)}
 .knob.mapped::before,#size.mapped::before{content:'';position:absolute;left:calc(2*var(--g));bottom:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--red)}

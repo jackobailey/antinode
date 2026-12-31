@@ -234,10 +234,20 @@ function drawMacros() {
   if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); onLcd = ''; paintLcd(performance.now());
 }
 function hideMap() { $('mapMenu').hidden = true; mapKnob = -1; }
+let mapX = 0, mapY = 0;
+function placeMap(x, y) {
+  const box = $('mapMenu'), win = $('win').getBoundingClientRect(); mapX = x; mapY = y; box.hidden = false;
+  const w = box.offsetWidth, h = box.offsetHeight; let left = x - win.left, top = y - win.top;
+  if (left + w > win.width - 8) left = win.width - w - 8; if (top + h > win.height - 8) top = y - win.top - h;
+  box.style.left = clamp(left, 8, Math.max(8, win.width - w - 8)) + 'px'; box.style.top = clamp(top, 8, Math.max(8, win.height - h - 8)) + 'px';
+}
 function openMap(k, x, y) {
   if (!(k >= 0) || k === 90 || k >= 3000) return; mapKnob = k; const box = $('mapMenu'), on = mappedBy(k);
   box.innerHTML = Q.macros.map((m, i) => `<button type="button" data-macro="${i}">map to ${m.name.toLowerCase()}</button>`).join('') + '<button type="button" data-macro="midi">map from MIDI</button>' + (on >= 0 ? '<button type="button" data-macro="-1">unmap</button>' : '');
-  box.hidden = false; const host = $('panel').getBoundingClientRect(); box.style.left = clamp(x - host.left, 8, host.width - 160) + 'px'; box.style.top = clamp(y - host.top, 8, host.height - 220) + 'px';
+  placeMap(x, y);
+}
+function openBodyMap(i, x, y) {
+  if (i !== Q.sel) pick(i); mapKnob = -1; $('mapMenu').innerHTML = '<button type="button" data-spot="11">map position</button><button type="button" data-spot="12">map direction</button>'; placeMap(x, y);
 }
 function mapTo(i) {
   if (!(mapKnob >= 0)) return hideMap(); remember();
@@ -363,7 +373,7 @@ $('pieces').addEventListener('pointerdown', e => {
 });
 const lift = k => { if (down.has(k)) { E.letGo(down.get(k)); down.delete(k); } };
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => lift('p' + e.pointerId));
-$('pieces').addEventListener('contextmenu', e => e.preventDefault());
+$('pieces').addEventListener('contextmenu', e => { e.preventDefault(); const el = e.target.closest('.piece'); if (el) openBodyMap(+el.dataset.i, e.clientX, e.clientY); });
 const allUp = () => { for (const k of [...down.keys()]) lift(k); }; addEventListener('blur', allUp); document.addEventListener('visibilitychange', () => { if (document.hidden) allUp(); });
 const SPOTS = { drum: [0, .16, .32, .46, .6, .73, .85, .95, 1.06], cymbal: [.05, .14, .24, .38, .52, .65, .78, .9, 1] };
 addEventListener('keydown', e => {
@@ -405,9 +415,9 @@ $('macroBar').addEventListener('pointerdown', e => { const i = [...$('macroBar')
 $('macroList').addEventListener('change', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.tagName !== 'SELECT') return; remember(); Q.maps[i].src = srcFrom(e.target.value); if (Q.maps[i].src.kind === 'macro') macroAt = Q.maps[i].src.id | 0; drawMacros(); save(); });
 $('macroList').addEventListener('input', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.type !== 'range') return; remember('amount' + i); Q.maps[i].amount = clamp(+e.target.value / 100, -1, 1); row.querySelector('b').textContent = amtText(Q.maps[i].amount); onLcd = ''; paintLcd(performance.now()); save(); });
 $('macroList').addEventListener('click', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i]) return; if (e.target.closest('.drop')) { remember(); if (learnAt === i) stopLearn(); else if (learnAt > i) learnAt--; Q.maps.splice(i, 1); drawMacros(); save(); return; } if (e.target.closest('.learn')) { startLearn(i); return; } });
-$('mapMenu').addEventListener('click', e => { const i = e.target.closest('button')?.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
+$('mapMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.spot) return openMap(100 + Q.sel * 20 + +b.dataset.spot, mapX, mapY); const i = b.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
 $('size').addEventListener('contextmenu', e => { e.preventDefault(); openMap(view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, e.clientX, e.clientY); });
-addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu') && !e.target.closest('.knob') && e.target.id !== 'size' && !e.target.closest('#size')) hideMap(); }, true);
+addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu')) hideMap(); }, true);
 $('sizer').addEventListener('input', e => { const z = sizer(); remember('size' + sizing); z.set(z.map.to(e.target.value / 1000)); touched(); showHeld(z, true); sync(); save(); }); let sizing = 0;
 $('sizer').addEventListener('change', () => { sizing++; showHeld(sizer()); audition(); });
 $('sizer').addEventListener('dblclick', () => { remember(); const w = E.row(); if (view.tab === 'room') E.setKit('space', E.home().space); else E.set(w, 'size', w.from.sound.size); touched(); sync(); plan(); save(); audition(); });
