@@ -3,10 +3,10 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
 (async () => {
   const kits = fs.mkdtempSync(path.join(os.tmpdir(), 'antinode-')), child = spawn(process.argv[2], [kits]), out = process.argv[3] + '/'; let rest = '', wait = []; child.stdout.on('data', d => { rest += d; let i; while ((i = rest.indexOf('\n')) >= 0) { wait.shift()(rest.slice(0, i)); rest = rest.slice(i + 1); } });
   const ask = s => new Promise(r => { wait.push(r); child.stdin.write(s + '\n'); }), browser = await chromium.launch(); let bad = 0; const check = (ok, what, more = '') => { console.log((ok ? 'ok  ' : 'BAD ') + what + (ok ? '' : ' ' + more)); bad += !ok; }, sleep = ms => new Promise(r => setTimeout(r, ms));
-  const errors = [], outside = []; let paused = false, size = { w: 964, h: 568 }, desktop = { width: 1920, height: 1080 }, typing = 0, hits = 0, page, ticking;
+  const errors = [], outside = []; let paused = false, size = { w: 964, h: 568 }, desktop = { width: 1920, height: 1080 }, typing = 0, hits = 0, slack = false, page, ticking;
   const open = async () => {
     page = await browser.newPage({ viewport: { width: size.w, height: size.h }, screen: desktop, deviceScaleFactor: 2 }); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text())); page.on('request', q => { if (/^https?:/.test(q.url())) outside.push(q.url()); });
-    await page.exposeFunction('__post', async m => { if (/"t":"hit"/.test(m)) hits++; const w = JSON.parse(await ask('hear ' + m)); if (w.w) { size = w; await page.setViewportSize({ width: w.w, height: w.h }); } if (w.typing !== undefined) typing = w.typing; }); await page.addInitScript(() => { window.__plugin = { postMessage: m => window.__post(m) }; });
+    await page.exposeFunction('__post', async m => { if (/"t":"hit"/.test(m)) hits++; const w = JSON.parse(await ask('hear ' + m)); if (w.w) { size = w; await page.setViewportSize({ width: w.w, height: w.h }); } if (w.typing !== undefined) typing = w.typing; }); await page.addInitScript(slack => { window.__plugin = { postMessage: m => window.__post(m) }; if (slack) window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }; }, slack);
     page.setDefaultTimeout(3000); await page.goto('about:blank'); await page.setContent(JSON.parse(await ask('page'))); let busy = false; ticking = setInterval(async () => { if (busy || paused) return; busy = true; const n = await ask('news'); if (n !== 'null') await page.evaluate(m => antinode.told(m), JSON.parse(n)).catch(() => {}); busy = false; }, 25); await sleep(500);
   }, close = async () => { clearInterval(ticking); await sleep(60); await page.close(); await ask('gone'); };
   await open(); await page.screenshot({ path: out + 'plugin.png' }); check(size.w === 964 && size.h === 568, 'opens at the size of the window', JSON.stringify(size)); check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), 'and nothing sticks out');
@@ -98,6 +98,10 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     const song = JSON.parse(await ask('save')); song.view = { ...song.view, zoom, fold, preview: true };      // preview: from 0.1.4, where a turned knob could hit its piece
     await ask('load ' + JSON.stringify(song)); desktop = { width: w, height: h }; await open(); await sleep(200); const free = size.w <= w && size.h <= h - 60, asked = Math.abs(size.h - 568 * zoom) < 12;
     check(want ? want === size.w + 'x' + size.h : free && (asked || 568 * zoom > h - 100), `size ${zoom}${fold ? ', folded,' : ''} on a screen of ${w} by ${h}`, JSON.stringify(size)); await close();
-  } await open();
+  }
+  /* a web view that thinks nobody can see it may never say that the window has a new size, as a Mac's did */
+  { const song = JSON.parse(await ask('save')); song.view = { ...song.view, zoom: 1, fold: false }; await ask('load ' + JSON.stringify(song)); desktop = { width: 1920, height: 1080 }; slack = true; await open(); const was = size.w; await page.locator('#fold').click(); await sleep(300); const folded = size.w; await page.locator('#grip').focus(); await page.keyboard.press('ArrowRight'); await sleep(300); const larger = size.w; await page.locator('#fold').click(); await sleep(300);
+    check(was === 964 && folded === 580 && larger > 590 && larger < 640 && size.w > 990, 'the host is told of a new size even if the web view is not', JSON.stringify([was, folded, larger, size.w])); await close(); slack = false; }
+  await open();
   check(!errors.length, 'no errors', errors.join('\n')); check(!outside.length, 'and nothing fetched from the internet', outside.join(' ')); await close(); await browser.close(); child.stdin.end(); fs.rmSync(kits, { recursive: true }); console.log(bad ? bad + ' BAD' : 'all well'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
