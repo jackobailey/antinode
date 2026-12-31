@@ -28,7 +28,9 @@ const scenes = {
     const mid = q => h.page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2 + 4]; }, q); await h.jump(330, 440); await h.wait(.4); await h.to(...await mid('#add'), .5); await h.press(); await h.add('cymbal:splash'); await h.wait(1);
     await h.to(...await mid('#save'), .4); await h.tap(); await h.wait(.4); for (const c of 'my kit') { await h.page.keyboard.type(c); await h.wait(.12); } await h.wait(.3); await h.page.keyboard.press('Enter'); await h.wait(1.5);
   } },
-  outputs: { part: [576, 0, 388, 180], first: h => h.choose('#kitpick', 'grunge'), go: async h => { await h.jump(800, 110); await h.wait(.5); await h.to(938, 20, .6); await h.tap(); await h.wait(1.6); await h.tap(); await h.wait(.9); } },
+  outputs: { part: [0, 32, 388, 196], first: async h => { await h.choose('#kitpick', 'grunge'); await h.page.locator('[data-tab=room]').click(); }, go: async h => {      // the menu on the floor plan, then the numbers it puts on the pads
+    const page = t => h.page.locator(`[data-tab=${t}]`).dispatchEvent('click'); await h.jump(250, 170); await h.wait(.5); await h.to(44, 50, .7); await h.press(); await h.wait(.2); await h.choose('#way select', 'apart'); await h.wait(1); await h.to(250, 240, .5); await page('sound'); await h.wait(2.2); await page('room'); await h.wait(.4); await h.choose('#way select', ''); await h.wait(.3);
+  } },
 };
 /* The window's clock, and a pointer, since pictures of a page do not have one. */
 const clock = `{ let now = 1000, id = 1, frames = []; const timers = new Map(); performance.now = () => now; Date.now = () => 1.7e12 + now; window.setTimeout = (f, d = 0, ...a) => { timers.set(id, { t: now + Math.max(0, +d || 0), f, a }); return id++; }; window.setInterval = (f, d, ...a) => { timers.set(id, { t: now + d, f, a, every: d }); return id++; }; window.clearTimeout = window.clearInterval = i => { timers.delete(i); };

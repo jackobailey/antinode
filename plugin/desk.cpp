@@ -91,7 +91,7 @@ void Desk::takeHand(const Hand &h) {
   if (!h.ch) { for (int i = 0; i < held; i++) if (holding[i].token == h.token) { player->letGo(holding[i].id); holding[i] = holding[--held]; } return; }
   const Shot *s = player->shot(); int row = -1; for (int i = 0; s && i < (int)s->rows.size(); i++) if (s->rows[i].ch == h.ch) row = i;
   if (row < 0) { if (late.at) oldSeats.put(late.at); late = h; lateFor = (int)(.25 * rate / 64); return; }      /* a piece the sound has not heard of yet. It is on its way */
-  const int id = player->hit(row, h.r, h.a, h.force, h.at, h.fresh, false); if (h.at) oldSeats.put(h.at); bell.ring(); if (!id) return; if (held == 32) { player->letGo(holding[0].id); holding[0] = holding[--held]; } holding[held++] = { h.token, id };
+  const int id = player->hit(row, h.r, h.a, h.force, h.at, false); if (h.at) oldSeats.put(h.at); bell.ring(); if (!id) return; if (held == 32) { player->letGo(holding[0].id); holding[0] = holding[--held]; } holding[held++] = { h.token, id };
 }
 void Desk::pickUp() {
   if (nextShot.load(std::memory_order_relaxed) && !oldShots.full()) if (const Shot *s = nextShot.exchange(nullptr, std::memory_order_acq_rel)) { if (const Shot *old = player->wear(s)) { oldShots.put(old); bell.ring(); } if (late.ch) { const Hand h = late; late = Hand{}; player->open(s->apart ? listening : 0); takeHand(h); } }
@@ -124,7 +124,7 @@ std::string Desk::boot() {
   { std::lock_guard<std::mutex> p(stage); Struck1 s; if (player) while (player->told.take(s)) {} } watched = true; toldAt = ms(); return j.text();
 }
 /* As layout() in window.js works it out, on a screen with two dots to a pixel. */
-void Desk::windowSize(double &w, double &h) { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); const double z = kit.view["zoom"].in(.6, 2, 1), s = std::max(1., std::floor(48 * z * 2 + .001)) / 2, p = std::max(1., std::floor(4 * z * 2 + .5)) / 2; w = std::ceil((kit.view["fold"].num ? 12 : 20) * s + p); h = std::ceil(11 * s + 10 * p); }
+void Desk::windowSize(double &w, double &h) { std::lock_guard<std::mutex> g(lock); if (!kit.view) kit.view = Store::one().look(); const double z = kit.view["zoom"].in(.6, 2, 1), s = std::max(1., std::floor(48 * z * 2 + .001)) / 2, p = std::max(1., std::floor(4 * z * 2 + .5)) / 2; w = std::ceil(20 * s + p); h = std::ceil(11 * s + 10 * p); }
 void Desk::endTouches() { const auto l = std::move(touching); touching.clear(); if (host) for (int i : l) host->end(knobAt(i)); }
 void Desk::windowGone() { watched = gripped = false; endTouches(); }
 Desk::Wish Desk::wish() { const Wish w = want; want = Wish{}; return w; }
@@ -147,7 +147,7 @@ void Desk::hear(const std::string &message) {
   Json j; if (!Json::read(message, j)) return; const std::string &t = j["t"].str;
   if (t == "state") { heard = (int)j["post"].in(0, 2e9, 0); merge(j["state"], (int)j["letter"].in(0, 2e9, 0)); }      /* heard first: the host is told things in there, and may let a letter leave meanwhile */
   else if (t == "hit") {
-    Hand h{}; h.ch = (uint64_t)j["ch"].in(1, 1e15, 0); h.token = (int)j["id"].in(0, 2e9, 0); h.r = (float)j["r"].in(0, 1.2, 0); h.a = (float)j["a"].in(-10, 10, 0); h.force = (float)j["f"].in(.02, 2, .75); h.fresh = j["fresh"].num != 0; if (!h.ch) return; std::lock_guard<std::mutex> p(stage); if (!player) return; auto s = std::make_unique<Sitting>();
+    Hand h{}; h.ch = (uint64_t)j["ch"].in(1, 1e15, 0); h.token = (int)j["id"].in(0, 2e9, 0); h.r = (float)j["r"].in(0, 1.2, 0); h.a = (float)j["a"].in(-10, 10, 0); h.force = (float)j["f"].in(.02, 2, .75); if (!h.ch) return; std::lock_guard<std::mutex> p(stage); if (!player) return; auto s = std::make_unique<Sitting>();
     { std::lock_guard<std::mutex> g(lock); Row *w = nullptr; for (Row &v : kit.rows) if (v.ch == h.ch) w = &v; if (!w) return; if (w->drum) placeOn(h.r, s->drum); else if (w->cm) placeOn(h.r, *w->cm, s->cymbal); else s.reset(); } h.at = s.get();      /* changed this very moment and not worked out yet: it sounds where it is usually hit */
     if (hands.put(h)) s.release();
   } else if (t == "up") { Hand h{}; h.token = (int)j["id"].in(0, 2e9, 0); std::lock_guard<std::mutex> p(stage); if (player) hands.put(h); }

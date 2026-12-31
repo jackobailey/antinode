@@ -7,10 +7,10 @@
   number(Q.rows, known.rows); E.reseat();
   P.state = () => {
     renumber(); const s = copyOf(all()); s.rows.forEach((r, i) => { r.ch = Q.rows[i].id; }); known = s; P.post({ t: 'state', state: s, letter, post: ++posts });
-    const v = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold, preview: view.preview }); if (kept && v !== kept) P.post({ t: 'look', view: JSON.parse(v) }); kept = v;      // the next new Antinode opens looking like this one, and with the same preview
+    const v = JSON.stringify({ look: view.look, zoom: view.zoom }); if (kept && v !== kept) P.post({ t: 'look', view: JSON.parse(v) }); kept = v;      // the next new Antinode opens looking like this one
   };
   const flush = () => { if (saving) keep(); };
-  E.hit = (w, r, a, o = {}) => { flush(); if (!kinds.has(w) || kinds.get(w) !== type(w)) P.state(); const from = w.spot, h = picture(w, r, a, { ...o, hold: true }); if (!h) return h; P.post({ t: 'hit', ch: w.id, r, a, f: o.force || w.sound.force, id: h.id, fresh: !!o.fresh }); if (r !== from.r || a !== from.a) setTimeout(flush);      // somewhere else than last time: the host is told at once, as it may be writing it down
+  E.hit = (w, r, a, o = {}) => { flush(); if (!kinds.has(w) || kinds.get(w) !== type(w)) P.state(); const from = w.spot, h = picture(w, r, a, { ...o, hold: true }); if (!h) return h; P.post({ t: 'hit', ch: w.id, r, a, f: o.force || w.sound.force, id: h.id }); if (r !== from.r || a !== from.a) setTimeout(flush);      // somewhere else than last time: the host is told at once, as it may be writing it down
     if (!o.hold) setTimeout(() => E.letGo(h.id), 90); return h; };
   E.letGo = id => P.post({ t: 'up', id }); E.wake = () => {}; E.start = async () => {}; E.ringing = w => glow.get(w.id) || 0;
   /* While a hand is on something the host is told that the touch goes on, however still the hand is. Otherwise a host that is writing down what the knob does takes it back too soon. */
@@ -39,5 +39,5 @@
   /* The plugin's window is as big as this one, and changes with it. */
   const fitted = () => { const w = $('win'), key = Math.ceil(w.offsetWidth - .01) + 'x' + Math.ceil(w.offsetHeight - .01); if (key === size) return; size = key; const [a, b] = key.split('x').map(Number); P.post({ t: 'size', w: a, h: b }); };
   new ResizeObserver(fitted).observe($('win')); fitted(); keepNow = () => { if (saving) keep(); };
-  kept = JSON.stringify({ look: view.look, zoom: view.zoom, fold: view.fold, preview: view.preview });
+  kept = JSON.stringify({ look: view.look, zoom: view.zoom });
 }

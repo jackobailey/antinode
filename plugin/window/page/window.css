@@ -19,10 +19,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 /* The name, in the display's own letters, straight on the body: it is not in a block, so it does not look like something to press.
    Two gaps above it and two below, and it starts level with the names on the pads. */
 #name{position:absolute;left:calc(3*var(--g));top:calc(2*var(--g));height:calc(5*var(--g));margin:0;line-height:0;pointer-events:none}#name svg{height:100%;display:block;fill:none;stroke:var(--ink);stroke-linecap:round;overflow:visible}
-/* The only things up here to press: switches in the colours of the keys, their lights red when they are on, as on the pads. They end where the pads' own lights are. */
-#flips{position:absolute;right:calc(3*var(--g));top:calc(1*var(--g));height:calc(7*var(--g));display:flex;gap:calc(6*var(--g));z-index:1}#flips button{height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;display:flex;align-items:center;gap:calc(2*var(--g));white-space:nowrap;border-radius:var(--g)}
-#flips i{position:relative;width:calc(7*var(--g));height:calc(4*var(--g));border-radius:calc(2*var(--g));background:var(--key)}#flips i::after{content:'';position:absolute;left:var(--g);top:var(--g);width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--key-ink)}#flips [aria-checked=true] i::after{left:calc(4*var(--g));background:var(--red)}
-/* ---- Keys: one row along the bottom, on a strip of the opposite shade. Nothing else sits on it, so whatever is on the strip is a button.
+/* ---- Keys: one row along the bottom, on a strip of the opposite shade. Nothing else sits on it, so whatever is on the strip is a button. Under every edge of a pad or a knob is the edge of a key.
    Below the pads comes the usual gap, then the strip starts, with the same gap again all the way round the keys. */
 #win::before,[data-stack] #panel::before{content:'';position:absolute;left:0;right:0;top:calc(var(--t) + 10*var(--y));bottom:0;background:var(--strip)}
 .key{background:var(--key);color:var(--key-ink);display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
@@ -30,9 +27,8 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 .menu{justify-content:space-between;padding:0 calc(2*var(--g) + 1*var(--u)) 0 calc(2*var(--g))}
 .menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;transform:rotate(45deg)}
 #keys>*,#tabs>*{--drop:1;--r:10;--w:1;--h:1}
-#kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#mute{--c:8}#reset{--c:9}#undo{--c:10}#redo{--c:11}#look{--c:18}#fold{--c:19}
+#kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#reset{--c:8;--w:2}#undo{--c:10}#redo{--c:11}#look{--c:18;--w:2}
 #tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4}
-#fold .half{fill:currentColor}[data-fold] #fold .half{fill:none}
 .key[aria-pressed=true]{background:var(--key-on);color:var(--key-on-ink)}
 .key:active{transform:translate(0,calc(1*var(--u)))}
 .key:disabled{color:var(--key-off);cursor:default;transform:none}
@@ -41,7 +37,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 #naming.mine #kitname{--w:5}#naming.mine #keep{--c:5}#naming.mine #rename{--c:7;display:flex}#naming.mine #scrap{--c:9;display:flex}
 #kitname{padding:0 calc(2*var(--g));background:var(--mod);color:var(--ink);user-select:text;-webkit-user-select:text;appearance:none;-webkit-appearance:none}#kitname::placeholder{color:var(--ink);opacity:.55}
 #scrap.sure{background:var(--red);color:#fff}[data-look=black] #scrap.sure{color:#000}
-[data-naming] #keys>:not(#naming,#look,#fold),[data-fold] [data-naming] #look,[data-fold] [data-naming] #fold{display:none}
+[data-naming] #keys>:not(#naming,#look){display:none}
 .pick select{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;border-radius:inherit;opacity:0;font:500 16px 'Host Grotesk',system-ui,sans-serif}
 .pick:has(select:disabled){color:var(--key-off)}
 .screen{background:var(--screen)}#mics{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;overflow:hidden;pointer-events:none}#mics>*{pointer-events:auto}
@@ -49,10 +45,15 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 .piece{cursor:pointer;touch-action:none}
 /* A pad's name is a menu of its own, lying over the pad so that clicking it never hits the drum. The arrow shows on the chosen pad and under the pointer. */
 .who{position:absolute;left:calc(var(--g) + var(--s)*var(--c));top:calc(var(--t) + var(--y)*var(--r));height:calc(7*var(--g));padding:0 calc(2*var(--g)) var(--g);display:flex;align-items:center;gap:calc(6*var(--u));white-space:nowrap;border-radius:calc(2*var(--g));z-index:1}
-#note::after{flex:none;margin-left:calc(3*var(--u))}.who::after{flex:none;opacity:0}.who.on::after,.who:hover::after,.who:focus-within::after{opacity:1}
-.piece i{position:absolute;right:calc(2*var(--g));top:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--rest)}
-.piece:not([aria-pressed=true]) i::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:var(--ink);opacity:var(--hum,0)}
-.piece[aria-pressed=true]{background:var(--sel)}.piece[aria-pressed=true] i{background:var(--red)}
+#note::after{flex:none;margin-left:calc(3*var(--u))}.who::after{flex:none;opacity:0}.who.on::after,.who:hover::after,.who:focus-within::after,#way::after{opacity:1}
+/* The same, on the floor plan: whether everything comes out as one mix, or each piece by itself. */
+#way{--c:0;--r:0;color:#fff}
+.piece[aria-pressed=true]{background:var(--sel)}
+/* The light in a pad's corner glows while the piece rings, and is red on the chosen pad. It is a button too: a click mutes the piece, and leaves an empty ring. The whole corner can be clicked, seven gaps each way. */
+.lamp{position:absolute;left:calc(var(--s)*(var(--c) + var(--w)) - 7*var(--g));top:calc(var(--t) + var(--y)*var(--r));width:calc(7*var(--g));height:calc(7*var(--g));padding:0;border:0;border-radius:calc(2*var(--g));background:none;color:var(--rest);z-index:1}.lamp.on{color:var(--red)}
+.lamp::before,.lamp::after{content:'';position:absolute;right:calc(2*var(--g));top:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:currentColor}.lamp::after{background:var(--ink);opacity:var(--hum,0)}.lamp.on::after{opacity:0}
+.lamp[aria-pressed=true]::before{background:none;box-shadow:inset 0 0 0 calc(1.5*var(--u)) currentColor}.lamp[aria-pressed=true]::after{opacity:0}
+@media (hover:hover){.lamp:hover::before,.lamp:hover::after{transform:scale(1.4)}}
 .piece.muted canvas{opacity:.3}
 /* Which channels a piece comes out of, when each has its own. */
 .piece b,#roomout{position:absolute;right:calc(2*var(--g));bottom:calc(1*var(--g));font-weight:500;color:var(--tip)}#roomout{color:#c3c5c5}
@@ -75,13 +76,11 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 #grip{position:absolute;right:-22px;bottom:-22px;width:30px;height:30px;padding:0;border:0;background:radial-gradient(circle at 17px 17px,var(--ink) 1.6px,transparent 2.1px),radial-gradient(circle at 17px 11px,var(--ink) 1.6px,transparent 2.1px),radial-gradient(circle at 11px 17px,var(--ink) 1.6px,transparent 2.1px);cursor:nwse-resize;touch-action:none}
 #tips{min-height:42px;margin:0 16px 16px;max-width:74ch;text-align:center;font-weight:400;font-size:15px;color:var(--tip)}#tips.fail{color:var(--red);font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-:focus-visible,.pick:has(select:focus-visible){outline:3px solid var(--red);outline-offset:1px}#frame .piece:focus-visible,#frame .knob:focus-visible{outline-offset:-3px}
-[data-fold] #win{width:calc(12*var(--s) + var(--g))}[data-fold] #panel,[data-fold] #undo,[data-fold] #redo{display:none}[data-fold] #look{--c:10}[data-fold] #fold{--c:11}
+:focus-visible,.pick:has(select:focus-visible){outline:3px solid var(--red);outline-offset:1px}#frame .piece:focus-visible,#frame .knob:focus-visible,#frame .lamp:focus-visible{outline-offset:-3px}
 /* Too narrow for one window: the kit on top, its settings underneath, each filling the width. */
-[data-stack] body{display:block}[data-stack] #frame{margin:0}[data-stack] #grip,[data-stack] #fold,[data-stack] #tips:not(.fail){display:none}
+[data-stack] body{display:block}[data-stack] #frame{margin:0}[data-stack] #grip,[data-stack] #tips:not(.fail){display:none}
 /* --z is a step in the settings, which are eight steps across the same width that holds twelve for the kit. The gap is the same in both. --kh is the height of the kit with its keys. */
-[data-stack] #win{--t:calc(18*var(--g));--kh:calc(11.5*var(--s) + 19*var(--g));width:100%;height:auto;overflow:visible;background:var(--body);font-size:calc(14.5*var(--u))}
-[data-stack] #flips{left:calc(3*var(--g));right:calc(3*var(--g));top:calc(9*var(--g));justify-content:flex-end}
+[data-stack] #win{--kh:calc(11.5*var(--s) + 10*var(--g));width:100%;height:auto;overflow:visible;background:var(--body);font-size:calc(14.5*var(--u))}
 [data-stack] #kit{position:relative;top:auto;right:auto;bottom:auto;left:auto;height:var(--kh)}[data-stack] #win::before{bottom:auto;height:calc(1.5*var(--s) + var(--g))}[data-stack] #panel,[data-stack] #look{--u:var(--v);--s:var(--z);--y:calc(.875*var(--z))}[data-stack] #panel{--t:var(--g);position:relative;left:0;width:100%;height:calc(11*var(--y) + 2*var(--g));font-size:calc(13*var(--u));line-height:calc(16*var(--u))}
 [data-stack] #keys>*,[data-stack] #naming>*{--h:1.5}[data-stack] .who{min-width:calc(16*var(--g))}[data-stack] .mic{width:calc(66*var(--u));height:calc(66*var(--u));margin:calc(-33*var(--u))}
 [data-stack] #keys>#look{--c:6;--w:2;--h:1;--t:calc(var(--kh) + var(--g))}

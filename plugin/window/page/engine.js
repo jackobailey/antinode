@@ -140,7 +140,7 @@ function setLevels() { if (ctx) bus.gain.setTargetAtTime(S.volume * S.volume * 1
 const wake = () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); };
 
 /* Send one hit of any row to the sine bank, now or at a time on the audio clock. Returns what the pictures need. */
-function sound(w, id, r, a, force, o) {
+function sound(w, id, r, a, force, o = {}) {
   const s = w.sound, at = o.at || 0, gate = o.gate || 0, ch = channel(w);
   if (w.kind === 'drum') {
     if (!seated.has(ch)) placeKit(); const hit = M.strike(w.model, { r, angle: a, force });
@@ -152,7 +152,7 @@ function sound(w, id, r, a, force, o) {
   const hit = C.strike(w.model, { r: Math.min(r, 1), angle: a, force });
   // All the hi-hats in the kit are one pair of cymbals, so a closed stroke stops an open one.
   if (s.cymbal === 'hat') for (const v of Q.rows) if (v !== w && v.sound.cymbal === 'hat' && v.sent) send({ type: 'damp', ch: channel(v), at, rate: 45 * Math.pow(1 - s.open, 3) });
-  send({ type: 'strike', ch, id, at, gate, amp: hit.amp, E: hit.E, keep: o.fresh ? .1 : hit.keep, level: w.level });
+  send({ type: 'strike', ch, id, at, gate, amp: hit.amp, E: hit.E, keep: hit.keep, level: w.level });
   send({ type: 'tap', ch, at, parts: M.packTap(hit.tap, w.level) });
   return { id, w, force, hit };
 }
@@ -193,7 +193,7 @@ const letGo = id => send({ type: 'release', id });
 /* Hit a row: r is how far out from the middle, 1 being the edge, and a is the direction. A muted row makes no sound. */
 function hit(w, r, a, o = {}) {
   wake(); w.spot = { r, a }; const f = o.force || w.sound.force, force = clamp(f * (.96 + .08 * Math.random()), .02, Math.max(1, f)); if (w.mute) return null;
-  const h = sound(w, nextId++, r, a, force, { fresh: o.fresh }); if (!o.hold) setTimeout(() => letGo(h.id), 90); return h;
+  const h = sound(w, nextId++, r, a, force); if (!o.hold) setTimeout(() => letGo(h.id), 90); return h;
 }
 /* How strongly a row is sounding now, 0 to 1. */
 const ringing = w => { const l = heard[channel(w)]; return !l ? 0 : w.kind === 'drum' ? clamp((20 * Math.log10(l[0] / (w.level || 1) + 1e-6) + 64) / 58, 0, 1) : clamp((10 * Math.log10(l.reduce((s, v) => s + v * v, 0) + 1e-12) + 62) / 50, 0, 1); };

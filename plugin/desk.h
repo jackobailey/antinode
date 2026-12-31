@@ -63,7 +63,7 @@ class Desk {
   double kit_size(int row) { std::lock_guard<std::mutex> g(lock); const Row &w = kit.rows[row]; return w.drum ? w.d.size : w.c.size; }      /* for the tests */
   struct Wish { double w = 0, h = 0; bool resize = false; int typing = -1; }; Wish wish();      /* what the window wants of the frame around it */
  private:
-  struct Hand { uint64_t ch; int token; float r, a, force; bool fresh; const Sitting *at; };      /* a hit from the window, or, with no ch, letting go */
+  struct Hand { uint64_t ch; int token; float r, a, force; const Sitting *at; };      /* a hit from the window, or, with no ch, letting go */
   std::mutex stage;                                                   /* held while the player is made or taken away, and by the window while it uses it: a host may do both at once. Never by the sound, and never while the host is told something */
   std::mutex lock; Kit kit; uint64_t version = 1; bool stale = true, shifted = false, dirtied = false; struct Known { double knobs[KNOBS]; std::string shape; int letter = -1; } known[32], base; int letter = 0, heard = 0;      /* The plugin and the window write to each other at the same time, so letters pass on the way. Each says which one its writer had last read. base: what the window's letters are measured against, kept for as long as it goes by the same letter. known: the kit as the window knew it after each of the last letters it was sent. heard: the last one that came from it */
   std::unique_ptr<Player> player; Filters filters; double rate = 48000; int times = 1; Upsampler up[2]; float ready[2][512]; int have = 0, at = 0; bool lastQuiet = true;
