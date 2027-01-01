@@ -28,6 +28,7 @@ class Player {
   void letGo(int id); void aim(int row, int knob, double x, uint64_t move);      /* where the keys land from now on: knob is PLACE or TOWARDS, x how far round it is. move: the number of this change, so that a shot made before it does not undo it */
   void note(int note, double velocity); void noteOff(int note); void silence();
   void onceHit(int row, double force, double level, double decay, double release, double r, double a, double snares, double muffle, double glide, bool place, bool way); void clearOnce();      /* what a velocity mapping adds to the next hit of that piece. The shot itself is left as it is */
+  void loud(int row, double level, bool jump = false);               /* the body's volume while it rings. jump: a drum starts there at once */
   void control(int number, double x); void grab(int note, double how);      /* what else an electronic drum kit sends, 0 to 1. grab: a hand on the cymbal which that note plays, and 0 when it lets go. Neither does anything unless the shot says there is such a kit */
   void step(); const float *left() const { return L; } const float *right() const { return R; }      /* 64 samples */
   void open(int which) { if (which != opened) bank->open(opened = which); }      /* the outputs beside the main one that are in use, a bit for each. What has one leaves the mix for it */
@@ -40,7 +41,7 @@ class Player {
   Chute<Struck1, 256> told;                                          /* hits, for the window to show */
   bool master = true;                                                /* off for the tests, which listen before the last volume */
  private:
-  struct Live { uint64_t ch; int slot, out; uint32_t model, plate, hum; float paths[PATHS * 4]; double main, crowd; int type; double open; int step = -1, wait = -1; double held = 0, firm = 0; };      /* step: which of its steps a hi-hat is at, or -1 if it is as it is set. held: how hard a hand holds the cymbal. firm: the foot that has just closed it. wait: where the pedal was then, if it had yet to say that it is down: until it does, or goes up from there, the pair stays closed */
+  struct Live { uint64_t ch; int slot, out; uint32_t model, plate, hum; float paths[PATHS * 4]; double main, crowd; int type; double open; int step = -1, wait = -1; double held = 0, firm = 0, heard = 1; };      /* step: which of its steps a hi-hat is at, or -1 if it is as it is set. held: how hard a hand holds the cymbal. firm: the foot that has just closed it. wait: where the pedal was then, if it had yet to say that it is down: until it does, or goes up from there, the pair stays closed. heard: the level last sent to the synthesizer */
   struct Aim { double x[SPOTS] = {}; uint64_t move[SPOTS] = {}; unsigned seen = 0; } aims[MOST]; Sitting there;      /* there: what a hit in a place of the host's needs, worked out as the note is played */
   struct Down { int id, note, blocks; bool off; };
   std::unique_ptr<Bank> bank; double rate = 48000; const Shot *now = nullptr; Live live[MOST]; int lives = 0; Down down[64]; int downs = 0; int next = 1, opened = 0; Luck luck{ 1 }; std::vector<Part> parts; std::vector<double> amps, stirs; double gain = 0; float L[64], R[64]; long quiet = 0, restAfter = 0; bool started = false;

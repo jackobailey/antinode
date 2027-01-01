@@ -302,7 +302,6 @@ function paintSources() {
     const pad = 6 * u, span = Math.max(8, W - 2 * pad), Y = v => pad + (H - 2 * pad) * (1 - v), phase = live.phase?.[i] ?? 0;
     g.strokeStyle = T.unlit; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(pad, Y(.5)); g.lineTo(pad + span, Y(.5)); g.stroke();
     g.strokeStyle = T.lit; g.lineWidth = 1.8 * u; g.beginPath(); for (let x = 0; x <= 96; x++) { const t = phase - 2 * (1 - x / 96), v = lfoAt(o, t, live, i), X = pad + span * x / 96; x ? g.lineTo(X, Y(v)) : g.moveTo(X, Y(v)); } g.stroke();
-    g.strokeStyle = T.red; g.lineWidth = 1.4 * u; g.beginPath(); g.moveTo(pad + span, pad); g.lineTo(pad + span, H - pad); g.stroke();
   }); });
   body.querySelectorAll('canvas[data-adsr]').forEach(cv => { const i = +cv.dataset.adsr, e = env.env[i]; paintPlot(cv, (g, W, H) => {
     const b = adsrBox(e, W, H); g.strokeStyle = T.unlit; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(b.pad, b.Y(0)); g.lineTo(W - b.pad, b.Y(0)); g.stroke();
@@ -424,7 +423,7 @@ function drawPanel() {
   if (macros) { drawMacros(); return; }
   if (view.tab === 'sound') {
     const list = ORDER[type(w)] || ORDER[w.kind];
-    list.forEach((key, i) => { const css = cell([i % 3 * 2, 4 + Math.floor(i / 3) * 2, 2, 2]), knob = 100 + Q.sel * 20 + SOUND_KNOB[key]; if (key === 'level') return knobs.push(makeKnob(box, { name: 'level', cap: 'c', map: lin(0, 1.5), show: pct, knob, get: () => E.row().level, set: v => { E.row().level = v; }, base: () => E.row().from.level, small: true }, css)); let [name, cap, map, show] = SOUND[key]; map = map || exp(.03, drum(w) ? 8 : 20); knobs.push(makeKnob(box, { name, cap, map, show: v => show(v, E.row()), knob, get: () => E.row().sound[key], set: v => E.set(E.row(), key, v), base: () => E.row().from.sound[key], ring: true, small: true }, css)); });
+    list.forEach((key, i) => { const css = cell([i % 3 * 2, 4 + Math.floor(i / 3) * 2, 2, 2]), knob = 100 + Q.sel * 20 + SOUND_KNOB[key]; if (key === 'level') return knobs.push(makeKnob(box, { name: 'level', cap: 'c', map: lin(0, 1.5), show: pct, knob, get: () => E.row().level, set: v => { E.row().level = v; E.hearLevel(E.row()); }, base: () => E.row().from.level, small: true }, css)); let [name, cap, map, show] = SOUND[key]; map = map || exp(.03, drum(w) ? 8 : 20); knobs.push(makeKnob(box, { name, cap, map, show: v => show(v, E.row()), knob, get: () => E.row().sound[key], set: v => E.set(E.row(), key, v), base: () => E.row().from.sound[key], ring: true, small: true }, css)); });
   } else if (view.tab === 'patterns') {
     const n = drum(w) ? M.MODE_KEYS.length : C.OCTAVES, list = drum(w) ? 'levels' : 'bands';
     for (let i = 0; i < n; i++) {

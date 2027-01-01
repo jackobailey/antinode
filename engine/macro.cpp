@@ -96,7 +96,7 @@ bool macrosNeedMidi(const MacroBook &b, int ctrl) {
 }
 bool macrosNeedVel(const MacroBook &b) { for (const Mod &o : b.mods) if (o.kind == IN_VEL || o.kind == IN_POLY) return true; return false; }
 bool macrosNeedFollow(const MacroBook &b) { for (const Mod &o : b.mods) if (liveSrc(o.kind) && !perHit(o.knob)) return true; return false; }
-bool perHit(int k) { if (isSpot(k)) return true; if (!isPad(k)) return false; const int n = (k - PAD) % PAD_STEP; return n == FORCE || n == LEVEL || n == DECAY || n == LETGO || n == WIRES || n == DAMP || n == DROP; }
+bool perHit(int k) { if (isSpot(k)) return true; if (!isPad(k)) return false; const int n = (k - PAD) % PAD_STEP; return n == FORCE || n == DECAY || n == LETGO || n == WIRES || n == DAMP || n == DROP; }
 int rowOf(const Kit &k, uint64_t ch) { if (!ch) return -1; for (int i = 0; i < (int)k.rows.size(); i++) if (k.rows[i].ch == ch) return i; return -1; }
 const AdsrSet &adsrOf(const MacroBook &b, uint64_t ch, int i) {
   static const AdsrSet none; if (i < 0 || i >= ADSRS) return none;
@@ -232,6 +232,27 @@ static double turnOf(bool drum, int n, double v) {
 static double valueOf(bool drum, int n, double x) {
   x = clamp(x, 0, 1); if (n == FORCE) return .08 + (2 - .08) * x; if (n == LEVEL) return 1.5 * x; if (n == DECAY) return .1 * std::pow(8 / .1, x); if (n == LETGO) return .03 * std::pow((drum ? 8. : 20.) / .03, x); if (n == PLACE) return (drum ? 1.08 : 1) * x; if (n == TOWARDS) return TAU * x;
   if (n == WIRES) return drum ? .8 * x : x; if (n == DAMP) return x; if (n == DROP) return 2.5 * std::pow(x, 1.6); return 0;
+}
+double heardLevel(const MacroBook &b, const MacroLive &live, const uint64_t *ch, int rows, int row, bool drum, double base) {
+  double off = 0; const int knob = padKnob(row, LEVEL);
+  const auto bodyRow = [&](uint64_t body) { if (!body) return row; for (int i = 0; i < rows; i++) if (ch && ch[i] == body) return i; return -1; };
+  for (const Mod &o : b.mods) if (o.knob == knob) {
+    double in = 0;
+    switch (o.kind) {
+      case IN_MACRO: in = o.id >= 0 && o.id < MACROS ? live.knob[o.id] : 0; break;
+      case IN_CC: in = o.id >= 0 && o.id < 128 ? live.cc[o.id] : 0; break;
+      case IN_AT: in = live.at; break;
+      case IN_BEND: in = live.bend; break;
+      case IN_POLY: { const int r = bodyRow(o.body); in = r >= 0 && r < MOST ? live.poly[r] : 0; break; }
+      case IN_VEL: { const int r = bodyRow(o.body); in = r >= 0 && r < MOST ? live.vel[r] : 0; break; }
+      case IN_LFO: in = o.id >= 0 && o.id < LFOS ? live.lfo[o.id] : 0; break;
+      case IN_ADSR: { const int r = bodyRow(o.body); in = r >= 0 && r < MOST && o.id >= 0 && o.id < ADSRS ? live.adsr[r][o.id] : 0; break; }
+      case IN_RAND: { const int r = bodyRow(o.body); in = r >= 0 && r < MOST ? live.rand[r] : 0; break; }
+      default: break;
+    }
+    off += in * o.amount;
+  }
+  return valueOf(drum, LEVEL, turnOf(drum, LEVEL, base) + off);
 }
 void hitHeard(bool drum, double force, double level, double decay, double release, double r, double a, double snares, double muffle, double glide, const double *add, int n, int row, double &oforce, double &olevel, double &odecay, double &orelease, double &or_, double &oa, double &osnares, double &omuffle, double &oglide, bool &place, bool &way) {
   const auto at = [&](int k) { const int id = padKnob(row, k); return id >= 0 && id < n ? add[id] : 0; };

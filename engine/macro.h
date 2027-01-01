@@ -46,7 +46,8 @@ bool macrosIdle(const MacroBook &);
 bool macrosNeedMidi(const MacroBook &, int ctrl);                      /* ctrl: 0-127, MIDI_AT, MIDI_BEND */
 bool macrosNeedVel(const MacroBook &);
 bool macrosNeedFollow(const MacroBook &);                              /* a live source mapped to a knob that is not taken at the hit */
-bool perHit(int knob);                                                /* what a hit can take at once: force, level, place, decay, release, and a drum's wires, damp and drop */
+bool perHit(int knob);                                                /* what a hit can take at once: force, place, decay, release, and a drum's wires, damp and drop */
+double heardLevel(const MacroBook &, const MacroLive &, const uint64_t *ch, int rows, int row, bool drum, double base);      /* the body's level now, with every mapping on it */
 int rowOf(const Kit &, uint64_t ch);
 const AdsrSet &adsrOf(const MacroBook &, uint64_t ch, int i);
 void mapsFollow(MacroBook &, const uint64_t *was, int nwas, const uint64_t *now, int nnow);      /* a kit change gives every piece a new number: velocity still belongs to the pad it was on */

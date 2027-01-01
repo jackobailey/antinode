@@ -86,6 +86,6 @@ class Desk {
   uint64_t built = 0; std::string echoKey; std::mutex echoLock, broom; std::atomic<bool> cancel{ false }; std::atomic<float> glow[MOST]; std::atomic<uint64_t> glowCh[MOST]; int sinceGlow = 0; bool glowed = false; uint32_t glowAt = 0;
   Wish want; uint32_t toldAt = 0; int kitsSeen = 0; Json saved = Json::array(); std::vector<int> touching; uint32_t touchedAt = 0; bool gripped = false;      /* gripped: a hand is on something in the window, moving or not */
   void work(); void takeTurns(); void apply(int knob, double x); void buildShot(); std::string roomKey() const; void buildEcho(); void sweep(); static void values(const Kit &, double *); static std::string shapeOf(const Kit &); void written(); void pickUp(); void takeHand(const Hand &); void step(bool &loud); void tellKnobs(const std::vector<int> &); void endTouches(); void merge(const Json &, int read);
-  void fillLive(); void publishBook(); void hearNote(int note, double velocity); void hearOff(int note); int bodyOf(int note) const; void applyHit(int row, double velocity); bool anyMacros() const; void tickMods(); void hearSources();
+  void fillLive(); void publishBook(); void hearNote(int note, double velocity); void hearOff(int note); int bodyOf(int note) const; void applyHit(int row, double velocity); bool anyMacros() const; void tickMods(); void hearSources(); void followLevel();
 };
 }

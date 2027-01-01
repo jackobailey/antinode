@@ -120,7 +120,7 @@ function placeKit() {
     if (!same.has(twin)) { const k = many[t] = (many[t] ?? -1) + 1; const side = x + k * (drum ? .4 : .9) * (x > .5 && !drum ? -1 : 1); same.set(twin, [k ? clamp(side, house.x0 + .15, house.x1 - .15) : x, y, z]); }
     w.at = same.get(twin); const key = now + w.at; if (seated.get(ch) === key) continue; seated.set(ch, key);
     const turn = (1 + RM.sideOf(t, w.at[0], drum)) * Math.PI / 4;
-    send({ type: 'place', ch, paths: RM.paths(house, spots, w.at, drum), left: Math.SQRT2 * Math.cos(turn), right: Math.SQRT2 * Math.sin(turn), near: drum ? 1 : RM.SPILL[t], carry: RM.CARRY[t], air: RM.AIR_OF[t] ?? 1, blend: RM.BLEND[t] ?? 0 });
+    send({ type: 'place', ch, paths: RM.paths(house, spots, w.at, drum), left: Math.SQRT2 * Math.cos(turn), right: Math.SQRT2 * Math.sin(turn), near: drum ? 1 : RM.SPILL[t], carry: RM.CARRY[t], air: RM.AIR_OF[t] ?? 1, blend: RM.BLEND[t] ?? 0 }); send({ type: 'loud', ch, level: w.level, jump: 1 });
   }
 }
 /* Drums setting each other ringing. Each different drum in the kit has a hum of its own; rows that play the very same drum share one, and a muted row stays silent.
@@ -132,8 +132,8 @@ function stirOthers(w, parts) {
   for (const [k, v] of kit) {
     const ch = channel(v); if (k === me) { twin = ch; continue; } if (v.mute || !(v.level > 0)) continue;
     let q = listeners.get(v.model); if (!q) listeners.set(v.model, q = M.answerer(v.model));
-    const quick = Math.max(0, 6.91 / v.sound.release - 6.91 / 6), list = q.map(y => ({ ...y, alpha: y.alpha / v.sound.decay + quick })), sign = v.level + '|' + v.sound.decay + '|' + v.sound.release;      // a hand-muted drum hums only briefly
-    if (v.hums !== v.model || v.humSign !== sign) { const get = fn => Float64Array.from(list, fn); send({ type: 'hum', ch, f: get(y => y.f), a: get(y => y.alpha), L: get(y => y.L * v.level), R: get(y => y.R * v.level), up: get(y => y.up * v.level), round: get(y => y.round * v.level) }); v.hums = v.model; v.humSign = sign; }
+    const quick = Math.max(0, 6.91 / v.sound.release - 6.91 / 6), list = q.map(y => ({ ...y, alpha: y.alpha / v.sound.decay + quick })), sign = v.sound.decay + '|' + v.sound.release;      // a hand-muted drum hums only briefly
+    if (v.hums !== v.model || v.humSign !== sign) { const get = fn => Float64Array.from(list, fn); send({ type: 'hum', ch, f: get(y => y.f), a: get(y => y.alpha), L: get(y => y.L), R: get(y => y.R), up: get(y => y.up), round: get(y => y.round) }); v.hums = v.model; v.humSign = sign; }
     stir.push([ch, M.answers(w.model, parts, list, M.gapOf(typeOf(w), typeOf(v))).map(x => x * how)]);
   }
   return { stir, twin };
@@ -148,14 +148,14 @@ function sound(w, id, r, a, force, o = {}) {
   if (w.kind === 'drum') {
     if (!seated.has(ch)) placeKit(); const hit = M.strike(w.model, { r, angle: a, force });
     const root = Math.sqrt(s.decay); for (const q of hit.parts) q.alpha /= q.kind <= 1 ? s.decay : root;
-    send({ ...(S.ring > 0 && stirOthers(w, hit.parts)), type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, w.level), release: s.release, glide: hit.glide, hold: hit.hold, main: w.model.main.f });
+    send({ type: 'loud', ch, level: w.level, jump: 1 }); send({ ...(S.ring > 0 && stirOthers(w, hit.parts)), type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, 1), release: s.release, glide: hit.glide, hold: hit.hold, main: w.model.main.f });
     return { id, w, force, hit };
   }
   if (w.sent !== w.model) sendCymbal(w);
   const hit = C.strike(w.model, { r: Math.min(r, 1), angle: a, force });
   // All the hi-hats in the kit are one pair of cymbals, so a closed stroke stops an open one.
   if (s.cymbal === 'hat') for (const v of Q.rows) if (v !== w && v.sound.cymbal === 'hat' && v.sent) send({ type: 'damp', ch: channel(v), at, rate: 45 * Math.pow(1 - s.open, 3) });
-  send({ type: 'strike', ch, id, at, gate, amp: hit.amp, E: hit.E, keep: hit.keep, level: w.level });
+  send({ type: 'loud', ch, level: w.level }); send({ type: 'strike', ch, id, at, gate, amp: hit.amp, E: hit.E, keep: hit.keep, level: w.level });
   send({ type: 'tap', ch, at, parts: M.packTap(hit.tap, w.level) });
   return { id, w, force, hit };
 }
@@ -208,6 +208,7 @@ function rebuild(w, resized) {
   else if (resized) send({ type: 'tune', ch: channel(w), main: w.model.main });            // glide what is ringing; the new set of sines goes out with the next hit
   else if (w.sent) sendCymbal(w);
 }
+function hearLevel(w) { send({ type: 'loud', ch: channel(w), level: w.level }); }
 function set(w, key, v) { w.sound[key] = v; rebuild(w, key === 'size' || key === 'thick'); }
 function setPart(w, i, v) { w.sound[w.kind === 'drum' ? 'levels' : 'bands'][i] = v; rebuild(w); }
 function setKit(key, v) { S[key] = v; if (key === 'volume') setLevels(); else if (key === 'ring') setRing(); else if (key === 'space' || key === 'walls' || key === 'ceiling') setRoom(true); else setMics(); }
@@ -216,7 +217,7 @@ function resetRoom() { Object.assign(S, home()); setMics(); setRoom(true); }
 function become(w, kind, t) {                                    // turn one piece into any other, on the same pad. A drum that becomes a cymbal, or the other way round, takes a new level too
   drop(channel(w)); const n = newRow(kind, t); if (kind !== w.kind) w.level = n.level; Object.assign(w, { kind, sound: n.sound, spot: n.spot, from: n.from, model: n.model, sent: null }); w.note = freeNote(w, Q.rows); placeKit();
 }
-function reset(w) { const t = typeOf(w); drop(channel(w)); w.sound = copy(w.from.sound); w.level = w.from.level; w.sent = null; w.spot = { r: TYPES[w.kind][t].hit, a: .7 }; rebuild(w); placeKit(); }
+function reset(w) { const t = typeOf(w); drop(channel(w)); w.sound = copy(w.from.sound); w.level = w.from.level; w.sent = null; w.spot = { r: TYPES[w.kind][t].hit, a: .7 }; rebuild(w); placeKit(); hearLevel(w); }
 const hasRoom = () => Q.rows.length < MOST, reseat = () => { for (const w of Q.rows) w.seat = undefined; };
 function add(kind, t) {
   if (!hasRoom()) return; const w = newRow(kind, t), at = kind === 'drum' ? Q.rows.filter(v => v.kind === 'drum').length : Q.rows.length;
@@ -257,6 +258,6 @@ function restore(d) {
 }
 const start = () => { setMics(); setRing(); setInterval(keepUp, 3000); return openSound(); };
 
-const api = { M, C, RM, home, outs, S, Q, TYPES, KINDS, MOST, MACROS, LFOS, ADSRS, row, typeOf, hit, letGo, ringing, set, setPart, setKit, moveMic, resetRoom, become, reset, add, remove, hasRoom, loadKit, loadOwn, preset, saved, state, restore, start, wake, channel, adsrsNow, onsound: null, get house() { return house; }, get spots() { return spots; } };
+const api = { M, C, RM, home, outs, S, Q, TYPES, KINDS, MOST, MACROS, LFOS, ADSRS, row, typeOf, hit, letGo, ringing, set, setPart, setKit, moveMic, resetRoom, become, reset, add, remove, hasRoom, loadKit, loadOwn, preset, saved, state, restore, start, wake, channel, adsrsNow, hearLevel, onsound: null, get house() { return house; }, get spots() { return spots; } };
 return api;
 })();

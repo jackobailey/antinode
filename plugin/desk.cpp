@@ -1,6 +1,7 @@
 #include "desk.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #if defined(__SSE__) || defined(_M_X64)
@@ -75,15 +76,25 @@ void Desk::hearSources() {
 }
 void Desk::tickMods() {
   const Shot *s = player ? player->shot() : nullptr; uint64_t ch[MOST]; const int rows = s ? (int)s->rows.size() : 0; for (int i = 0; i < MOST; i++) ch[i] = i < rows ? s->rows[i].ch : 0;
-  if (!book) { hearSources(); return; } const double dt = 64 / std::max(rate, 1.);
+  if (!book) { hearSources(); followLevel(); return; } const double dt = 64 / std::max(rate, 1.);
   tickLfos(mods, *book, dt, bpm.load(std::memory_order_relaxed), songPpq.load(std::memory_order_relaxed), rolling.load(std::memory_order_relaxed) != 0);
-  tickAdsrs(mods, *book, ch, rows, dt); hearSources();
+  tickAdsrs(mods, *book, ch, rows, dt); hearSources(); followLevel();
   if ((macrosNeedFollow(*book) || watched) && ++followWait >= std::max(1, (int)(rate / 64 / 40))) { followWait = 0; midiGen.fetch_add(1, std::memory_order_release); bell.ring(); }
+}
+void Desk::followLevel() {
+  if (!player) return; const Shot *s = player->shot(); if (!s) return; uint64_t ch[MOST]; const int rows = (int)s->rows.size(); for (int i = 0; i < MOST; i++) ch[i] = i < rows ? s->rows[i].ch : 0;
+  MacroLive now{}; if (book) {
+    for (int i = 0; i < MACROS; i++) now.knob[i] = book->macros[i].value;
+    for (int i = 0; i < 128; i++) now.cc[i] = midiCC[i].load(std::memory_order_relaxed); now.at = midiAT.load(std::memory_order_relaxed); now.bend = midiBend.load(std::memory_order_relaxed);
+    for (int i = 0; i < MOST; i++) { now.vel[i] = midiVel[i].load(std::memory_order_relaxed); now.poly[i] = midiPoly[i].load(std::memory_order_relaxed); now.rand[i] = mods.rand[i]; for (int k = 0; k < ADSRS; k++) now.adsr[i][k] = (float)mods.env[i][k].level; }
+    for (int i = 0; i < LFOS; i++) now.lfo[i] = (float)lfoOut(book->lfos[i], mods.phase[i], mods.prev[i], mods.hold[i], mods.next[i]);
+  }
+  for (int i = 0; i < rows; i++) player->loud(i, book ? heardLevel(*book, now, ch, rows, i, s->rows[i].drum, s->rows[i].baseLevel) : s->rows[i].level);
 }
 bool Desk::anyMacros() const { return !macrosIdle(kit.macros); }
 void Desk::publishBook() { delete nextBook.exchange(new MacroBook(kit.macros), std::memory_order_acq_rel); }
 void Desk::buildShot() {
-  fillLive(); Kit next = kit; next.reuseBuilt(cache); applyMacros(next, next.macros, live); for (int i = 0; i < (int)next.rows.size(); i++) if (!next.sameHeard(i, cache)) next.rows[i].stale = true; cache = next; const auto s = cache.shot(filters); for (size_t i = 0; i < s->rows.size() && i < kit.rows.size(); i++) std::copy(moved[i], moved[i] + SPOTS, s->rows[i].moves); built = version; midiSeen = midiGen.load(std::memory_order_acquire); publishBook(); delete nextShot.exchange(new Shot(std::move(*s)), std::memory_order_acq_rel);
+  fillLive(); Kit next = kit; next.reuseBuilt(cache); applyMacros(next, next.macros, live); for (int i = 0; i < (int)next.rows.size(); i++) if (!next.sameHeard(i, cache)) next.rows[i].stale = true; cache = next; const auto s = cache.shot(filters); for (size_t i = 0; i < s->rows.size() && i < kit.rows.size(); i++) { std::copy(moved[i], moved[i] + SPOTS, s->rows[i].moves); s->rows[i].baseLevel = kit.rows[i].level; } built = version; midiSeen = midiGen.load(std::memory_order_acquire); publishBook(); delete nextShot.exchange(new Shot(std::move(*s)), std::memory_order_acq_rel);
 }      /* with the lock held. The kit itself keeps the base of every knob; the shot hears what the macros add */
 void Desk::buildEcho() { std::lock_guard<std::mutex> e(echoLock); House h; std::string key; { std::lock_guard<std::mutex> g(lock); h = kit.house(); key = roomKey(); } if (key == echoKey) return; auto *q = new Echo; tailOf(h, rate, q->l, q->r, &cancel); if (cancel) { delete q; return; } echoKey = key; delete nextEcho.exchange(q, std::memory_order_acq_rel); }
 void Desk::sweep() { std::lock_guard<std::mutex> g(broom); const Shot *s; while (oldShots.take(s)) delete s; const Echo *e; while (oldEchoes.take(e)) delete e; const MacroBook *m; while (oldBooks.take(m)) delete m; const Sitting *a; while (oldSeats.take(a)) delete a; }
@@ -125,6 +136,7 @@ void Desk::pickUp() {
   if (hushed.exchange(false)) player->silence(); if (late.ch && lateFor <= 0) { oldSeats.put(late.at); late = Hand{}; } Hand h; while (!oldSeats.full() && hands.take(h)) takeHand(h);
 }
 void Desk::step(bool &loud) {
+  followLevel();
   if (late.ch) lateFor--;
   unsigned some = 0; if (player->resting()) { full = 0; std::fill(wet, wet + OUTS, 0); if (!lastQuiet) { for (auto &u : up) u.make(times); std::memset(ready, 0, sizeof ready); lastQuiet = true; } } else { player->step(); up[0].run(player->left(), ready[0]); up[1].run(player->right(), ready[1]); lastQuiet = false; loud = true; some = (unsigned)player->sounding(); }
   if (some | full) for (int o = 0; o < OUTS; o++) {
@@ -221,9 +233,10 @@ void Desk::applyHit(int row, double velocity) {
   for (int i = 0; i < 128; i++) now.cc[i] = midiCC[i].load(std::memory_order_relaxed); now.at = midiAT.load(std::memory_order_relaxed); now.bend = midiBend.load(std::memory_order_relaxed); for (int i = 0; i < MOST; i++) { now.vel[i] = midiVel[i].load(std::memory_order_relaxed); now.poly[i] = midiPoly[i].load(std::memory_order_relaxed); now.rand[i] = mods.rand[i]; for (int k = 0; k < ADSRS; k++) now.adsr[i][k] = (float)mods.env[i][k].level; }
   for (int i = 0; i < LFOS; i++) now.lfo[i] = (float)lfoOut(book->lfos[i], mods.phase[i], mods.prev[i], mods.hold[i], mods.next[i]);
   double add[1300]; hitMacros(*book, now, ch, (int)s->rows.size(), row, velocity, add, 1300); bool any = false; for (int k = padKnob(row, 0); k < padKnob(row, 0) + PAD_ALL && k < 1300; k++) any |= add[k] != 0;
-  if (any) { const Seen &w = s->rows[row]; const double snares = w.drum && w.dm ? w.dm->p.snares : 0, muffle = w.drum && w.dm ? w.dm->p.muffle : 0, glide = w.drum && w.dm ? w.dm->p.glide : 1;
-    double force, level, decay, release, r, a, osnares, omuffle, oglide; bool place, way; hitHeard(w.drum, w.force, w.level, w.decay, w.release, w.r, w.a, snares, muffle, glide, add, 1300, row, force, level, decay, release, r, a, osnares, omuffle, oglide, place, way);
-    player->onceHit(row, force, level, decay, release, r, a, w.drum ? osnares : -1, w.drum ? omuffle : -1, w.drum ? oglide : -1, place, way); }
+  const Seen &w = s->rows[row]; const double snares = w.drum && w.dm ? w.dm->p.snares : 0, muffle = w.drum && w.dm ? w.dm->p.muffle : 0, glide = w.drum && w.dm ? w.dm->p.glide : 1;
+  double force, level, decay, release, r, a, osnares, omuffle, oglide; bool place, way; hitHeard(w.drum, w.force, w.level, w.decay, w.release, w.r, w.a, snares, muffle, glide, add, 1300, row, force, level, decay, release, r, a, osnares, omuffle, oglide, place, way);
+  level = heardLevel(*book, now, ch, (int)s->rows.size(), row, w.drum, w.baseLevel);
+  if (any || std::fabs(level - w.level) > 1e-12) player->onceHit(row, force, level, decay, release, r, a, w.drum ? osnares : -1, w.drum ? omuffle : -1, w.drum ? oglide : -1, place, way);
   midiGen.fetch_add(1, std::memory_order_release); bell.ring();
 }
 void Desk::hearNote(int note, double velocity) {

@@ -26,7 +26,7 @@ function sineBank(rate) {
     else if (m.type === 'unschedule') waiting = [];
     else if (m.type === 'release') release(m.id);
     else if (m.type === 'tune') { for (const v of voices) if (v.drum === m.drum) v.tuneTo = m.main / v.main; const p = plates.get(m.ch); if (p) p.tuneTo = m.main / p.main; }
-    else if (m.type === 'level') level = m.level; else if (m.type === 'silence') silence();
+    else if (m.type === 'level') level = m.level; else if (m.type === 'loud') { const s = seats.get(m.ch), p = plates.get(m.ch); if (s) { s.loudTo = m.level; if (m.jump) s.loud = m.level; } if (p) p.levelTo = m.level; } else if (m.type === 'silence') silence();
   }
   /* ---------- Drums answering each other ----------
      A drum that was not hit still hums along with the one that was. Its sines never stop turning; a neighbour's hit only raises how far they swing.
@@ -270,7 +270,7 @@ function sineBank(rate) {
      overhead and room mics read that memory late, once for the straight path and once for each first bounce.
      The straight path from a cymbal to the overheads has a fader of its own: it is a cymbal's main microphone, so it stays when the room is turned down.
      The third output is what the whole kit pours into the room, for the page to turn into the later echoes. */
-  function seat(ch) { let s = seats.get(ch); if (!s && ch !== undefined) seats.set(ch, s = { a: new Float32Array(LONG), b: new Float32Array(LONG), at: 0, paths: null, old: null, turn: 1, left: 1, right: 1, near: 1, carry: 1, air: 1, blend: 0, idle: LONG }); return s; }
+  function seat(ch) { let s = seats.get(ch); if (!s && ch !== undefined) seats.set(ch, s = { a: new Float32Array(LONG), b: new Float32Array(LONG), at: 0, paths: null, old: null, turn: 1, left: 1, right: 1, near: 1, carry: 1, air: 1, blend: 0, idle: LONG, loud: 1, loudTo: 1 }); return s; }
   function place(m) {
     const s = seat(m.ch), P = []; for (let i = 0; i < m.paths.length; i += 4) P.push({ from: m.paths[i], mic: m.paths[i + 1], late: Math.min(LONG - STEP, Math.round(m.paths[i + 2] * rate)), g: m.paths[i + 3] });
     if (s.paths && s.idle < LONG) { s.old = s.paths; s.turn = 0; }     // a mic has moved: slide from the old paths to the new ones
@@ -303,6 +303,7 @@ function sineBank(rate) {
     if (h && h.on && (ring > 0 || ringWas > 0)) { if (!skin) { skin = true; above.fill(0); around.fill(0); } stepHum(h, n); any = true; }
     else if (h && h.on) { h.on = false; h.size = 0; h.aim.fill(0); h.mid.fill(0); h.g.fill(0); }
     if (skin) s.drum = true; else if (p) s.drum = false; else if (s.drum) { above.fill(0); around.fill(0); }
+    if (s.drum) { s.loud += (s.loudTo - s.loud) * .2; if (Math.abs(s.loudTo - s.loud) < 1e-5) s.loud = s.loudTo; for (let k = 0; k < n; k++) { busL[k] *= s.loud; busR[k] *= s.loud; quickL[k] *= s.loud; quickR[k] *= s.loud; above[k] *= s.loud; around[k] *= s.loud; } }
     if (any || s.idle < LONG) hear(s, s.drum, n);
   }
   function step(L, R, at, n, T) {
@@ -336,7 +337,8 @@ function sineBank(rate) {
     levels() {
       const o = {}; let any = false; for (const [ch, p] of plates) if (p.on) { any = true; o[ch] = Float32Array.from(p.E, Math.sqrt); }
       for (const v of voices) { any = true; o[v.drum] = [Math.hypot(o[v.drum] ? o[v.drum][0] : 0, v.size)]; }
-      for (const [ch, h] of hums) if (h.on && h.size > 0) { any = true; o[ch] = [Math.hypot(o[ch] ? o[ch][0] : 0, h.size)]; } return any ? o : null;
+      for (const [ch, h] of hums) if (h.on && h.size > 0) { any = true; o[ch] = [Math.hypot(o[ch] ? o[ch][0] : 0, h.size)]; }
+      for (const [ch, s] of seats) if (o[ch] && s.drum) o[ch][0] *= s.loud; return any ? o : null;
     },
     get count() { let n = 0; for (const p of plates.values()) if (p.on) for (let i = 0; i < p.n; i++) if (p.x[i]) n++; for (const v of voices) for (const q of v.P) if (q.live) n++; for (const v of taps) n += v.P.length; return n; }
   };

@@ -200,7 +200,7 @@ typedef struct {
   float *buf, g[COMBS], lp[COMBS], z[4][8][4]; double pole, P[NB], K[NB], G1[NB], W[NB], A[NB], loss[NB];
 } Plate;
 typedef struct { int from, mic, late; float g; } Path;
-typedef struct { int used, seated, gone, at, idle, np, no, nn, drum, way, goes, went; double slide; double taut, turn, left, right, near, carry, air, blend; float *a, *b; Path P[32], O[32], N[32]; Plate *plate; Hum *hum; } Piece;
+typedef struct { int used, seated, gone, at, idle, np, no, nn, drum, way, goes, went; double slide; double taut, turn, left, right, near, carry, air, blend, loud, loudTo; float *a, *b; Path P[32], O[32], N[32]; Plate *plate; Hum *hum; } Piece;
 typedef struct { double x, y, c, s, w0, a, d, e, g, delay, onset, w, f, big; float L, R, up, round; int begun, low; } Part;
 typedef struct { int id, n[4], dead, wires, bytes; Piece *seat, *drum; double t, off, release, glide, energy, choke, choked, loud, size, tune, tuneTo, main; Part *P; } Voice;
 typedef struct { double x, y, c, s, a; float L, R; int wait; } Tick;
@@ -249,7 +249,7 @@ OUT(piece) int get_piece(void) {
     for (int q = nv - 1; q >= 0; q--) if (voices[q]->seat == piece + i || voices[q]->drum == piece + i) endVoice(q);
     for (int q = nt - 1; q >= 0; q--) if (taps[q]->seat == piece + i) endTap(q); leave(k);
   }
-  blank(&piece[i], sizeof(Piece)); piece[i].used = 1; piece[i].turn = piece[i].left = piece[i].right = piece[i].near = piece[i].carry = piece[i].air = 1; piece[i].idle = LONG; return i;
+  blank(&piece[i], sizeof(Piece)); piece[i].used = 1; piece[i].turn = piece[i].left = piece[i].right = piece[i].near = piece[i].carry = piece[i].air = piece[i].loud = piece[i].loudTo = 1; piece[i].idle = LONG; return i;
 }
 static void sit(Piece *s) { if (s->seated) return; s->seated = 1; uint32_t n = (LONG + STEP) * 4; s->a = take(n); s->b = take(n); blank(s->a, n); blank(s->b, n); order[pieces++] = s - piece; }
 #ifndef NATIVE
@@ -268,6 +268,7 @@ OUT(place) void place(int i, int n, double left, double right, double near, doub
 OUT(mics) void mics(double close, double over, double room, double tail, double straight) { double t[5] = { close, over, room, tail, straight }; for (int i = 0; i < 5; i++) { faderTo[i] = t[i]; if (!mixed) fader[i] = t[i]; } mixed = 1; }
 OUT(ring) void set_ring(double x) { ringTo = x; }
 OUT(level) void set_level(double x) { level = x; }
+OUT(loud) void set_loud(int i, double x, int jump) { Piece *s = piece + i; if (!s->used) return; s->loudTo = x; if (jump) s->loud = x; if (s->plate) s->plate->levelTo = x; }
 
 /* ---------- Drums answering each other ---------- */
 OUT(hum) void set_hum(int i, int n) {                                /* box: f, a, L, R, up, round, n of each */
@@ -636,6 +637,7 @@ static int play(Piece *s) {
     const int d = s->drum; const v4 half = ALL((float)(.5 * s->air)); clearThin(d ? 4 : 2); for (int p = 0; p < POINTS; p++) { v4 l = thinQ[0][p], r = thinQ[1][p]; thin4[0][p] = ADD(thin4[0][p], l); thin4[1][p] = ADD(thin4[1][p], r); if (d) { v4 q = MUL(ADD(l, r), half); thin4[2][p] = ADD(thin4[2][p], q); thin4[3][p] = ADD(thin4[3][p], q); } } thinnedQ = 0;
   }
   if (thinned) { fillIn(thin4[0], busL); fillIn(thin4[1], busR); if (thinned > 2) { fillIn(thin4[2], above); fillIn(thin4[3], around); } thinned = 0; }
+  if (s->drum) { s->loud += (s->loudTo - s->loud) * .2; if (mag(s->loudTo - s->loud) < 1e-5) s->loud = s->loudTo; const v4 g = ALL((float)s->loud); for (int k = 0; k < STEP; k += 4) { SAVE(busL + k, MUL(LOAD(busL + k), g)); SAVE(busR + k, MUL(LOAD(busR + k), g)); SAVE(quickL + k, MUL(LOAD(quickL + k), g)); SAVE(quickR + k, MUL(LOAD(quickR + k), g)); SAVE(above + k, MUL(LOAD(above + k), g)); SAVE(around + k, MUL(LOAD(around + k), g)); } }
   if (any || s->idle < LONG) hear(s); return 1;
 }
 /* The outputs of single pieces: as in mixTo, but nothing is rounded off. Each is one channel in somebody's own mix, and has all the room above it that it needs. */
@@ -768,6 +770,7 @@ OUT(step) int step(void) { const int gone = kit(); echo(); return gone; }
 OUT(levels) int levels(void) {
   int any = 0; blank(what, sizeof what); for (int i = 0; i < pieces; i++) { int k = order[i]; Plate *p = piece[k].plate; heard[k][0] = 0; if (p && p->on) { what[k] = 1; any = 1; for (int b = 0; b < NB; b++) heard[k][b] = root(p->E[b]); } }
   for (int i = 0; i < nv; i++) { int k = voices[i]->drum - piece; double q = what[k] == 2 ? heard[k][0] : 0; heard[k][0] = root(q * q + voices[i]->size * voices[i]->size); what[k] = 2; any = 1; }
-  for (int i = 0; i < pieces; i++) { int k = order[i]; Hum *h = piece[k].hum; if (piece[k].gone || !h || !h->on || !(h->size > 0)) continue; double q = what[k] ? heard[k][0] : 0; heard[k][0] = root(q * q + h->size * h->size); what[k] = 2; any = 1; } return any;
+  for (int i = 0; i < pieces; i++) { int k = order[i]; Hum *h = piece[k].hum; if (piece[k].gone || !h || !h->on || !(h->size > 0)) continue; double q = what[k] ? heard[k][0] : 0; heard[k][0] = root(q * q + h->size * h->size); what[k] = 2; any = 1; }
+  for (int i = 0; i < pieces; i++) { int k = order[i]; if (what[k] == 2) heard[k][0] *= (float)piece[k].loud; } return any;
 }
 OUT(count) int count(void) { int n = 0; for (int i = 0; i < pieces; i++) { Plate *p = piece[order[i]].plate; if (p && p->on) { if (p->live >= 0) n += p->live; else for (int k = 0; k < p->n; k++) n += p->x[k] != 0; } } for (int i = 0; i < nv; i++) for (int g = 0; g < 4; g++) n += voices[i]->n[g]; for (int i = 0; i < nt; i++) n += taps[i]->n; return n; }

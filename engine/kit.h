@@ -26,7 +26,7 @@ struct Pair { double open = 0, level = 0, force = 0; int row = -1; };      /* ho
 enum Way { PLAIN, RIMSHOT, RIM, EDGE, BELL, HATS, HATS_EDGE, HATS_HALF, FOOT_DOWN, FOOT_SPLASH }; struct Lead { signed char row = -1; unsigned char way = PLAIN; };
 struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id = 0; };      /* id: no two are ever the same */
 struct Seen {                                                        /* one piece, as the sound sees it */
-  uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1, out = 0; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
+  uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1, out = 0; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, baseLevel = 0, open = 0;
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; std::shared_ptr<const std::vector<Step>> steps;
   float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0; uint64_t moves[2] = { 0, 0 };      /* moves: how many of the host's changes of where it is hit are in r and a already. See Player::aim */
   double main() const { return drum ? dm->mainF() : cm->main; }
