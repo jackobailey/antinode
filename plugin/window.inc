@@ -13,8 +13,8 @@ R"AN~(bHNCvQLp1Ighfh/8H4pHxPF6rG53IyLbDMrlkbF9rvtOdjCIuSSewZTNS0N6/DxmfB3TA+TB6V
    --s  one step (48 at 100%). Every block starts on a step and is a whole number of steps wide and tall, less one gap.
    --g  one gap (4 at 100%). One between any two blocks and round the edge; two inside a block, between its edge and what is in it; two above and below the name, and between the pads and the keys.
    --u  one pixel at 100%, for type and drawings. */
-:root{--page:#efefed;--body:#c5c7c5;--mod:#e4e5e3;--sel:#fff;--ink:#141414;--screen:#0c0c0d;--rest:#b1b4b2;--red:#e02a18;--strip:#0c0c0d;--key:#343638;--key-ink:#fff;--key-off:#74787a;--key-on:#fff;--key-on-ink:#111;--fader:#fff;--tip:#555857;color-scheme:light}
-:root[data-look=black]{--page:#2e3031;--body:#000;--mod:#1c1d1e;--sel:#343638;--ink:#f2f2f0;--screen:#050505;--rest:#4d5051;--red:#ff3a26;--strip:#c5c7c5;--key:#f4f4f2;--key-ink:#111;--key-off:#a3a6a5;--key-on:#111;--key-on-ink:#fff;--fader:#f2f2f0;--tip:#c3c5c5;color-scheme:dark}
+:root{--page:#efefed;--body:#c5c7c5;--mod:#e4e5e3;--sel:#fff;--ink:#141414;--screen:#0c0c0d;--rest:#b1b4b2;--red:#e02a18;--ghost:#3e84ce;--strip:#0c0c0d;--key:#343638;--key-ink:#fff;--key-off:#74787a;--key-on:#fff;--key-on-ink:#111;--fader:#fff;--tip:#555857;color-scheme:light}
+:root[data-look=black]{--page:#2e3031;--body:#000;--mod:#1c1d1e;--sel:#343638;--ink:#f2f2f0;--screen:#050505;--rest:#4d5051;--red:#ff3a26;--ghost:#7eb6ea;--strip:#c5c7c5;--key:#f4f4f2;--key-ink:#111;--key-off:#a3a6a5;--key-on:#111;--key-on-ink:#fff;--fader:#f2f2f0;--tip:#c3c5c5;color-scheme:dark}
 *{box-sizing:border-box}
 #win{--y:var(--s);--t:calc(9*var(--g))}
 [hidden]{display:none!important}
@@ -39,7 +39,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 .menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;transform:rotate(45deg)}
 #keys>*,#tabs>*{--drop:1;--r:10;--w:1;--h:1}
 #kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#reset{--c:8}#undo{--c:9;--w:1.5}#redo{--c:10.5;--w:1.5}#look{--c:18}#fold{--c:19}
-#tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4}
+#tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4;--w:1}#tabs>:nth-child(4){--c:5;--w:1}
 #fold .half{fill:currentColor}[data-fold] #fold .half{fill:none}
 .key[aria-pressed=true]{background:var(--key-on);color:var(--key-on-ink)}
 .key:active{transform:translate(0,calc(1*var(--u)))}
@@ -69,12 +69,65 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 .piece.muted canvas{opacity:.3}
 /* Which channels a piece comes out of, when each has its own. */
 .piece b,#roomout{position:absolute;right:calc(2*var(--g));bottom:calc(1*var(--g));font-weight:500;color:var(--tip)}#roomout{color:#c3c5c5}
-#lcd{--c:0;--r:0;--w:8;--h:3}
+#macroBar{position:absolute;left:calc(12*var(--s));top:var(--t);width:calc(8*var(--s) + var(--g));height:var(--y);display:grid;grid-template-columns:repeat(8,1fr);gap:var(--g);padding:0 var(--g) 0 var(--g);z-index:2}
+#macroBar .knob{position:relative;left:auto;top:auto;width:auto;height:calc(var(--y) - var(--g));--d:calc(0.52*var(--s))}
+#macroBar .knob span{font-size:calc(11*var(--u))}
+#macroBar .knob svg{top:calc(50% + 6*var(--u))}
+#lcd{--c:0;--r:1;--w:8;--h:2}#lcd.curve{cursor:crosshair}#)AN~",
+R"AN~(lcd.curve canvas{pointer-events:auto}
+#matrix{--c:0;--r:0;--w:12;--h:10;overflow:hidden;padding:calc(2*var(--g));background:var(--screen);color:#c3c5c5;display:flex;flex-direction:column}
+#macroList{flex:1;min-height:0;overflow:auto;scrollbar-width:none;-ms-overflow-style:none}
+#macroList::-webkit-scrollbar{width:0;height:0}
+#sources{flex:none;margin-top:var(--g);background:var(--body);color:var(--ink);border-radius:calc(2*var(--g));overflow:hidden}
+#sourcesBar{display:block;width:100%;border:0;background:var(--mod);color:var(--ink);font:inherit;text-align:left;padding:calc(1.2*var(--g)) calc(2*var(--g))}
+#sources.open #sourcesBody{max-height:calc(6.6*var(--y));overflow:auto;padding:var(--g);scrollbar-width:none;-ms-overflow-style:none}
+#sources.open #sourcesBody::-webkit-scrollbar{width:0;height:0}
+.srcGrid{display:grid;grid-template-columns:1.2fr 1.2fr 1.25fr 1.25fr;gap:var(--g)}
+.srcCard{background:var(--mod);border-radius:calc(2*var(--g));padding:calc(1.2*var(--g));display:flex;flex-direction:column;gap:var(--g);min-width:0}
+.srcCard>b{font-weight:600;padding:0 var(--g)}
+.srcCard canvas{position:relative;top:auto;right:auto;bottom:auto;left:auto;display:block;width:100%;height:calc(1.35*var(--y));border-radius:var(--g);background:var(--screen);touch-action:none;cursor:crosshair;pointer-events:auto}
+.srcCard[data-lfo] canvas{cursor:default;pointer-events:none;height:calc(1.05*var(--y))}
+.srcCard select{width:100%;min-width:0;height:calc(24*var(--u));border:0;border-radius:var(--g);background:var(--sel);color:var(--ink);font:inherit;padding:0 calc(2*var(--g))}
+.srcChecks{display:flex;align-items:center;gap:var(--g);min-width:0}
+.srcChecks label{display:flex;align-items:center;gap:calc(1.2*var(--g));flex:1;min-width:0;font-size:calc(11*var(--u));color:var(--tip);white-space:nowrap}
+.srcChecks input{width:calc(13*var(--u));height:calc(13*var(--u));margin:0;accent-color:var(--ink);flex:none}
+.srcKnobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g);min-width:0}
+.srcKnobs.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.srcKnob.cell.knob{position:relative;left:auto;top:auto;width:100%;height:calc(1.85*var(--y));background:none;--d:calc(.62*var(--s))}
+.srcCard[data-lfo] .srcKnob.cell.knob{height:calc(1.42*var(--y));--d:calc(.5*var(--s))}
+.srcKnob span{left:0;right:0;text-align:center;font-size:calc(11*var(--u))}
+.srcKnob svg{top:calc(50% + 2*var(--u))}
+.srcVal{position:absolute;left:0;right:0;bottom:0;text-align:center;font-weight:600;font-size:calc(11*var(--u));white-space:nowrap}
+#macroHead,#macroList .mapRow{display:grid;grid-template-columns:minmax(8em,1.4fr) auto minmax(12em,1.8fr) minmax(8em,2fr) auto;gap:calc(2*var(--g));align-items:center;width:100%}
+#macroHead{padding:var(--g) calc(2*var(--g));color:#8b8e8f;font-size:calc(12*var(--u))}
+#macroList .mapRow{padding:calc(1.2*var(--g)) calc(2*var(--g));border-radius:var(--g)}
+#macroList .mapRow .learn[aria-pressed=true]{background:var(--red);color:#fff}
+#macroList .mapRow select,#macroList .mapRow button{font:inherit;color:inherit}
+#macroList .mapRow select{min-width:0;width:100%;height:calc(28*var(--u));border:0;border-radius:var(--g);background:#1c1d1e;color:#fff;padding:0 calc(2*var(--g))}
+#macroList .mapRow .learn,#macroList .mapRow .drop{border:0;background:#2a2c2d;color:#fff;border-radius:var(--g);height:calc(28*var(--u));padding:0 calc(2*var(--g))}
+#macroList .mapRow .drop{width:calc(28*var(--u));padding:0;font-size:calc(16*var(--u));line-height:1}
+#macroList .mapAmt{display:flex;align-items:center;gap:calc(2*var(--g));min-width:0}
+#macroList .mapAmt input{appearance:none;flex:1;min-width:0;height:calc(26*var(--u));margin:0;cursor:pointer;background:linear-gradient(#c3c5c5,#c3c5c5) center/100% calc(3*var(--u)) no-repeat}
+#macroList .mapAmt input::-webkit-slider-thumb{-webkit-appearance:none;width:calc(12*var(--u));height:calc(26*var(--u));border-radius:calc(3*var(--u));background:#fff;border:calc(1.4*var(--u)) solid #c3c5c5}
+#macroList .mapAmt input::-moz-range-thumb{box-sizing:border-box;width:calc(12*var(--u));height:calc(26*var(--u));border-radius:calc(3*var(--u));background:#fff;border:calc(1.4*var(--u)) solid #c3c5c5}
+#macroList .mapAmt b{font-weight:600;min-width:calc(52*var(--u));text-align:right;white-space:nowrap}
+#macroList > span{display:block;padding:calc(2*var(--g));color:#8b8e8f}
+[data-macros] #matrix{--c:0;--r:1;--w:20;--h:9;padding-top:calc(2*var(--g));z-index:1}
+[data-macros] #sources{pointer-events:auto}
+[data-macros] #macroBar{left:0;width:calc(20*var(--s) + var(--g));transform:none}
+[data-macros] #lcd,[data-macros] #size,[data-macros] #knobs,[data-macros] #master{display:none}
+[data-macros] #panel{pointer-events:none}[data-macros] #tabs,[data-macros] #mapMenu{pointer-events:auto}
+#mapMenu{position:absolute;z-index:6;min-width:calc(4*var(--s));padding:var(--g);background:var(--mod);border-radius:calc(2*var(--g));box-shadow:0 0 0 1px var(--ink)}
+#mapMenu button{display:block;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:calc(1*var(--g)) calc(2*var(--g));border-radius:var(--g)}
+#mapMenu button:hover,#mapMenu button:focus-visible{background:var(--sel)}
+.knob.mapped::before,#size.mapped::before{content:'';position:absolute;left:calc(2*var(--g));bottom:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--red)}
+.knob .ghost{fill:var(--ghost);stroke:none;opacity:.78}
+.knob:not(.mapped) .ghost{display:none}
+#size i{position:absolute;width:calc(12*var(--u));height:calc(26*var(--u));margin:calc(-13*var(--u)) 0 0 calc(-6*var(--u));border-radius:calc(3*var(--u));border:0;background:var(--ghost);opacity:.72;pointer-events:none;box-sizing:border-box}
 #size{--c:0;--r:3;--w:8;--h:1;display:flex;align-items:center;gap:calc(3*var(--g));padding:0 calc(2*var(--g))}
 #size b{font-weight:600;min-width:calc(62*var(--u));text-align:right;white-space:nowrap}
 #sizer{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:calc(26*var(--u));margin:0;cursor:pointer;background:linear-gradient(var(--ink),var(--ink)) center/100% calc(3*var(--u)) no-repeat}
-#sizer::-webkit-slider-thumb{-webkit-appearance:none;width:calc(12*var(--u));height:calc(26*var(--u));border-radius:calc(3*var(--u)AN~",
-R"AN~());background:var(--fader);border:calc(1.4*var(--u)) solid var(--ink)}
+#sizer::-webkit-slider-thumb{-webkit-appearance:none;width:calc(12*var(--u));height:calc(26*var(--u));border-radius:calc(3*var(--u));background:var(--fader);border:calc(1.4*var(--u)) solid var(--ink)}
 #sizer::-moz-range-thumb{box-sizing:border-box;width:calc(12*var(--u));height:calc(26*var(--u));border-radius:calc(3*var(--u));background:var(--fader);border:calc(1.4*var(--u)) solid var(--ink)}
 .knob{--d:calc(1.5*var(--s) - 5*var(--g));cursor:ns-resize;touch-action:none;display:block}
 /* A name at the top and a knob below it, the same size on every page (--d, 52 at 100%): with its ring it leaves two gaps either side in the narrowest block, a step and a half wide. What it is set to shows on the display. */
@@ -91,12 +144,13 @@ R"AN~());background:var(--fader);border:calc(1.4*var(--u)) solid var(--ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :focus-visible,.pick:has(select:focus-visible){outline:3px solid var(--red);outline-offset:1px}#frame .piece:focus-visible,#frame .knob:focus-visible,#frame .lamp:focus-visible{outline-offset:-3px}
 /* Folded, only the kit is left. The last two keys take the places of undo and redo. */
-[data-fold] #win{width:calc(12*var(--s) + var(--g))}[data-fold] #panel,[data-fold] #undo,[data-fold] #redo{display:none}[data-fold] #look{--c:9;--w:1.5}[data-fold] #fold{--c:10.5;--w:1.5}
+[data-fold] #win{width:calc(12*var(--s) + var(--g))}[data-fold] #panel,[data-fold] #undo,[data-fold] #redo,[data-fold] #macroBar{display:none}[data-fold] #look{--c:9;--w:1.5}[data-fold] #fold{--c:10.5;--w:1.5}
 /* Too narrow for one window: the kit on top, its settings underneath, each filling the width. */
 [data-stack] body{display:block}[data-stack] #frame{margin:0}[data-stack] #grip,[data-stack] #fold,[data-stack] #tips:not(.fail){display:none}
 /* --z is a step in the settings, which are eight steps across the same width that holds twelve for the kit. The gap is the same in both. --kh is the height of the kit with its keys. */
 [data-stack] #win{--kh:calc(11.5*var(--s) + 10*var(--g));width:100%;height:auto;overflow:visible;background:var(--body);font-size:calc(14.5*var(--u))}
 [data-stack] #kit{position:relative;top:auto;right:auto;bottom:auto;left:auto;height:var(--kh)}[data-stack] #win::before{bottom:auto;height:calc(1.5*var(--s) + var(--g))}[data-stack] #panel,[data-stack] #look{--u:var(--v);--s:var(--z);--y:calc(.875*var(--z))}[data-stack] #panel{--t:var(--g);position:relative;left:0;width:100%;height:calc(11*var(--y) + 2*var(--g));font-size:calc(13*var(--u));line-height:calc(16*var(--u))}
+[data-stack] #macroBar{left:0;width:100%}[data-stack][data-macros] #matrix{--w:12}
 [data-stack] #keys>*,[data-stack] #naming>*{--h:1.5}[data-stack] .who{min-width:calc(16*var(--g))}[data-stack] .mic{width:calc(66*var(--u));height:calc(66*var(--u));margin:calc(-33*var(--u))}
 [data-stack] #keys>#look{--c:6;--w:2;--h:1;--t:calc(var(--kh) + var(--g))}
 /* A smaller field makes a phone zoom in on it. */
@@ -114,7 +168,8 @@ body{display:block;min-height:0}
 #win,#win *{-webkit-user-select:none;user-select:none}#kitname{-webkit-user-select:text!important;user-select:text!important}
 /* The corner that resizes it, in the gap outside the last key's round corner. */
 #grip{right:0;bottom:0;width:calc(4*var(--g));height:calc(4*var(--g));background:none;z-index:3}
-#grip::after{content:'';position:absolute;right:calc(.45*var(--g));bottom:calc(.45*var(--g));width:calc(1.5*var(--g));height:calc(1.5*var(--g));border:solid var(--key-off);border-width:0 calc(1.5*var(--u)) calc(1.5*var(--u)) 0;border-radius:0 0 calc(1.2*var(--g)) 0}
+#grip::after{content:'';position:absolute;right:calc(.45*var(--g));bottom:calc(.45*var(--g));width:calc(1.5*var(--g));height:calc(1.5*var(--g));border:solid var(--)AN~",
+R"AN~(key-off);border-width:0 calc(1.5*var(--u)) calc(1.5*var(--u)) 0;border-radius:0 0 calc(1.2*var(--g)) 0}
 #grip:hover::after{border-color:var(--fader)}[data-look=pale] #grip:hover::after{border-color:#fff}
 .sr{top:0;left:0;margin:0}
 </style>
@@ -129,14 +184,21 @@ body{display:block;min-height:0}
       <div class="cell screen" id="floor"><canvas aria-hidden="true"></canvas><b id="roomout"></b><div id="mics"><button class="mic" aria-label="Left overhead mic. Arrow keys move it."></button><button class="mic" aria-label="Right overhead mic. Arrow keys move it."></button><button class="mic far" aria-label="Left room mic. Arrow keys move it."></button><button class="mic far" aria-label="Right room mic. Arrow keys move it."></button></div></div>
       <label class="who pick" id="way"><span></span><select aria-label="Outputs"><option value="">one mix</option><option value="apart">separate outputs</option></select></label>
     </div>
+    <div class="cell" id="matrix" hidden>
+      <div id="macroHead"><span>source</span><span></span><span>amount</span><span>destination</span><span></span></div>
+      <div id="macroList"></div>
+      <div id="sources"><button type="button" id="sourcesBar" aria-expanded="false">sources</button><div id="sourcesBody" hidden></div></div>
+    </div>
+    <div id="macroBar" role="group" aria-label="Macros"></div>
   </section>
   <section id="panel" aria-label="Settings">
     <div class="cell screen" id="lcd" role="img"><canvas></canvas></div>
-    <label class="cell" id="size"><span></span><input type="range" min="0" max="1000" id="sizer"><b></b></label>
+    <label class="cell" id="size"><span></span><input type="range" min="0" max="1000" id="sizer"><b></b><i hidden></i></label>
     <div id="knobs"></div>
     <div id="master" role="group" aria-label="Whole kit"></div>
-    <div id="tabs"><button class="cell key" data-tab="sound">sound</button><button class="cell key" data-tab="patterns">nodes</button><button class="cell key" data-tab="room">room</button></div>
+    <div id="tabs"><button class="cell key" data-tab="sound">sound</button><button class="cell key" data-tab="patterns">nodes</button><button class="cell key" data-tab="room">room</button><button class="cell key" data-tab="maps">maps</button></div>
   </section>
+  <div id="mapMenu" hidden></div>
   <!-- Every button is on one row along the bottom: the kit, the chosen piece, then undo. The tabs above and the last two keys finish it. -->
   <div id="keys">
     <label class="cell key pick menu" id="kits"><span></span><select id="kitpick" aria-label="Kit"></select></label>
@@ -942,7 +1004,10 @@ function newRow(kind, t, extra = {}) {
   const w = { id: uid++, kind, sound: { ...stock(kind, t), ...copy(extra.sound || {}) }, spot: { ...(extra.spot || { r: TYPES[kind][t].hit, a: .7 }) }, level: extra.level ?? (kind === 'drum' ? .9 : .55), mute: !!extra.mute, note: extra.note, seat: extra.seat };      // seat: which pad of the window it sits on, once it has been given one
   w.from = extra.from ? copy(extra.from) : { sound: copy(w.sound), level: w.level }; w.model = build(kind, w.sound); return w;
 }
-const Q = { kit: 'rock', own: null, edited: false, sel: 0, rows: [] };      // own: the player's saved kit on the pads, as { id, name, room, spill }, or null for one of the built-in ones
+const MACROS = 8, LFOS = 2, ADSRS = 2, emptyMacro = i => ({ name: 'Macro ' + (i + 1), value: 0 });
+const emptyLfo = () => ({ sync: false, retrig: false, rate: 1, shape: 'sine', morph: 0 }), emptyAdsr = () => ({ a: .001, d: .12, s: .7, r: .25 });
+const Q = { kit: 'rock', own: null, edited: false, sel: 0, rows: [], macros: Array.from({ length: MACROS }, (_, i) => emptyMacro(i)), maps: [], lfos: [emptyLfo(), emptyLfo()], adsrs: [] };      // own: the player's saved kit on the pads, as { id, name, room, spill }, or null for one of the built-in ones. macros, maps and sources belong to the song, not the kit
+const adsrsNow = () => Q.rows.map(w => { const had = Q.adsrs.find(o => o.ch === w.id); return had ? { ch: w.id, env: [0, 1].map(i => ({ ...emptyAdsr(), ...(had.env?.[i] || {}) })) } : { ch: w.id, env: [emptyAdsr(), emptyAdsr()] }; });
 const row = () => Q.rows[Q.sel];
 const channel = w => w.id + ':' + w.sound[w.kind];               // the name the engine knows this row's drum or cymbal by
 const tuning = s => JSON.stringify(FIELDS.drum.filter(k => k !== 'force').map(k => s[k]));
@@ -974,11 +1039,11 @@ async function openSound() {
   if (ok) {
     const node = new AudioWorkletNode(ctx, 'sine-bank', { numberOfInputs: 0, outputChannelCount: [basic ? 3 : 2], processorOptions: { fast, far: Math.max(.03, 2 * (ctx.baseLatency || 0) + .01) } });      // far: how late, in seconds, is late enough to hear
     wire(node); port = m => node.port.postMessage(m, m.type === 'echo' ? [m.l.buffer, m.r.buffer] : []);
-    node.port.onmessage = e => { if (e.data === 'plain') { if (!basic) { basic = true; reopen(); } return; } if (e.data === 'late') return late(); heard = e.data || {}; if (e.data) wakeFrame(); else doze(); };
+    node.port.onm)AN~",
+R"AN~(essage = e => { if (e.data === 'plain') { if (!basic) { basic = true; reopen(); } return; } if (e.data === 'late') return late(); heard = e.data || {}; if (e.data) wakeFrame(); else doze(); };
   } else {                                                     // same oscillators, run on the page instead
     let bank; try { bank = basic ? sineBank(ctx.sampleRate) : fastBank(ctx.sampleRate, fast); } catch { basic = true; bank = sineBank(ctx.sampleRate); } const node = ctx.createScriptProcessor(512 << spare, 0, basic ? 3 : 2);
-    node.onaudioprocess = e => { bank.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.playbackTime, ba)AN~",
-R"AN~(sic ? e.outputBuffer.getChannelData(2) : null); const l = bank.levels(), was = heard; heard = l || {}; if (l) wakeFrame(); else if (Object.keys(was).length) doze(); };
+    node.onaudioprocess = e => { bank.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.playbackTime, basic ? e.outputBuffer.getChannelData(2) : null); const l = bank.levels(), was = heard; heard = l || {}; if (l) wakeFrame(); else if (Object.keys(was).length) doze(); };
     wire(node); port = m => bank.message(m); window.__node = node;
   }
   window.__sound = { mode: ok ? 'worklet' : 'page', plain: basic, ctx, bus, out }; watched = null; opened = performance.now();
@@ -1028,7 +1093,7 @@ function placeKit() {
     if (!same.has(twin)) { const k = many[t] = (many[t] ?? -1) + 1; const side = x + k * (drum ? .4 : .9) * (x > .5 && !drum ? -1 : 1); same.set(twin, [k ? clamp(side, house.x0 + .15, house.x1 - .15) : x, y, z]); }
     w.at = same.get(twin); const key = now + w.at; if (seated.get(ch) === key) continue; seated.set(ch, key);
     const turn = (1 + RM.sideOf(t, w.at[0], drum)) * Math.PI / 4;
-    send({ type: 'place', ch, paths: RM.paths(house, spots, w.at, drum), left: Math.SQRT2 * Math.cos(turn), right: Math.SQRT2 * Math.sin(turn), near: drum ? 1 : RM.SPILL[t], carry: RM.CARRY[t], air: RM.AIR_OF[t] ?? 1, blend: RM.BLEND[t] ?? 0 });
+    send({ type: 'place', ch, paths: RM.paths(house, spots, w.at, drum), left: Math.SQRT2 * Math.cos(turn), right: Math.SQRT2 * Math.sin(turn), near: drum ? 1 : RM.SPILL[t], carry: RM.CARRY[t], air: RM.AIR_OF[t] ?? 1, blend: RM.BLEND[t] ?? 0 }); send({ type: 'loud', ch, level: w.level, jump: 1 });
   }
 }
 /* Drums setting each other ringing. Each different drum in the kit has a hum of its own; rows that play the very same drum share one, and a muted row stays silent.
@@ -1040,8 +1105,8 @@ function stirOthers(w, parts) {
   for (const [k, v] of kit) {
     const ch = channel(v); if (k === me) { twin = ch; continue; } if (v.mute || !(v.level > 0)) continue;
     let q = listeners.get(v.model); if (!q) listeners.set(v.model, q = M.answerer(v.model));
-    const quick = Math.max(0, 6.91 / v.sound.release - 6.91 / 6), list = q.map(y => ({ ...y, alpha: y.alpha / v.sound.decay + quick })), sign = v.level + '|' + v.sound.decay + '|' + v.sound.release;      // a hand-muted drum hums only briefly
-    if (v.hums !== v.model || v.humSign !== sign) { const get = fn => Float64Array.from(list, fn); send({ type: 'hum', ch, f: get(y => y.f), a: get(y => y.alpha), L: get(y => y.L * v.level), R: get(y => y.R * v.level), up: get(y => y.up * v.level), round: get(y => y.round * v.level) }); v.hums = v.model; v.humSign = sign; }
+    const quick = Math.max(0, 6.91 / v.sound.release - 6.91 / 6), list = q.map(y => ({ ...y, alpha: y.alpha / v.sound.decay + quick })), sign = v.sound.decay + '|' + v.sound.release;      // a hand-muted drum hums only briefly
+    if (v.hums !== v.model || v.humSign !== sign) { const get = fn => Float64Array.from(list, fn); send({ type: 'hum', ch, f: get(y => y.f), a: get(y => y.alpha), L: get(y => y.L), R: get(y => y.R), up: get(y => y.up), round: get(y => y.round) }); v.hums = v.model; v.humSign = sign; }
     stir.push([ch, M.answers(w.model, parts, list, M.gapOf(typeOf(w), typeOf(v))).map(x => x * how)]);
   }
   return { stir, twin };
@@ -1056,14 +1121,14 @@ function sound(w, id, r, a, force, o = {}) {
   if (w.kind === 'drum') {
     if (!seated.has(ch)) placeKit(); const hit = M.strike(w.model, { r, angle: a, force });
     const root = Math.sqrt(s.decay); for (const q of hit.parts) q.alpha /= q.kind <= 1 ? s.decay : root;
-    send({ type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, w.level), release: s.release, glide: hit.glide, hold: hit.hold, main: w.model.main.f });
+    send({ type: 'loud', ch, level: w.level, jump: 1 }); send({ type: 'hit', ch, drum: ch, id, at, gate, parts: M.pack(hit.parts, 1), release: s.release, glide: hit.glide, hold: hit.hold, main: w.model.main.f });
     return { id, w, force, hit };
   }
   if (w.sent !== w.model) sendCymbal(w);
   const hit = C.strike(w.model, { r: Math.min(r, 1), angle: a, force });
   // All the hi-hats in the kit are one pair of cymbals, so a closed stroke stops an open one.
   if (s.cymbal === 'hat') for (const v of Q.rows) if (v !== w && v.sound.cymbal === 'hat' && v.sent) send({ type: 'damp', ch: channel(v), at, rate: 45 * Math.pow(1 - s.open, 3) });
-  send({ type: 'strike', ch, id, at, gate, amp: hit.amp, E: hit.E, keep: hit.keep, level: w.level });
+  send({ type: 'loud', ch, level: w.level }); send({ type: 'strike', ch, id, at, gate, amp: hit.amp, E: hit.E, keep: hit.keep, level: w.level });
   send({ type: 'tap', ch, at, parts: M.packTap(hit.tap, w.level) });
   return { id, w, force, hit };
 }
@@ -1095,7 +1160,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) rest(
 let warming = 0;
 function warm() {
   clearTimeout(warming); const left = [...Q.rows], next = () => {
-    const w = left.shift(); if (!w) return; warming = setTimeout(next, 25); if (!Q.rows.includes(w)) return; const at = { r: w.spot.r, angle: w.spot.a, force: w.sound.force };
+    const w = left.shift(); if (!w) retu)AN~",
+R"AN~(rn; warming = setTimeout(next, 25); if (!Q.rows.includes(w)) return; const at = { r: w.spot.r, angle: w.spot.a, force: w.sound.force };
     if (w.kind === 'drum') M.strike(w.model, at); else { C.strike(w.model, { ...at, r: Math.min(at.r, 1) }); if (w.sent !== w.model) sendCymbal(w); }
   }; warming = setTimeout(next, 300);
 }
@@ -1104,8 +1170,7 @@ const letGo = id => send({ type: 'release', id });
 /* Hit a row: r is how far out from the middle, 1 being the edge, and a is the direction. A muted row makes no sound. */
 function hit(w, r, a, o = {}) {
   wake(); w.spot = { r, a }; const f = o.force || w.sound.force, force = clamp(f * (.96 + .08 * Math.random()), .02, Math.max(1, f)); if (w.mute) return null;
-  const h = sound(w, nextId++, r, a, force); if (!o.hol)AN~",
-R"AN~(d) setTimeout(() => letGo(h.id), 90); return h;
+  const h = sound(w, nextId++, r, a, force); if (!o.hold) setTimeout(() => letGo(h.id), 90); return h;
 }
 /* How strongly a row is sounding now, 0 to 1. */
 const ringing = w => { const l = heard[channel(w)]; return !l ? 0 : w.kind === 'drum' ? clamp((20 * Math.log10(l[0] / (w.level || 1) + 1e-6) + 64) / 58, 0, 1) : clamp((10 * Math.log10(l.reduce((s, v) => s + v * v, 0) + 1e-12) + 62) / 50, 0, 1); };
@@ -1117,6 +1182,7 @@ function rebuild(w, resized) {
   else if (resized) send({ type: 'tune', ch: channel(w), main: w.model.main });            // glide what is ringing; the new set of sines goes out with the next hit
   else if (w.sent) sendCymbal(w);
 }
+function hearLevel(w) { send({ type: 'loud', ch: channel(w), level: w.level }); }
 function set(w, key, v) { w.sound[key] = v; rebuild(w, key === 'size' || key === 'thick'); }
 function setPart(w, i, v) { w.sound[w.kind === 'drum' ? 'levels' : 'bands'][i] = v; rebuild(w); }
 function setKit(key, v) { S[key] = v; if (key === 'volume') setLevels(); else if (key === 'ring') setRing(); else if (key === 'space' || key === 'walls' || key === 'ceiling') setRoom(true); else setMics(); }
@@ -1125,7 +1191,7 @@ function resetRoom() { Object.assign(S, home()); setMics(); setRoom(true); }
 function become(w, kind, t) {                                    // turn one piece into any other, on the same pad. A drum that becomes a cymbal, or the other way round, takes a new level too
   drop(channel(w)); const n = newRow(kind, t); if (kind !== w.kind) w.level = n.level; Object.assign(w, { kind, sound: n.sound, spot: n.spot, from: n.from, model: n.model, sent: null }); w.note = freeNote(w, Q.rows); placeKit();
 }
-function reset(w) { const t = typeOf(w); drop(channel(w)); w.sound = copy(w.from.sound); w.level = w.from.level; w.sent = null; w.spot = { r: TYPES[w.kind][t].hit, a: .7 }; rebuild(w); placeKit(); }
+function reset(w) { const t = typeOf(w); drop(channel(w)); w.sound = copy(w.from.sound); w.level = w.from.level; w.sent = null; w.spot = { r: TYPES[w.kind][t].hit, a: .7 }; rebuild(w); placeKit(); hearLevel(w); }
 const hasRoom = () => Q.rows.length < MOST, reseat = () => { for (const w of Q.rows) w.seat = undefined; };
 function add(kind, t) {
   if (!hasRoom()) return; const w = newRow(kind, t), at = kind === 'drum' ? Q.rows.filter(v => v.kind === 'drum').length : Q.rows.length;
@@ -1145,7 +1211,7 @@ const preset = name => copy({ format: 'antinode-kit', version: 1, name, spill: S
 function loadOwn({ id, name, kit }) { const rows = readRows(kit?.rows); if (!rows.length) return null; Q.own = { id, name, room: readRoom(kit.room, { ...HOUSE(), room: .18 }), spill: S.ring = num(kit.spill, 0, 3, 0) }; setRing(); return settle(rows); }
 /* What is on the pads has just been saved: from now on, Reset goes back to this. */
 function saved(id, name) { Q.own = { id, name, room: roomNow(), spill: S.ring }; Q.edited = false; for (const w of Q.rows) w.from = { sound: copy(w.sound), level: w.level }; }
-const state = () => copy({ ...S, kit: Q.kit, own: Q.own, edited: Q.edited, sel: Q.sel, rows: Q.rows.map(({ kind, sound, spot, level, mute, note, from, seat }) => ({ kind, sound, spot, level, mute, note, from, seat })) });
+const state = () => copy({ ...S, kit: Q.kit, own: Q.own, edited: Q.edited, sel: Q.sel, macros: Q.macros, maps: Q.maps, lfos: Q.lfos, adsrs: adsrsNow(), rows: Q.rows.map(({ kind, sound, spot, level, mute, note, from, seat }) => ({ kind, sound, spot, level, mute, note, from, seat })) });
 /* Take in a saved kit, keeping only what makes sense. */
 const fits = (kind, t, o) => { const s = stock(kind, t); for (const k of FIELDS[kind]) { const v = o?.[k]; if (k !== kind && typeof v === typeof s[k] && (typeof v !== 'number' || isFinite(v)) && (!Array.isArray(s[k]) || (Array.isArray(v) && v.length === s[k].length && v.every(x => typeof x === 'number' && isFinite(x))))) s[k] = copy(v); } return s; };
 const readRows = list => { const rows = (Array.isArray(list) ? list : []).filter(w => TYPES[w?.kind]?.[w.sound?.[w.kind]]).slice(0, MOST).map(w => { const t = w.sound[w.kind], sound = fits(w.kind, t, w.sound), level = num(w.level, 0, 1.5, .9);
@@ -1156,11 +1222,17 @@ function restore(d) {
   Object.assign(S, readRoom(d, S)); S.ring = num(d.ring, 0, 3, S.ring); S.volume = num(d.volume, 0, 1, S.volume); S.apart = !!d.apart;
   Q.own = typeof d.own?.id === 'string' && typeof d.own.name === 'string' ? { id: d.own.id, name: d.own.name.slice(0, 40), room: readRoom(d.own.room, { ...HOUSE(), room: .18 }), spill: num(d.own.spill, 0, 3, 0) } : null;
   Q.kit = BEATS[d.kit] ? d.kit : 'rock'; Q.edited = !!d.edited; use(rows, num(d.sel, 0, 99, -1) | 0);
+  Q.macros = Array.from({ length: MACROS }, (_, i) => { const m = Array.isArray(d.macros) ? d.macros[i] : null, o = emptyMacro(i); if (!m || typeof m !== 'object') return o; o.name = typeof m.name === 'string' && m.name ? m.name.slice(0, 15) : o.name; o.value = num(m.value, 0, 1, 0); return o; });
+  const srcOf = (inn, i) => { const kind = typeof inn?.kind === 'string' ? inn.kind : '', id = num(inn?.id, 0, 4096, 0) | 0; if (kind === 'cc' || kind === 'at' || kind === 'bend' || kind === 'vel' || kind === 'poly' || kind === 'lfo' || kind === 'adsr' || kind === 'rand') { const s = { kind, id: kind === 'lfo' ? clamp(id, 0, LFOS - 1) | 0 : kind === 'adsr' ? clamp(id, 0, ADSRS - 1) | 0 : kind === 'rand' ? 0 : id }; if (inn.body) s.body = inn.body; return s; } return { kind: 'macro', id: kind === 'macro' ? clamp(id, 0, MACROS - 1) | 0 : i }; };
+  const curveAmt = c => Array.isArray(c) && c.length >= 2 ? clamp(num(c[c.length - 1]?.[1], -1, 1, 1) - num(c[0]?.[1], -1, 1, 0), -1, 1) : 1;
+  Q.maps = Array.isArray(d.maps) ? d.maps.slice(0, 128).map(x => ({ src: srcOf(x?.src || x?.in, 0), knob: num(x?.knob, -1, 4200, -1) | 0, amount: num(x?.amount, -1, 1, 1) })).filter(x => x.knob >= 0) : (Array.isArray(d.macros) ? d.macros : []).flatMap((m, i) => (Array.isArray(m?.outs) ? m.outs : []).map(x => ({ src: srcOf(m.in, i), knob: num(x?.knob, -1, 4200, -1) | 0, amount: typeof x?.amount === 'number' ? num(x.amount, -1, 1, 1) : curveAmt(x?.curve) }))).filter(x => x.knob >= 0).slice(0, 128);
+  Q.lfos = [0, 1].map(i => { const o = Array.isArray(d.lfos) ? d.lfos[i] : null, z = emptyLfo(); if (!o || typeof o !== 'object') return z; z.sync = !!o.sync; z.retrig = !!o.retrig; z.morph = num(o.morph, -1, 1, 0); z.shape = ['sine', 'triangle', 'saw', 'down', 'square', 'random', 'glider'].includes(o.shape) ? o.shape : 'sine'; z.rate = z.sync ? num(o.rate, 0, 7, 2) : num(o.rate, .05, 20, 1); return z; });
+  Q.adsrs = Array.isArray(d.adsrs) ? d.adsrs.map(o => ({ ch: num(o?.ch, 0, 1e15, 0), env: [0, 1].map(i => { const e = o?.env?.[i] || {}, z = emptyAdsr(); z.a = num(e.a, .001, 8, z.a); z.d = num(e.d, .001, 8, z.d); z.s = num(e.s, 0, 1, z.s); z.r = num(e.r, .001, 8, z.r); return z; }) })).filter(o => o.ch) : [];
   setMics(); setRing(); setLevels(); setRoom(true); return true;
 }
 const start = () => { setMics(); setRing(); setInterval(keepUp, 3000); return openSound(); };
 
-const api = { newId: () => uid++, sawId: n => { if (n >= uid) uid = n + 1; }, reseat: () => { seated.clear(); placeKit(); }, M, C, RM, home, outs, S, Q, TYPES, KINDS, MOST, row, typeOf, hit, letGo, ringing, set, setPart, setKit, moveMic, resetRoom, become, reset, add, remove, hasRoom, loadKit, loadOwn, preset, saved, state, restore, start, wake, channel, onsound: null, get house() { return house; }, get spots() { return spots; } };
+const api = { newId: () => uid++, sawId: n => { if (n >= uid) uid = n + 1; }, reseat: () => { seated.clear(); placeKit(); }, M, C, RM, home, outs, S, Q, TYPES, KINDS, MOST, MACROS, LFOS, ADSRS, row, typeOf, hit, letGo, ringing, set, setPart, setKit, moveMic, resetRoom, become, reset, add, remove, hasRoom, loadKit, loadOwn, preset, saved, state, restore, start, wake, channel, adsrsNow, hearLevel, onsound: null, get house() { return house; }, get spots() { return spots; } };
 return api;
 })();
 
@@ -1179,7 +1251,8 @@ window.Library = (() => {
 'use strict';
 const KEY = 'nodal-drum-kits', LONGEST = 15, copy = v => JSON.parse(JSON.stringify(v));      // fifteen letters is what the display holds
 /* A name as it is kept: one line, no invisible characters, and empty unless there is something in it to see. */
-const clean = s => { s = [...String(s ?? '').replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, ' ').trimStart()].slice(0, LONGEST).join('').trimEnd(); return /[\p{L}\p{N}\p{P}\p{S}]/u.test(s) ? s : ''; }, same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const clean = s => { s = [...String(s ?? '').replace(/[\u200b\u200e\u200f\u202a-\u202e\u2)AN~",
+R"AN~(060-\u2069\ufeff]/g, '').replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, ' ').trimStart()].slice(0, LONGEST).join('').trimEnd(); return /[\p{L}\p{N}\p{P}\p{S}]/u.test(s) ? s : ''; }, same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const good = r => r && typeof r.id === 'string' && /^[\w-]{1,60}$/.test(r.id) && clean(r.name) && Array.isArray(r.kit?.rows) && r.kit.rows.length ? { id: r.id, name: clean(r.name), at: +r.at || 0, sent: !!r.sent, kit: r.kit } : null;
 let kits = [], gone = [], shelf = null, told = () => {};               // gone: deleted here, but not yet in the database. shelf: the player's part of the database, once it answers
 
@@ -1215,8 +1288,7 @@ const ready = (async () => {
 })().catch(() => false);
 
 const list = () => [...kits].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-const get = id => kits.find(r => r.id === id), named = name )AN~",
-R"AN~(=> { name = clean(name); return kits.find(r => same(r.name, name)); };
+const get = id => kits.find(r => r.id === id), named = name => { name = clean(name); return kits.find(r => same(r.name, name)); };
 /* Save a kit under a name, over the one with this id if there is one. Says where it ended up: 'account', 'browser' or, if neither would take it, 'nowhere', and then nothing has changed. */
 function save(name, kit, id) {
   const old = id && get(id), r = { id: old ? id : 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: clean(name), at: Math.max(Date.now(), (old?.at || 0) + 1), sent: false, kit: { ...copy(kit), name: clean(name) } };
@@ -1278,10 +1350,12 @@ const byKeys = el => { try { return el.matches(':focus-visible'); } catch { retu
 const L = window.Library, field = $('kitname'); let naming = null;      // the player's own kits, and what is going on while one is being named
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), KEY = 'nodal-drum-window';      // from its first name, and it stays: it is where people's kits and settings already are
 const INKS = {
-  pale: { ink: '#141414', rest: '#b1b4b2', screen: '#0c0c0d', edge: '#0c0c0d', lit: '#ffffff', unlit: '#353637', metal: '#f7f7f5', hole: '#232425', rim: '#8f9291', red: '#e02a18', a: '#ffffff', b: '#e02a18', c: '#161617', d: '#9da09f', line: '#161617' },
-  black: { ink: '#f2f2f0', rest: '#4d5051', screen: '#050505', edge: '#4a4c4e', lit: '#ffffff', unlit: '#333436', metal: '#c3c5c5', hole: '#0c0c0d', rim: '#8b8e8f', red: '#ff3a26', a: '#f2f2f0', b: '#ff3a26', c: '#050505', d: '#7c7f80', line: '#7c7f80' }
+  pale: { ink: '#141414', rest: '#b1b4b2', screen: '#0c0c0d', edge: '#0c0c0d', lit: '#ffffff', unlit: '#353637', metal: '#f7f7f5', hole: '#232425', rim: '#8f9291', red: '#e02a18', ghost: 'rgba(62,132,206,.72)', a: '#ffffff', b: '#e02a18', c: '#161617', d: '#9da09f', line: '#161617' },
+  black: { ink: '#f2f2f0', rest: '#4d5051', screen: '#050505', edge: '#4a4c4e', lit: '#ffffff', unlit: '#333436', metal: '#c3c5c5', hole: '#0c0c0d', rim: '#8b8e8f', red: '#ff3a26', ghost: 'rgba(126,182,234,.78)', a: '#f2f2f0', b: '#ff3a26', c: '#050505', d: '#7c7f80', line: '#7c7f80' }
 };
 const view = { look: 'pale', fold: false, zoom: 1, tab: 'sound' }; let T = INKS.pale, u = 1, u2 = 1;      // u: screen pixels per pixel at 100%, in the kit and in the settings
+let macroAt = 0, learnAt = -1, liveMacros = null, mapKnob = -1;
+const mapsOn = () => view.tab === 'maps' || view.tab === 'macros';
 
 /* ---------- Words and numbers ---------- */
 const tenths = v => (Math.floor(v * 10 + .5 + 1e-6) / 10).toFixed(1);      // as Kit::words does it for the host. A half is rounded up even if the computer has it as a hair less
@@ -1294,7 +1368,8 @@ const rings = w => 6.91 / (drum(w) ? w.model.main.alpha / w.sound.decay : w.mode
 /* Knobs. The word on a block is always a single word. Where that is short for something (close mics, room mics), the display gives the full name. The colour of a knob means the same on every page. cap a, white: what it is, and where it stands. b, red: the hit. c, black: how long and how loud. d, grey: the three that are always there, for the whole kit. */
 const SOUND = {
   depth: ['depth', 'a', exp(4, 90), v => v.toFixed(0) + ' cm'], tight: ['tension', 'a', exp(.6, 1.7), pct], muffle: ['damp', 'a', lin(0, 1), pct], snares: ['wires', 'a', lin(0, .8), v => v < .005 ? 'off' : pct(v / .8)],
-  thick: ['weight', 'a', exp(.6, 1.7), pct], bell: ['bell', 'a', lin(0, 1.8), v => v < .02 ? 'none' : pct(v)], open: ['openness', 'a', lin(0, 1), v => v < .02 ? 'closed' : v > .98 ? 'open' : pct(v)], tape: ['tape', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)], rivets: ['rivets', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)],
+  thick: ['weight', 'a', exp(.6, 1.7), pct], bell: ['bell', 'a', lin(0, 1.8), v => v < .02 ? 'none' : pct(v)], open: ['openness', 'a', lin(0, 1), v => v < .02 ? 'closed' : v > .98 ? 'open' : pct(v)], tape: ['tape', 'a', lin(0, 1), v => v < .005 ? 'none' : pct(v)], rivets: ['rivets', 'a', l)AN~",
+R"AN~(in(0, 1), v => v < .005 ? 'none' : pct(v)],
   force: ['force', 'b', lin(.08, 2), pct], glide: ['drop', 'b', pow(2.5, 1.6), pct], bloom: ['bloom', 'b', pow(2.5, 1.6), pct],
   decay: ['decay', 'c', exp(.1, 8), (v, w) => secs(rings(w))], release: ['release', 'c', null, v => v > 19.5 ? 'rings on' : secs(v)]
 };
@@ -1321,8 +1396,7 @@ function step(from, to) { if (!from.length) return; to.push(snap()); gesture = '
 const touched = () => { Q.edited = true; };      // whatever a saved kit keeps has been changed
 
 /* ---------- Shapes: how far each point of a skin or a cymbal swings ---------- */
-const SETS = )AN~",
-R"AN~({ drum: M.ZEROS.filter(z => z.m <= 8 && z.j < 14.2).map(z => ({ z, m: z.m, n: z.n, j: z.j })), cymbal: [] };
+const SETS = { drum: M.ZEROS.filter(z => z.m <= 8 && z.j < 14.2).map(z => ({ z, m: z.m, n: z.n, j: z.j })), cymbal: [] };
 for (let n = 0; n < 3; n++) for (let m = n ? 0 : 2; m <= 8; m++) if (m + 2 * n < 9) SETS.cymbal.push({ m, n, j: C.shape(m, n).x });
 for (const s of SETS.drum) s.tab = Float32Array.from({ length: 201 }, (_, i) => M.besselJ(s.m, s.j * i / 200));
 for (const s of SETS.cymbal) { const t = Array.from({ length: 201 }, (_, i) => C.height(s.m, s.n, i / 200)), top = Math.max(...t.map(Math.abs)); s.tab = Float32Array.from(t, v => v / top * .6); }
@@ -1380,7 +1454,8 @@ const SEATS = {
 };
 const HOME = { crash: [2, 2], kick: [6, 2], ride: [10, 2], splash: [4, 2], china: [11, 3], hat: [2, 5.5, 0, 3], tom: [5.5, 5.5, 1.5, 0], snare: [5.5, 8.5, 1.5, 0], floor: [10, 6, 1, 1], conga: [3, 6, 4, 0], frame: [7, 7, 3, 1], timp: [5, 6, 5, 0] };
 /* The grid, in pixels at 100%: a step, a gap, and in the settings the gap and the height of a row (see layout). */
-const STEP = 48; let gap = 4, gap2 = 4, row2 = STEP, dial = 1; const px = n => n * STEP - gap;
+const STEP = 48; let gap = 4, gap2 = 4, row2 = STEP, dial = 1; c)AN~",
+R"AN~(onst px = n => n * STEP - gap;
 function arrange() {
   const n = Q.rows.length, slots = SEATS[n];
   if (Q.rows.every(w => w.seat < n) && new Set(Q.rows.map(w => w.seat)).size === n) return Q.rows.map(w => slots[w.seat]);      // already seated: a pad that changes stays where it is
@@ -1398,14 +1473,13 @@ const visOf = w => w.vis = w.vis || { c: null, top: 0, env: 0, peak: 0, fig: fig
 const kinds = (kind, before = '') => Object.entries(TYPES[kind]).map(([k, t]) => `<option value="${before}${k}">${t.name.toLowerCase()}</option>`).join('');
 const both = () => E.KINDS.map(k => `<optgroup label="${k}s">${kinds(k, k + ':')}</optgroup>`).join('');
 function drawKit() {
-  const s = seats = arrange(), at = document.activeElement, focus = at?.closest?.('.piece')?.dataset.i, asked = names.indexOf(at?.closest?.('.who')), lit = lamps.indexOf(at), room = view.tab === 'room' && !view.fold;
+  const s = seats = arrange(), at = document.activeElement, focus = at?.closest?.('.piece')?.dataset.i, asked = names.indexOf(at?.closest?.('.who')), lit = lamps.indexOf(at), room = view.tab === 'room' && !view.fold, macros = mapsOn() && !view.fold;
   $('pieces').innerHTML = Q.rows.map((w, i) => `<button class="cell piece" data-i="${i}" style="${cell(s[i])}"><b></b><canvas></canvas></button><label class="who pick" style="${cell(s[i])}"><span></span><select>${both()}</select></label><button class="lamp" data-i="${i}" style="${cell(s[i])}"></button>`).join(''); pads = [...$('pieces').querySelectorAll('.piece')]; names = [...$('pieces').querySelectorAll('.who')]; lamps = [...$('pieces').querySelectorAll('.lamp')]; for (const w of Q.rows) visOf(w).hum = 0;
-  $('pieces').hidden = room; $('plan').hidden = !room;
+  $('pieces').hidden = room || macros; $('plan').hidden = !room; $('matrix').hidden = !macros;
   outsOn(); if (focus !== undefined) pads[focus]?.focus(); if (asked >= 0) names[asked]?.lastChild.focus(); if (lit >= 0) lamps[lit]?.focus(); for (let i = 0; i < pads.length; i++) syncPad(i); wake();
 }
 /* The outputs beside the main one: whether they are wanted, and on each pad the channels its piece has then. The main output has the first two, and the room mics the last. */
-const chans = o => `${2 * o + 1}–${2 * o + 2)AN~",
-R"AN~(}`;
+const chans = o => `${2 * o + 1}–${2 * o + 2}`;
 function outsOn() { const l = E.outs(), way = $('way'); way.firstChild.textContent = S.apart ? 'separate' : 'one mix'; way.lastChild.value = S.apart ? 'apart' : ''; pads.forEach((el, i) => { const t = S.apart ? chans(l[i]) : ''; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }); $('roomout').textContent = S.apart ? chans(E.MOST + 1) : ''; }
 function syncPad(i) {
   const w = Q.rows[i], el = pads[i]; if (!el) return; const name = rowName(w); const who = names[i]; who.firstChild.textContent = seats[i][2] <= 3 ? name.replace('half-open hat', 'half-open') : name; who.classList.toggle('on', i === Q.sel); who.lastChild.value = w.kind + ':' + type(w); who.lastChild.setAttribute('aria-label', `${name}: swap for another drum or cymbal`); el.setAttribute('aria-label', `${name}, ${Math.round(w.sound.size)} cm, hit ${where(w)}. Enter hits it, arrow keys move the spot.`);
@@ -1442,7 +1516,7 @@ function paintPad(i, now) {
     for (let d = 0; d < n; d++) { const p = Math.max(Math.abs(move[d]) * k, calmed * still[d]); size[d] = p >= .12 ? 1.05 + 1.5 * Math.min(1, p) : 0; }
   } else for (let d = 0; d < n; d++) size[d] = still[d] >= .12 ? 1.05 + 1.5 * Math.min(1, still[d]) : 0;
   /* As a drum dies away most frames would come out just like the last. If no dot has grown or shrunk by a fiftieth of a pixel since the picture was last drawn, it stays. */
-  const z = u * sharp(), ring = i === Q.sel && !calm.matches && now - v.wave < 380, was = cv.shown, looks = [key, z, i === Q.sel && [w.spot.r, w.spot.a]].join('|');
+  const z = u * sharp(), ring = i === Q.sel && !calm.matches && now - v.wave < 380, was = cv.shown, ghost = heardSpot(i), looks = [key, z, i === Q.sel && [w.spot.r, w.spot.a], ghost.on && [ghost.r, ghost.a]].join('|');
   if (was && !ring && !was.ring && was.looks === looks) { const far = .02 / z, old = was.size; let d = 0; while (d < n && Math.abs(size[d] - old[d]) <= far) d++; if (d === n) return false; }
   const q = D.sheet(cv, px(s[2]), px(s[3]), z, key, g => disc(g, w.kind, x, y, R, 6, () => 0, bell)), is = cv.shown = was?.size.length === n ? was : { size: new Float32Array(n) }; is.size.set(size.subarray(0, n)); is.ring = ring; is.looks = looks;
   for (let d = 0; d < n; d++) if (size[d]) dot(q, x + G.x[d], y + G.y[d], size[d], lit); const g = D.show(q);
@@ -1450,6 +1524,10 @@ function paintPad(i, now) {
     const h = drum(w) ? R * .92 : R, X = x + clamp(w.spot.r, 0, 1.08) * h * Math.sin(w.spot.a), Y = y - clamp(w.spot.r, 0, 1.08) * h * Math.cos(w.spot.a), t = Math.max(0, now - v.wave) / 380;      // a busy page can draw a frame stamped just before the hit
     if (t < 1 && !calm.matches) { g.globalAlpha = 1 - t; g.strokeStyle = T.red; g.lineWidth = 2.5; g.beginPath(); g.arc(X, Y, 7 + 24 * t, 0, TAU); g.stroke(); g.globalAlpha = 1; }
     g.fillStyle = drum(w) ? T.screen : T.metal; g.beginPath(); g.arc(X, Y, 8.2, 0, TAU); g.fill(); g.fillStyle = T.red; g.beginPath(); g.arc(X, Y, 5.8, 0, TAU); g.fill();
+  }
+  if (ghost.on) {
+    const h = drum(w) ? R * .92 : R, X = x + clamp(ghost.r, 0, 1.08) * h * Math.sin(ghost.a), Y = y - clamp(ghost.r, 0, 1.08) * h * Math.cos(ghost.a);
+    g.fillStyle = T.ghost; g.beginPath(); g.arc(X, Y, 5.8, 0, TAU); g.fill();
   }
   return true;
 }
@@ -1461,12 +1539,181 @@ function screenOn(w, h) { const in2 = 2 * (2 * gap2 + 2), cols = Math.floor((w -
 const unlit = s => g => { plate(g, s.w, s.h, 2 * gap2); const off = []; for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) off.push(s.at(c, r)); round(g, off, .8, T.unlit); }; let onLcd = '';
 /* The drum's name and pitch, or whatever you are turning, over a picture of how long it rings, 4 seconds wide. */
 function paintLcd(now) {
-  const w = E.row(), s = screenOn(8 * STEP - gap2, 3 * row2 - gap2), lit = [], red = [], room = view.tab === 'room', shown = held || (naming ? NAMING : null), one = shown ? shown.name : room ? 'the room' : rowName(w), two = shown ? shown.text() : room ? sizeText() : drum(w) ? `${Math.round(w.model.main.f)} Hz ${note(w.model.main.f)}` : `${Math.round(w.sound.size)} cm`;
+  const w = E.row(), s = screenOn(8 * STEP - gap2, 2 * row2 - gap2), lit = [], red = [], room = view.tab === 'room', shown = held || (naming ? NAMING : null), one = shown ? shown.name : room ? 'the room' : rowName(w), two = shown ? shown.text() : room ? sizeText() : )AN~",
+R"AN~(drum(w) ? `${Math.round(w.model.main.f)} Hz ${note(w.model.main.f)}` : `${Math.round(w.sound.size)} cm`;
+  if (mapsOn() && !held && !naming) return paintMacroLcd(now, s);
   const curve = !room || held?.ring, t = curve && 1 / (1 / rings(w) + 1 / w.sound.release), run = curve ? (now - (visOf(w).struck || -1e9)) / 4000 * s.cols : 1e9, going = run < s.cols && !calm.matches, hot = going ? 2 * Math.floor(run / 2) : 0, base = s.rows - 1; lcdNext = going ? visOf(w).struck + Math.min(s.cols, hot + 2) * 4000 / s.cols : 0;
   const plain = [s.w, s.h, gap2, u2 * sharp(), view.look].join(), shows = [plain, one, two, t, hot].join('|'); if (shows === onLcd) return; onLcd = shows; const q = D.sheet($('lcd').firstChild, s.w, s.h, u2 * sharp(), plain, unlit(s));      // the same picture as last time needs no drawing
   letters(one, (c, r) => { if (c < s.cols) lit.push(s.at(c, r)); }); letters(two.replace('×', 'x'), (c, r) => { if (c < s.cols) lit.push(s.at(c, r + 8)); });
   if (curve) for (let c = 0; c < s.cols; c += 2) { const h = Math.round(Math.min(11, s.rows - 19) * Math.exp(-3.45 * (c / s.cols * 4) / t)); for (let i = 0; i <= h; i++) (c === hot ? red : lit).push(s.at(c, base - i)); }
   for (const [x, y] of lit) dot(q, x, y, LIT, ink(T.lit)); for (const [x, y] of red) dot(q, x, y, LIT, ink(T.red)); D.show(q); const say = `${one}, ${two}`; if ($('lcd').ariaLabel !== say) $('lcd').setAttribute('aria-label', say);
+}
+const mapNow = () => Q.maps[learnAt] || null;
+const srcName = inn => inn?.kind === 'macro' ? 'macro ' + ((inn.id | 0) + 1) : inn?.kind === 'cc' ? 'CC ' + inn.id : inn?.kind === 'at' ? 'aftertouch' : inn?.kind === 'bend' ? 'bend' : inn?.kind === 'vel' ? 'velocity' : inn?.kind === 'lfo' ? 'lfo ' + ((inn.id | 0) + 1) : inn?.kind === 'adsr' ? 'adsr ' + ((inn.id | 0) + 1) : inn?.kind === 'rand' ? 'random' : 'macro 1';
+const amtText = a => (a > 0 ? '+' : '') + Math.round(a * 100) + '%';
+const SRC = 4000, lfoKnob = (i, n) => SRC + i * 2 + n, adsrKnob = (p, e, n) => SRC + 10 + p * 8 + e * 4 + n, isSrcKnob = k => k >= SRC && k < SRC + 10 + 12 * 8;
+const knobTitle = k => { if (k === 90) return 'kit'; if (k >= 0 && k < 13) return ['volume', 'reverb', 'spill', 'close mics', 'overheads', 'room mics', 'room size', 'walls', 'ceiling', 'over distance', 'over spread', 'room distance', 'room spread'][k]; if (k >= SRC && k < SRC + 4) return 'lfo ' + (Math.floor((k - SRC) / 2) + 1) + ((k - SRC) % 2 ? ' shape' : ' rate'); if (k >= SRC + 10 && k < SRC + 10 + 12 * 8) { const n = k - SRC - 10, p = Math.floor(n / 8), e = Math.floor((n % 8) / 4), w = Q.rows[p]; return (p + 1) + ' ' + (w ? rowName(w) : 'pad ' + (p + 1)) + ' adsr ' + (e + 1) + ' ' + ['attack', 'decay', 'sustain', 'release'][n % 4]; } const p = k >= 1000 ? Math.floor((k - 1000) / 20) : Math.floor((k - 100) / 20), n = k >= 1000 ? (k - 1000) % 20 : (k - 100) % 20, w = Q.rows[p], name = w ? rowName(w) : 'pad ' + (p + 1); if (k >= 1000) return (p + 1) + ' ' + name + (w && !drum(w) ? ' ' + (OCT[n] || 'node ' + (n + 1)) : ' node ' + (n + 1)); const pads = w && !drum(w) ? ['level', 'size', 'weight', n === 3 && type(w) === 'hat' ? 'openness' : 'bell', 'rivets', 'tape', 'force', 'bloom', 'decay', 'release', 'mute', 'hit position', 'hit direction'] : ['level', 'size', 'depth', 'tension', 'wires', 'damp', 'force', 'drop', 'decay', 'release', 'mute', 'hit position', 'hit direction']; return (p + 1) + ' ' + name + ' ' + (pads[n] || ''); };
+const liveSrc = inn => {
+  if (!inn || inn.kind === 'macro' || !inn.kind) return Q.macros[inn?.id | 0]?.value || 0;
+  if (inn.kind === 'cc') { const hit = (liveMacros?.cc || []).find(q => q[0] === inn.id); return hit ? +hit[1] : 0; }
+  if (inn.kind === 'at') return liveMacros?.at || 0; if (inn.kind === 'bend') return liveMacros ? liveMacros.bend ?? .5 : .5;
+  if (inn.kind === 'vel') { const i = inn.body ? Q.rows.findIndex(w => w.id === inn.body) : Q.sel; return i >= 0 ? liveMacros?.vel?.[i] || 0 : 0; }
+  if (inn.kind === 'lfo') return liveMacros?.lfo?.[inn.id | 0] || 0;
+  if (inn.kind === 'adsr' || inn.kind === 'rand') { const i = inn.body ? Q.rows.findIndex(w => w.id === inn.body) : Q.sel; if (i < 0) return 0; return inn.kind === 'rand' ? liveMacros?.rand?.[i] || 0 : liveMacros?.adsr?.[i]?.[inn.id | 0] || 0; }
+  return 0;
+};
+const mappedBy = k => Q.maps.findIndex(o => o.knob === k);
+const mapAdd = k => Q.maps.reduce((d, o) => o.knob === k ? d + liveSrc(o.src) * o.amount : d, 0);
+const heardX = (k, x) => mappedBy(k) < 0 ? x : clamp(x + mapAdd(k), 0, 1);
+function heardSpot(i) {
+  const w = Q.rows[i], max = drum(w) ? 1.08 : 1, pk = 100 + i * 20 + 11, tk = 100 + i * 20 + 12, on = mappedBy(pk) >= 0 || mappedBy(tk) >= 0; let r = w.spot.r, a = w.spot.a;
+  if (mappedBy(pk) >= 0) r = max * heardX(pk, clamp(r / max, 0, 1));
+  if (mappedBy(tk) >= 0) { let t = a; if (t < 0 || t > TAU) t -= TAU * Math.floor(t / TAU); a = TAU * heardX(tk, clamp(t / TAU, 0, 1)); }
+  return { r, a, on };
+}
+function paintMacroLcd(now, s) {
+  const o = mapNow(), inn = o ? liveSrc(o.src) : Q.macros[macroAt]?.value || 0, one = o ? srcName(o.src) : 'macro ' + (macroAt + 1), two = o ? knobTitle(o.knob) : 'right-click a knob';
+  const plain = [s.w, s.h, gap2, u2 * sharp(), view.look, 'macro'].join(), shows = [plain, one, two, inn.toFixed(3), o ? o.amount.toFixed(3) : ''].join('|'); if (shows === onLcd) return; onLcd = shows;
+  const q = D.sheet($('lcd').firstChild, s.w, s.h, u2 * sharp(), plain, unlit(s)), lit = [], red = [];
+  letters(one, (c, r) => { if (c < s.cols) lit.push(s.at(c, r)); }); letters(two.replace('×', 'x'), (c, r) => { if (c < s.cols) lit.push(s.at(c, r + 8)); });
+  letters(o ? amtText(o.amount) : Math.round(inn * 100) + '%', (c, r) => { if (c < s.cols) red.push(s.at(c, r + 16)); });
+  for (const [x, y] of lit) dot(q, x, y, LIT, ink(T.lit)); for (const [x, y] of red) dot(q, x, y, LIT, ink(T.red)); D.show(q); $('lcd').setAttribute('aria-label', one + ', ' + two);
+}
+const srcValue = inn => inn?.kind === 'vel' ? 'vel:' + (inn.body || '') : inn?.kind === 'rand' ? 'rand:' + (inn.body || '') : inn?.kind === 'adsr' ? 'adsr:' + (inn.body || '') + ':' + (inn.id | 0) : inn?.kind === 'macro' || inn?.kind === 'lfo' ? inn.kind + ':' + (inn.id | 0) : (inn?.kind || 'macro') + ':' + (inn?.id || 0);
+const srcFrom = v => { const [kind, id, more] = v.split(':'); return kind === 'vel' || kind === 'rand' ? { kind, id: 0, body: +id } : kind === 'adsr' ? { kind, id: +more || 0, body: +id } : kind === 'macro' || kind === 'lfo' ? { kind, id: +id } : { kind, id: +id }; };
+function srcOptions() {
+  const group = (label, html) => `<optgroup label="${label}">${html}</optgroup>`;
+  const macros = Array.from({ length: 8 }, (_, i) => `<option value="macro:${i}">macro ${i + 1}</option>`).join('');
+  const cc = Array.from({ length: 128 }, (_, c) => `<option value="cc:${c}">CC ${c}</option>`).join('') + '<option value="at:0">aftertouch</option><option value="bend:0">bend</option>';
+  const lfos = '<option value="lfo:0">lfo 1</option><option value="lfo:1">lfo 2</option>';
+  const bodies = Q.rows.map((w, i) => group(safe((i + 1) + ' ' + rowName(w)), `<option value="adsr:${w.id}:0">adsr 1 ${rowName(w)}</option><option value="adsr:${w.id}:1">adsr 2 ${rowName(w)}</option><option value="vel:${w.id}">velocity ${rowName(w)}</option><option value="rand:${w.id}">random ${rowName(w)}</option>`)).join('');
+  return group('Macros', macros) + group('CC', cc) + group('LFOs', lfos) + bodies;
+}
+const sameSrc = (a, b) => a && b && a.kind === b.kind && (a.id | 0) === (b.id | 0) && (a.body || 0) === (b.body || 0);
+const addMap = (src, knob) => { if (Q.maps.length >= 128 || Q.maps.some(o => o.knob === knob && sameSrc(o.src, src))) return; Q.maps.push({ src, knob, amount: 1 }); };
+function fillMacroOuts() {
+  const opts = srcOptions();
+  $('macroList').innerHTML = Q.maps.map((q, i) => `<div class="mapRow" data-i="${i}"><select aria-label="Modulation source">${opts}</select><button type="button" class="learn" aria-pressed="${learnAt === i}">${learnAt === i ? 'learning' : 'learn'}</button><label class="mapAmt"><input type="range" min="-100" max="100" value="${Math.round(q.amount * 100)}" aria-label="Modulation amount"><b>${amtText(q.amount)}</b></label><span>${knobTitle(q.knob)}</span><button type="button" class="drop" aria-label="Remove this mapping">×</button></div>`).join('') || '<span>right-click a knob to map it</span>';
+  [...$('macroList').querySelectorAll('.mapRow')].forEach((row, i) => { row.querySelector('select').value = srcValue(Q.maps[i].src); });
+}
+let macroBar = [];
+function drawMacroBar() {
+  if (macroBar.length === 8) { for (const k of macroBar) syncKnob(k); return; }
+  $('macroBar').textContent = ''; macroBar = Q.macros.map((m, i) => makeKnob($('macroBar'), { name: 'macro ' + (i + 1), tag: String(i + 1), cap: 'd', map: lin(0, 1), show: pct, knob: 3000 + i, get: () => Q.macros[i].value, set: v => { Q.macros[i].value = v; onLcd = ''; sync(); }, base: () => 0, small: true }, cell([i, 0, 1, 1])));
+}
+function stopLearn() { if (learnAt < 0) return; learnAt = -1; window.antinode?.post?.({ t: 'learn', on: false }); if (mapsOn()) fillMacroOuts(); }
+function startLearn(i) { if (!Q.maps[i]) return; if (learnAt === i) return stopLearn(); learnAt = i; window.antinode?.post?.({ t: 'learn', on: true }); showHeld({ name: 'learn', text: () => 'move a midi control' }, true); fillMacroOuts(); }
+const DIVS = ['1/1', '1/2', '1/4', '1/4T', '1/8', '1/8T', '1/16', '1/32'], SHAPES = ['sine', 'triangle', 'saw', 'down', 'square', 'random', 'glider'];
+const divMap = { to: x => Math.round(x * 7), from: v => clamp(v, 0, 7) / 7 };
+let sourcesOpen = false, sourceKnobs = [], envDrag = null;
+function bodyAdsr(ch) { Q.adsrs = E.adsrsNow(); return Q.adsrs.find(o => o.ch === ch) || Q.adsrs[0]; }
+const morphOf = (v, morph) => { morph = clamp(morph || 0, -1, 1); v = clamp(v, 0, 1); if (Math.abs(morph) < 1e-4) return v; const x = v * 2 - 1; if (morph > 0) { const k = 1 + 6 * morph; return .5 + .5 * Math.tanh(x * k) / Math.tanh(k); } return .5 + (v - .5) * (1 + morph); };
+const sineTri = phase => phase < .25 ? .5 + 2 * phase : phase < .75 ? 1.5 - 2 * phase : 2 * phase - 1.5;
+const triSkew = (phase, morph) => { const p = clamp(.5 + .5 * morph, .02, .98); return phase < p ? phase / p : (1 - phase) / (1 - p); };
+const squareSlew = (phase, slew) => slew < 1e-4 ? (phase < .5 ? 1 : 0) : phase < slew ? phase / slew : phase < .5 ? 1 : phase < .5 + slew ? 1 - (phase - .5) / slew : 0;
+function randHold(cycle, live, i) {
+  if (cycle >= 1) return live.next?.[i] ?? .5;
+  if (cycle === 0) return live.hold?.[i] ?? .5;
+  if (cycle === -1) return live.prev?.[i] ?? .5;
+  return live.older?.[i] ?? live.prev?.[i] ?? .5;
+}
+function lfoAt(o, t, live, i) {
+  const cycle = Math.floor(t); let phase = t - cycle; if (phase < 0) phase += 1;
+  const m = clamp(o.morph || 0, -1, 1), slew = Math.abs(m), hold = randHold(cycle, live, i), next = randHold(cycle + 1, live, i), prev = randHold(cycle - 1, live, i);
+  if (o.shape === 'sine') { const sine = .5 + .5 * Math.sin(TAU * phase); return m < 0 ? sine + (sineTri(phase) - sine) * (-m) : morphOf(sine, m); }
+  if (o.shape === 'triangle') return triSkew(phase, m);
+  if (o.shape === 'saw') return morphOf(phase, m);
+  if (o.shape === 'down') return morphOf(1 - phase, m);
+  if (o.shape === 'square') return squareSlew(phase, slew * .49);
+  if (o.shape === 'random') return slew < 1e-4 || phase >= slew ? hold : prev + (hold - prev) * (phase / slew);
+  if (o.shape === 'glider') { let u = phase; if (slew > 1e-4) { const e = u * u * (3 - 2 * u); u += (e - u) * slew; } return hold + (next - hold) * u; }
+  return .5 + .5 * Math.sin(TAU * phase);
+}
+const susDb = v => v < .001 ? '-∞ dB' : tenths(20 * Math.log10(v)) + ' dB';
+const susMap = { to: x => x < .002 ? 0 : Math.pow(10, -3 * (1 - x)), from: v => v < .001 ? 0 : clamp(1 + Math.log10(v) / 3, 0, 1) };      // the knob runs from -60 dB to 0 dB
+function adsrBox(e, w, h) {
+  const pad = 7 * u, hold = Math.max(.12, .28 * (e.a + e.d + e.r)), total = e.a + e.d + hold + )AN~",
+R"AN~(e.r, X = t => pad + (w - 2 * pad) * t / total, Y = v => pad + (h - 2 * pad) * (1 - v);
+  return { pad, hold, total, X, Y, a: [X(e.a), Y(1)], d: [X(e.a + e.d), Y(e.s)], r: [X(total), Y(0)] };
+}
+function adsrPlay(e, b, stage, level) {
+  const lv = clamp(level, 0, 1);
+  if (stage === 1) return [b.X(e.a * lv), b.Y(lv)];
+  if (stage === 2) { const t = e.s >= .999 ? 0 : clamp((1 - lv) / Math.max(1e-6, 1 - e.s), 0, 1); return [b.X(e.a + e.d * t), b.Y(lv)]; }
+  if (stage === 3) return [b.X(e.a + e.d), b.Y(e.s)];
+  if (stage === 4) { const t = e.s < .001 ? 1 : clamp(1 - lv / e.s, 0, 1); return [b.X(e.a + e.d + b.hold + e.r * t), b.Y(lv)]; }
+  return [b.X(0), b.Y(0)];
+}
+function paintPlot(cv, draw) { const w = cv.clientWidth, h = cv.clientHeight; if (w < 2 || h < 2) return; const g = fit(cv, w, h, 1); g.fillStyle = T.screen; g.fillRect(0, 0, w, h); draw(g, w, h); }
+function heardLfoSet(i) {
+  const o = Q.lfos[i], rate = o.sync ? Math.round(heardX(lfoKnob(i, 0), clamp(o.rate, 0, 7) / 7) * 7) : exp(.05, 20).to(heardX(lfoKnob(i, 0), exp(.05, 20).from(o.rate)));
+  return { ...o, rate, morph: lin(-1, 1).to(heardX(lfoKnob(i, 1), (clamp(o.morph || 0, -1, 1) + 1) / 2)) };
+}
+function heardAdsrSet(pad, i, e) {
+  const turn = (n, map, v) => map.to(heardX(adsrKnob(pad, i, n), clamp(map.from(v), 0, 1)));
+  return { a: turn(0, exp(.001, 8), e.a), d: turn(1, exp(.001, 8), e.d), s: turn(2, susMap, e.s), r: turn(3, exp(.001, 8), e.r) };
+}
+function paintSources() {
+  const body = $('sourcesBody'); if (!sourcesOpen || !body || body.hidden) return;
+  const w = E.row(), env = bodyAdsr(w.id), live = liveMacros || {}, row = Q.sel;
+  body.querySelectorAll('canvas[data-lfo]').forEach(cv => { const i = +cv.dataset.lfo, o = heardLfoSet(i); paintPlot(cv, (g, W, H) => {
+    const pad = 6 * u, span = Math.max(8, W - 2 * pad), Y = v => pad + (H - 2 * pad) * (1 - v), phase = live.phase?.[i] ?? 0;
+    g.strokeStyle = T.unlit; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(pad, Y(.5)); g.lineTo(pad + span, Y(.5)); g.stroke();
+    g.strokeStyle = T.lit; g.lineWidth = 1.8 * u; g.beginPath(); for (let x = 0; x <= 96; x++) { const t = phase - 2 * (1 - x / 96), v = lfoAt(o, t, live, i), X = pad + span * x / 96; x ? g.lineTo(X, Y(v)) : g.moveTo(X, Y(v)); } g.stroke();
+  }); });
+  body.querySelectorAll('canvas[data-adsr]').forEach(cv => { const i = +cv.dataset.adsr, e = heardAdsrSet(row, i, env.env[i]); paintPlot(cv, (g, W, H) => {
+    const b = adsrBox(e, W, H); g.strokeStyle = T.unlit; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(b.pad, b.Y(0)); g.lineTo(W - b.pad, b.Y(0)); g.stroke();
+    g.strokeStyle = T.lit; g.lineWidth = 1.8 * u; g.beginPath(); g.moveTo(b.X(0), b.Y(0)); g.lineTo(...b.a); g.lineTo(...b.d); g.lineTo(b.X(e.a + e.d + b.hold), b.Y(e.s)); g.lineTo(...b.r); g.stroke();
+    g.fillStyle = T.lit; for (const p of [b.a, b.d, b.r]) { g.beginPath(); g.arc(p[0], p[1], 4.2 * u, 0, TAU); g.fill(); }
+    const play = adsrPlay(e, b, live.stage?.[row]?.[i] || 0, live.adsr?.[row]?.[i] || 0); g.fillStyle = T.red; g.beginPath(); g.arc(play[0], play[1], 3.2 * u, 0, TAU); g.fill();
+  }); });
+}
+function addSrcKnob(host, o) { const k = makeKnob(host, { small: true, free: true, cap: 'c', ...o }, ''); k.el.classList.add('srcKnob'); const v = document.createElement('b'); v.className = 'srcVal'; k.el.append(v); sourceKnobs.push(k); return k; }
+function drawSources(force) {
+  const bar = $('sourcesBar'), body = $('sourcesBody'); if (!bar || !body) return;
+  bar.setAttribute('aria-expanded', sourcesOpen); body.hidden = !sourcesOpen; $('sources').classList.toggle('open', sourcesOpen);
+  if (!sourcesOpen) { sourceKnobs = []; return; }
+  const w = E.row(), env = bodyAdsr(w.id);
+  if (!force && body.dataset.who === String(w.id) && body.querySelector('.srcGrid') && (envDrag || body.contains(document.activeElement))) { paintSources(); for (const k of sourceKnobs) syncKnob(k); return; }
+  sourceKnobs = []; body.dataset.who = w.id;
+  body.innerHTML = `<div class="srcGrid">${Q.lfos.map((o, i) => `<div class="srcCard" data-lfo="${i}"><b>lfo ${i + 1}</b><canvas data-lfo="${i}" aria-hidden="true"></canvas><select data-lfo-wave="${i}" aria-label="lfo ${i + 1} wave">${SHAPES.map(s => `<option${s === o.shape ? ' selected' : ''}>${s}</option>`).join('')}</select><div class="srcKnobs pair" data-lfo-knobs="${i}"></div><div class="srcChecks"><label><input type="checkbox" data-lfo-sync="${i}"${o.sync ? ' checked' : ''}> sync</label><label><input type="checkbox" data-lfo-retrig="${i}"${o.retrig ? ' checked' : ''}> retrig</label></div></div>`).join('')}${env.env.map((e, i) => `<div class="srcCard" data-adsr="${i}"><b>adsr ${i + 1} ${rowName(w)}</b><canvas data-adsr="${i}" aria-label="adsr ${i + 1}"></canvas><div class="srcKnobs" data-env="${i}"></div></div>`).join('')}</div>`;
+  Q.lfos.forEach((o, i) => { const host = body.querySelector(`.srcKnobs[data-lfo-knobs="${i}"]`);
+    addSrcKnob(host, o.sync ? { name: 'rate', say: 'lfo ' + (i + 1) + ' rate', knob: lfoKnob(i, 0), map: divMap, show: v => DIVS[clamp(v, 0, 7) | 0], get: () => Q.lfos[i].rate, set: v => { Q.lfos[i].rate = v; paintSources(); }, base: () => 2 } : { name: 'rate', say: 'lfo ' + (i + 1) + ' rate', knob: lfoKnob(i, 0), map: exp(.05, 20), show: v => tenths(v) + ' Hz', get: () => Q.lfos[i].rate, set: v => { Q.lfos[i].rate = v; paintSources(); }, base: () => 1 });
+    addSrcKnob(host, { name: 'shape', say: 'lfo ' + (i + 1) + ' shape', knob: lfoKnob(i, 1), map: lin(-1, 1), show: v => Math.round(v * 100) + '%', get: () => Q.lfos[i].morph, set: v => { Q.lfos[i].morph = v; paintSources(); }, base: () => 0 });
+  });
+  env.env.forEach((e, i) => { const host = body.querySelector(`.srcKnobs[data-env="${i}"]`), pad = Q.sel, set = (key, v) => { bodyAdsr(E.row().id).env[i][key] = v; Q.adsrs = E.adsrsNow(); paintSources(); };
+    addSrcKnob(host, { name: 'attack', say: 'adsr ' + (i + 1) + ' attack', knob: adsrKnob(pad, i, 0), map: exp(.001, 8), show: secs, get: () => bodyAdsr(E.row().id).env[i].a, set: v => set('a', v), base: () => .001 });
+    addSrcKnob(host, { name: 'decay', say: 'adsr ' + (i + 1) + ' decay', knob: adsrKnob(pad, i, 1), map: exp(.001, 8), show: secs, get: () => bodyAdsr(E.row().id).env[i].d, set: v => set('d', v), base: () => .12 });
+    addSrcKnob(host, { name: 'sustain', say: 'adsr ' + (i + 1) + ' sustain', knob: adsrKnob(pad, i, 2), map: susMap, show: susDb, get: () => bodyAdsr(E.row().id).env[i].s, set: v => set('s', v), base: () => .7 });
+    addSrcKnob(host, { name: 'release', say: 'adsr ' + (i + 1) + ' release', knob: adsrKnob(pad, i, 3), map: exp(.001, 8), show: secs, get: () => bodyAdsr(E.row().id).env[i].r, set: v => set('r', v), base: () => .25 });
+  });
+  paintSources(); for (const k of sourceKnobs) syncKnob(k); requestAnimationFrame(paintSources);
+}
+function drawMacros() {
+  if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); drawSources(); onLcd = ''; paintLcd(performance.now());
+}
+function hideMap() { $('mapMenu').hidden = true; mapKnob = -1; }
+let mapX = 0, mapY = 0;
+function placeMap(x, y) {
+  const box = $('mapMenu'), win = $('win').getBoundingClientRect(); mapX = x; mapY = y; box.hidden = false;
+  const w = box.offsetWidth, h = box.offsetHeight; let left = x - win.left, top = y - win.top;
+  if (left + w > win.width - 8) left = win.width - w - 8; if (top + h > win.height - 8) top = y - win.top - h;
+  box.style.left = clamp(left, 8, Math.max(8, win.width - w - 8)) + 'px'; box.style.top = clamp(top, 8, Math.max(8, win.height - h - 8)) + 'px';
+}
+function openMap(k, x, y) {
+  if (!(k >= 0) || k === 90 || (k >= 3000 && !isSrcKnob(k))) return; mapKnob = k; const box = $('mapMenu'), on = mappedBy(k);
+  box.innerHTML = Q.macros.map((m, i) => `<button type="button" data-macro="${i}">map to ${m.name.toLowerCase()}</button>`).join('') + '<button type="button" data-macro="midi">map from MIDI</button>' + (on >= 0 ? '<button type="button" data-macro="-1">unmap</button>' : '');
+  placeMap(x, y);
+}
+function openBodyMap(i, x, y) {
+  if (i !== Q.sel) pick(i); mapKnob = -1; $('mapMenu').innerHTML = '<button type="button" data-spot="11">map position</button><button type="button" data-spot="12">map direction</button>'; placeMap(x, y);
+}
+function mapTo(i) {
+  if (!(mapKnob >= 0)) return hideMap(); remember();
+  if (i < 0) Q.maps = Q.maps.filter(o => o.knob !== mapKnob);
+  else if (i === 'midi') { addMap({ kind: 'macro', id: macroAt }, mapKnob); hideMap(); save(); view.tab = 'maps'; draw(); startLearn(Q.maps.length - 1); return; }
+  else { addMap({ kind: 'macro', id: i }, mapKnob); macroAt = i; }
+  hideMap(); save(); if (mapsOn()) drawMacros(); else sync();
 }
 let lcdNext = 0;                                                  // when the red mark crossing the display moves on
 /* ---------- Knobs ---------- */
@@ -1476,17 +1723,18 @@ const ticks = (lit, on) => { let d = ''; for (let i = 0; i < 13; i++) if (i < li
 let turns = 0;      // every touch of any knob has a number of its own, so that no two are undone as one
 function makeKnob(host, o, css) {
   const el = document.createElement('div'); el.className = 'cell knob' + (o.pattern >= 0 ? ' disc' : '') + (o.small ? ' small' : ''); el.style.cssText = css; el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', o.say || o.name); el.setAttribute('aria-valuemin', 0); el.setAttribute('aria-valuemax', 100);
-  el.innerHTML = o.pattern >= 0 ? '<canvas></canvas><span></span>' : '<span></span><svg viewBox="1 1 46 46" aria-hidden="true"><path class="off" stroke-width="3.2"/><path class="on" stroke-width="3.2"/><circle class="cap" cx="24" cy="24" r="16.8" stroke-width="1.4"/><circle class="dot" cx="24" cy="12.9" r="2.5"/></svg>';
-  host.append(el); const k = { ...o, el, x: () => clamp(o.map.from(o.get()), 0, 1), text: () => o.show(o.get()) }; el.children[o.pattern >= 0 ? 1 : 0].textContent = o.tag || o.name; const undoName = o.say || o.name;
+  el.innerHTML = o.pattern >= 0 ? '<canvas></canvas><span></span>' : '<span></span><svg viewBox="1 1 46 46" aria-hidden="true"><path class="off" stroke-width="3.2"/><path class="on" stroke-width="3.2"/><circle class="cap" cx="24" cy="24" r="16.8" stroke-width="1.4"/><circle class="ghost" cx="24" cy="2.6" r="2.3"/><circle class="dot" cx="24" cy="12.9" r="2.5"/></svg>';
+  host.append(el); const k = { ...o, el, x: () => clamp(o.map.from(o.get()), 0, 1), text: () => o.show(o.get()) }; el.children[o.pattern >= 0 ? 1 : 0].textContent = o.tag || o.name; const undoName = o.say || o.name; if (o.knob >= 0) el.dataset.knob = o.knob;
   let id = ++turns, drag = null, wait = 0; const put = (x, g) => { x = clamp(x, 0, 1); if (Math.abs(x - k.x()) < 1e-6) return; remember(g); o.set(o.map.to(x)); if (!o.free) touched(); showHeld(k); sync(); save(); };
   let hand = false; el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); hand = true; el.focus({ preventScroll: true }); hand = false; try { el.setPointerCapture(e.pointerId); } catch {} drag = { x: e.clientX, y: e.clientY, v: k.x(), g: undoName + (id = ++turns) }; showHeld(k, true); });
-  el.addEventListener('pointermove', e => { if (!drag) return; const d = (e.clientX - drag.x - (e.clientY - drag.y)) / (190 * Math.max(.8, u2)) * (e.shiftKey ? .2 : 1); drag.x = e.clientX; drag.y = e.clientY; if (!d) return; drag.v = clamp(drag.v + d, 0, 1); put(d)AN~",
-R"AN~(rag.v, drag.g); });
+  el.addEventListener('pointermove', e => { if (!drag) return; const d = (e.clientX - drag.x - (e.clientY - drag.y)) / (190 * Math.max(.8, u2)) * (e.shiftKey ? .2 : 1); drag.x = e.clientX; drag.y = e.clientY; if (!d) return; drag.v = clamp(drag.v + d, 0, 1); put(drag.v, drag.g); });
   const up = () => { if (!drag) return; drag = null; showHeld(k); };
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (k.knob >= 0) openMap(k.knob, e.clientX, e.clientY); });
   const near = () => { k.near = true; showHeld(k); }, away = () => { k.near = false; if (!drag && held === k) { letHeld(); paintLcd(performance.now()); } };      // pointing at a knob, or reaching it with the Tab key, shows what it is set to
   el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) near(); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') away(); }); el.addEventListener('focus', () => { if (!hand && byKeys(el)) near(); }); el.addEventListener('blur', away);
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  el.addEventListener('dblclick', () => { put(o.map.from(o.base()), undoName + (id = ++turns)); });
+  el.addEventListener('dblclick', () => { put(o.map.from(o.base)AN~",
+R"AN~(()), undoName + (id = ++turns)); });
   /* A notch of a mouse's wheel is one big step, a stroke on a trackpad dozens of tiny ones. A slow notch is tiny too on a Mac, but comes by itself, and then counts for half a step at least. With Shift, for fine steps, a Mac says that the wheel went sideways. */
   let rolled = -1e9;
   el.addEventListener('wheel', e => { e.preventDefault(); const d = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!d) return; const alone = e.timeStamp - rolled > 150; rolled = e.timeStamp; put(k.x() - Math.sign(d) * clamp(Math.abs(d) * (e.deltaMode ? 33 : 1) / 40, alone ? .5 : .15, 1) * (e.shiftKey ? .004 : .02), undoName + 'w' + id); clearTimeout(wait); wait = setTimeout(() => { id = ++turns; }, 350); }, { passive: false });
@@ -1495,53 +1743,65 @@ R"AN~(rag.v, drag.g); });
   k.drop = () => { drag = null; }; return k;
 }
 function syncKnob(k) {
-  const x = k.x(), t = k.text(), lit = x < .004 ? 1 : Math.min(13, 1 + Math.round(x * 12)), w = E.row(), looks = [x.toFixed(4), t, view.look, k.label?.(), k.pattern >= 0 && [w.kind, w.sound.bell, dial, sharp(), k.pattern, drum(w) || octavePattern(w, k.pattern)]].join('|'); if (looks === k.looks) return; k.looks = looks;      // only what has changed is drawn again
-  k.el.setAttribute('aria-valuenow', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t);
+  k.el.classList.toggle('mapped', k.knob >= 0 && mappedBy(k.knob) >= 0);      /* the knob number changes with the chosen piece, even when the value does not */
+  const x = k.x(), hx = k.knob >= 0 ? heardX(k.knob, x) : x, t = k.text(), lit = x < .004 ? 1 : Math.min(13, 1 + Math.round(x * 12)), w = E.row(), looks = [x.toFixed(4), hx.toFixed(4), t, view.look, k.label?.(), k.pattern >= 0 && [w.kind, w.sound.bell, dial, sharp(), k.pattern, drum(w) || octavePattern(w, k.pattern)]].join('|'); if (looks === k.looks) return; k.looks = looks;      // only what has changed is drawn again
+  k.el.setAttribute('aria-valuenow', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t); const shown = k.el.querySelector('.srcVal'); if (shown) shown.textContent = t;
   if (k.pattern >= 0) {
     const c = 28, g = fit(k.el.firstChild, 2 * c, 2 * c, dial), s = patternOf(w, k.pattern), R = 19.8;      // the same ring and the same size as the other knobs
     if (k.label) k.el.children[1].textContent = k.label();
     for (const on of [false, true]) { const d = []; for (let i = 0; i < 13; i++) if (i < lit === on) { const a = (135 + 22.5 * i) * Math.PI / 180; d.push([c + 24.2 * Math.cos(a), c + 24.2 * Math.sin(a)]); } round(g, d, 1.8, on ? T.ink : T.rest); }
+    if (k.knob >= 0 && mappedBy(k.knob) >= 0) { const a = (135 + 270 * hx) * Math.PI / 180; round(g, [[c + 24.2 * Math.cos(a), c + 24.2 * Math.sin(a)]], 2.4, T.ghost); }
     disc(g, w.kind, c, c, R, R / 6.1, (i, r, a) => Math.abs(s.tab[r] * Math.cos(s.m * a)), w.sound.bell); return;
   }
-  const [off, on, cap, dot] = k.el.querySelector('svg').children; off.setAttribute('d', ticks(lit, false)); on.setAttribute('d', ticks(lit, true)); cap.style.fill = T[k.cap]; cap.style.stroke = k.cap === 'b' ? T.b : T.line; dot.style.fill = k.cap === 'b' || k.cap === 'c' ? '#fff' : '#141414'; dot.setAttribute('transform', `rotate(${(-135 + 270 * x).toFixed(1)} 24 24)`);
+  const [off, on, cap, ghost, dot] = k.el.querySelector('svg').children; off.setAttribute('d', ticks(lit, false)); on.setAttribute('d', ticks(lit, true)); cap.style.fill = T[k.cap]; cap.style.stroke = k.cap === 'b' ? T.b : T.line; dot.style.fill = k.cap === 'b' || k.cap === 'c' ? '#fff' : '#141414'; dot.setAttribute('transform', `rotate(${(-135 + 270 * x).toFixed(1)} 24 24)`); ghost.setAttribute('transform', `rotate(${(-135 + 270 * hx).toFixed(1)} 24 24)`);
 }
 /* The display shows the knob you are turning or pointing at, then goes back to the drum. */
 function showHeld(k, stay) { held = k; clearTimeout(heldTimer); if (!stay && !k.near) heldTimer = setTimeout(() => { held = null; paintLcd(performance.now()); }, 1600); paintLcd(performance.now()); }
 const letHeld = () => { held = null; clearTimeout(heldTimer); };
 
-const whole = (host, key, css, small) => { const [name, cap, map, show, base, tag] = WHOLE[key]; return makeKnob(host, { name, tag, cap, map, show, small, free: key === 'volume', base: () => (key === 'ring' && Q.own ? Q.own.spill : E.home()[key]) ?? base, get: () => S[key], set: v => { E.setKit(key, v); if (key === 'walls') plan(); } }, css); };
+const WHOLE_KNOB = { volume: 0, room: 1, ring: 2, close: 3, over: 4, away: 5, space: 6, walls: 7, ceiling: 8 };
+const SOUND_KNOB = { level: 0, size: 1, depth: 2, thick: 2, tight: 3, bell: 3, open: 3, snares: 4, rivets: 4, muffle: 5, tape: 5, force: 6, glide: 7, bloom: 7, decay: 8, release: 9 };
+const whole = (host, key, css, small) => { const [name, cap, map, show, base, tag] = WHOLE[key]; return makeKnob(host, { name, tag, cap, map, show, small, knob: WHOLE_KNOB[key], free: key === 'volume', base: () => (key === 'ring' && Q.own ? Q.own.spill : E.home()[key]) ?? base, get: () => S[key], set: v => { E.setKit(key, v); if (key === 'walls') plan(); } }, css); };
 /* Where a pair of mics stands, as two knobs: how far in front of the snare, and how far apart. The same as dragging them on the floor plan. */
 const micKnob = (host, pair, row, css) => {
   const i = pair * 2 - 1, far = row === 1, half = far ? 1 : 0, name = pair === 1 ? 'overheads' : 'room mics', least = () => far ? E.house.y0 + .2 : .1, span = () => far ? E.house.d - .4 : E.house.w / 2 - .3, at = () => { const [x, y] = E.spots[i]; return [x - E.RM.MIDDLE, y]; };
-  return makeKnob(host, { name, tag: far ? 'distance' : 'spread', say: name + (far ? ' distance' : ' spread'), cap: 'a', map: { to: x => least() + x * span(), from: v => (v - least()) / span() },
+  return makeKnob(host, { name, tag: far ? 'distance' : 'spread', say: name + (far ? ' distance' : ' spread'), cap: 'a', knob: 9 + (pair - 1) * 2 + (far ? 0 : 1), map: { to: x => least() + x * span(), from: v => (v - least()) / span() },
     show: v => far ? tenths(Math.abs(v)) + (v < -.05 ? ' m behind' : ' m in front') : tenths(2 * v) + ' m apart', base: () => E.home()[pair === 1 ? 'overAt' : 'roomAt'][half], get: () => at()[half], set: v => { const p = at(); p[half] = v; E.moveMic(i, E.RM.MIDDLE + p[0], p[1]); plan(); } }, css);
 };
 let masters = [], panel = '';
 /* What decides which knobs are there. Two pieces with the same ones can share them, so going from drum to drum only turns them. */
-const panelFor = w => view.tab + (view.tab === 'room' ? '' : view.tab === 'sound' && ORDER[type(w)] ? type(w) : w.kind);
+const panelFor = w => view.tab + (view.tab === 'room' || mapsOn() ? '' : view.tab === 'sound' && ORDER[type(w)] ? type(w) : w.kind);
+function bindPadKnobs() {
+  const w = E.row(), list = ORDER[type(w)] || ORDER[w.kind];
+  knobs.forEach((k, i) => { k.knob = view.tab === 'patterns' ? 1000 + Q.sel * 20 + i : 100 + Q.sel * 20 + SOUND_KNOB[list[i]]; k.el.dataset.knob = k.knob; });
+}
 function drawPanel() {
   const w = E.row(), box = $('knobs'); box.textContent = ''; knobs = []; hover = -1; panel = panelFor(w);
   for (const b of $('tabs').children) { b.setAttribute('aria-pressed', b.dataset.tab === view.tab); if (b.dataset.tab === 'patterns') b.textContent = drum(w) ? 'nodes' : 'octaves'; }
+  const macros = mapsOn(); root.toggleAttribute('data-macros', macros && !view.fold); $('knobs').hidden = macros; $('size').hidden = macros; $('lcd').hidden = macros; $('master').hidden = macros; drawMacroBar();
+  if (macros) { drawMacros(); return; }
   if (view.tab === 'sound') {
     const list = ORDER[type(w)] || ORDER[w.kind];
-    list.forEach((key, i) => { const css = cell([i % 3 * 2, 4 + Math.floor(i / 3) * 2, 2, 2]); if (key === 'level') return knobs.push(makeKnob(box, { name: 'level', cap: 'c', map: lin(0, 1.5), show: pct, get: () => E.row().level, set: v => { E.row().level = v; }, base: () => E.row().from.level, small: true }, css)); let [name, cap, map, show] = SOUND[key]; map = map || exp(.03, drum(w) ? 8 : 20); knobs.push(makeKnob(box, { name, cap, map, show: v => show(v, E.row()), get: () => E.row().sound[key], set: v => E.set(E.row(), key, v), base: () => E.row().from.sound[key], ring: true, small: true }, css)); });
+    list.forEach((key, i) => { const css = cell([i % 3 * 2, 4 + Math.floor(i / 3) * 2, 2, 2]), knob = 100 + Q.sel * 20 + SOUND_KNOB[key]; if (key === 'level') return knobs.push(makeKnob(box, { name: 'level', cap: 'c', map: lin(0, 1.5), show: pct, knob, get: () => E.row().level, set: v => { E.row().level = v; E.hearLevel(E.row()); }, base: () => E.row().from.level, small: true }, css)); let [name, cap, map, show] = SOUND[key]; map = map || exp(.03, drum(w) ? 8 : 20); knobs.push(makeKnob(box, { name, cap, map, show: v => show(v, E.row()), knob, get: () => E.row().sound[key], set: v => E.set(E.row(), key, v), base: () => E.row().from.sound[key], ring: true, small: true }, css)); });
   } else if (view.tab === 'patterns') {
     const n = drum(w) ? M.MODE_KEYS.length : C.OCTAVES, list = drum(w) ? 'levels' : 'bands';
     for (let i = 0; i < n; i++) {
       const row = drum(w) ? Math.floor(i / 4) : i < 3 ? 0 : i < 5 ? 1 : 2, wide = drum(w) ? 1.5 : row ? 3 : 2, at = drum(w) ? i % 4 : [0, 1, 2, 0, 1, 0, 1][i], [m, r] = drum(w) ? M.MODE_KEYS[i] : [], hz = () => Math.round(E.row().model.modes.find(q => q.m === m && q.n === r).f) + ' Hz';
-      const k = makeKnob(box, { name: drum(w) ? 'node ' + (i + 1) : OCT[i], say: drum(w) ? `Node ${i + 1}: ${m} straight and ${r - 1} round still lines` : `Octave ${OCT[i]}`, map: lin(0, 2), show: v => v < .005 ? 'off' : pct(v), get: () => E.row().sound[list][i], set: v => { const w = E.row(); E.setPart(w, i, v); if (!visOf(w).top) { visOf(w).fig = figure(w, w.spot.r); } }, base: () => E.row().from.sound[list][i], pattern: i }, cell([at * wide, 4 + row * 2, wide, 2]));
+      const k = makeKnob(box, { name: drum(w) ? 'node ' + (i + 1) : OCT[i], say: drum(w) ? `Node ${i + 1}: ${m} straight and ${r - 1} round still lines` : `Octave ${OCT[i]}`, map: lin(0, 2), show: v => v < .005 ? 'off' : pct(v), knob: 1000 + Q.sel * 20 + i, get: () => E.row().sound[list][i], set: v => { const w = E.row(); E.setPart(w, i, v); if (!visOf(w).top) { visOf(w).fig = figure(w, w.spot.r); } }, base: () => E.row().from.sound[list][i], pattern: i }, cell([at * wide, 4 + row * 2, wide, 2]));
       k.label = drum(w) ? hz : () => OCT[i].replace(' Hz', '').replace(' kHz', 'k'); knobs.push(k);
     }
-  } else {      // a row each for the room itself, the overheads and the room mics, with how loud (black) third, as on the sound page. A number is a pair of mics: 1 overheads, 2 room. Their blocks carry the mark the mics have on the floor plan.
+  } else if (view.tab === 'room') {      // a row each for the room itself, the overheads and the room mics, with how loud (black) third, as on the sound page. A number is a pair of mics: 1 overheads, 2 room. Their blocks carry the mark the mics have on the floor plan.
     [['walls', 'ceiling', 'close'], [1, 1, 'over'], [2, 2, 'away']].forEach((keys, r) => keys.forEach((key, c) => { const css = cell([c * 2, 4 + r * 2, 2, 2]); const k = key > 0 ? micKnob(box, key, c + 1, css) : whole(box, key, css); if (r) k.el.dataset.mic = r; knobs.push(k); }));
   }
 }
 const sizer = () => view.tab === 'room' ? { name: 'room size', tag: 'size', map: lin(0, 1), get: () => S.space, set: v => { E.setKit('space', v); plan(); }, text: sizeText } : { name: 'size', map: drum(E.row()) ? exp(15, 110) : exp(15, 61), get: () => E.row().sound.size, set: v => { const w = E.row(); E.set(w, 'size', v); visOf(w).dirty = true; }, text: () => tenths(E.row().sound.size) + ' cm' };
 const sizeText = () => `${tenths(E.house.w)} × ${tenths(E.house.d)} m`;
 function sync() {
-  const w = E.row(), z = sizer(); for (const k of [...knobs, ...masters]) syncKnob(k);
-  $('size').firstElementChild.textContent = z.tag || z.name; $('sizer').value = clamp(z.map.from(z.get()), 0, 1) * 1000; $('sizer').setAttribute('aria-valuetext', z.text()); $('size').lastElementChild.textContent = z.text();
-  syncPad(Q.sel); keysOn(); wake();
+  const w = E.row(), z = sizer(); for (const k of [...knobs, ...masters, ...macroBar, ...sourceKnobs]) syncKnob(k); if (sourcesOpen) paintSources();
+  $('size').firstElementChild.textContent = z.tag || z.name; $('sizer').value = clamp(z.map.from(z.get()), 0, 1) * 1000; $('sizer').setAttribute('aria-valuetext', z.text()); $('size').querySelector('b').textContent = z.text();
+  const sk = view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, ghost = $('size').querySelector('i'); $('size').classList.toggle('mapped', mappedBy(sk) >= 0);
+  if (mappedBy(sk) >= 0 && !$('size').hidden) { const inp = $('sizer').getBoundingClientRect(), host = $('size').getBoundingClientRect(), x = heardX(sk, clamp(z.map.from(z.get()), 0, 1)); ghost.hidden = false; ghost.style.left = inp.left - host.left + 6 + x * Math.max(0, inp.width - 12) + 'px'; ghost.style.top = inp.top - host.top + inp.height / 2 + 'px'; } else ghost.hidden = true;
+  Q.rows.forEach((w, i) => { if (heardSpot(i).on) visOf(w).dirty = true; }); syncPad(Q.sel); keysOn(); wake();
 }
 const kitName = k => BEATS[k].name.toLowerCase() + (/drums|timpani/i.test(BEATS[k].name) ? '' : ' kit');
 const nameNow = () => Q.own ? Q.own.name : kitName(Q.kit), stateNow = () => Q.own && !L.get(Q.own.id) ? 'not saved' : Q.edited ? 'edited' : '', safe = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
@@ -1551,7 +1811,8 @@ let reading = false;
 $('kitpick').addEventListener('pointerdown', () => { keysOn(); reading = true; }); $('kitpick').addEventListener('change', () => { reading = false; });
 for (const ev of ['pointermove', 'pointerdown', 'keydown']) addEventListener(ev, () => { if (reading) { reading = false; keysOn(); } }, true);
 function keysOn() {
-  const w = E.row(), name = nameNow(), off = stateNow(), own = L.list(), html = (off ? `<option value="" selected>${safe(name)}, ${off}</option>` : '') + (own.length ? '<optgroup label="My kits">' + own.map(r => `<option value="own:${r.id}"${!off && r.id === Q.own?.id ? ' selected' : ''}>${safe(r.name)}</option>`).join('') + '</optgroup>' : '') + KITS.map(([family, keys]) => `<optgroup label="${family}">` + keys.map(k => `<option value="${k}"${!off && !Q.own && k === Q.kit ? ' selected' : ''}>${kitName(k)}</option>`).join('') + '</optgroup>').join('');
+  const w = E.row(), name = nameNow(), off = stateNow(), own = L.list(), html = (off ? `<option value="" selected>${safe(name)}, ${off}</option>` : '') + (own.length ? '<optgroup label="My kits">' + own.map(r => `<option value="own:${r.id}"${!off && r.id === Q.own?.id ? ' selected' : ''}>${safe(r.name)}</option>`).join('') + '</optgroup>' : '') + KITS.map(([family, )AN~",
+R"AN~(keys]) => `<optgroup label="${family}">` + keys.map(k => `<option value="${k}"${!off && !Q.own && k === Q.kit ? ' selected' : ''}>${kitName(k)}</option>`).join('') + '</optgroup>').join('');
   if (reading); else if (html !== menu) $('kitpick').innerHTML = menu = html; else $('kitpick').value = off ? '' : Q.own ? 'own:' + Q.own.id : Q.kit;
   $('undo').disabled = !past.length; $('redo').disabled = !future.length; $('remove').disabled = Q.rows.length < 2;
   $('kits').firstElementChild.textContent = name + (off ? ' *' : ''); if (naming) nameKeys(); $('remove').setAttribute('aria-label', 'Remove ' + rowName(w));
@@ -1559,15 +1820,14 @@ function keysOn() {
   const more = $('add').lastElementChild; if (more.options.length) more.value = ''; else more.innerHTML = '<option value="" selected hidden></option>' + both(); more.disabled = !E.hasRoom();
 }
 let notice = null;                                              // { text, bad, stay }: something that matters more than the usual tips
-function tips() { const n = Q.rows.length; $('tips').classList.toggle('fail', !!notice?.bad); $('tips').textContent = notice ? notice.text : `${n < 2 ? 'Key 1 plays' : `Keys 1 to ${Math.min(9, n)} play`} the kit. A to L play the chosen piece from the middle to )AN~",
-R"AN~(the edge. ${view.tab === 'room' && !view.fold ? 'Drag a mic to move it, and its partner follows.' : 'Drag the bottom corner to resize the window.'}`; }
-function draw() { tips(); drawKit(); drawPanel(); if (!masters.length) masters = ['ring', 'room', 'volume'].map(k => whole($('master'), k, '', true)); sync(); plan(); }
+function tips() { const n = Q.rows.length; $('tips').classList.toggle('fail', !!notice?.bad); $('tips').textContent = notice ? notice.text : `${n < 2 ? 'Key 1 plays' : `Keys 1 to ${Math.min(9, n)} play`} the kit. A to L play the chosen piece from the middle to the edge. ${view.tab === 'room' && !view.fold ? 'Drag a mic to move it, and its partner follows.' : 'Drag the bottom corner to resize the window.'}`; }
+function draw() { tips(); drawKit(); drawPanel(); if (!masters.length) masters = ['ring', 'room', 'volume'].map(k => whole($('master'), k, '', true)); drawMacroBar(); sync(); plan(); }
 
 /* ---------- Hitting ---------- */
 function strike(i, r, a, o = {}) {
   const w = Q.rows[i], h = E.hit(w, r, a, o); if (i !== Q.sel) pick(i); letHeld(); if (h) { excite(w, r, a, h.force, h.hit); if (view.tab === 'room') ring(w, h.force); } syncPad(i); save(); wake(); return h;
 }
-function pick(i) { const was = E.row(), last = Q.sel; Q.sel = i; const w = E.row(); syncPad(last); syncPad(i); if (was !== w) { if (panel !== panelFor(w)) drawPanel(); else { hover = -1; for (const k of knobs) k.drop(); } } letHeld(); sync(); }
+function pick(i) { const was = E.row(), last = Q.sel; Q.sel = i; const w = E.row(); syncPad(last); syncPad(i); if (was !== w) { if (panel !== panelFor(w)) drawPanel(); else { hover = -1; for (const k of knobs) k.drop(); bindPadKnobs(); } } if (mapsOn()) drawSources(); letHeld(); sync(); }
 const spotIn = (i, e) => { const b = pads[i].getBoundingClientRect(), k = b.width / px(seats[i][2]), { x, y, R } = discOf(Q.rows[i], seats[i]), h = drum(Q.rows[i]) ? R * .92 : R, X = (e.clientX - b.left) / k - x, Y = (e.clientY - b.top) / k - y; return { r: Math.hypot(X, Y) / h, a: Math.atan2(X, -Y) }; };
 const down = new Map();
 $('pieces').addEventListener('pointerdown', e => {
@@ -1576,11 +1836,12 @@ $('pieces').addEventListener('pointerdown', e => {
 });
 const lift = k => { if (down.has(k)) { E.letGo(down.get(k)); down.delete(k); } };
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => lift('p' + e.pointerId));
-$('pieces').addEventListener('contextmenu', e => e.preventDefault());
+$('pieces').addEventListener('contextmenu', e => { e.preventDefault(); const el = e.target.closest('.piece'); if (el) openBodyMap(+el.dataset.i, e.clientX, e.clientY); });
 const allUp = () => { for (const k of [...down.keys()]) lift(k); }; addEventListener('blur', allUp); document.addEventListener('visibilitychange', () => { if (document.hidden) allUp(); });
 const SPOTS = { drum: [0, .16, .32, .46, .6, .73, .85, .95, 1.06], cymbal: [.05, .14, .24, .38, .52, .65, .78, .9, 1] };
 addEventListener('keydown', e => {
   if (e.target === field) return;      // typing a name plays nothing, and Ctrl+Z undoes the typing
+  if (e.key === 'Escape' && learnAt >= 0) { e.preventDefault(); stopLearn(); return; }
   const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? step(future, past) : step(past, future); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select')) return; const pad = e.target.closest?.('.piece'), w = E.row(), n = 'asdfghjkl'.indexOf(k); let h;
   if (k.length === 1 && n >= 0) { if (e.repeat) return; h = strike(Q.sel, SPOTS[w.kind][n], w.spot.a, { hold: true }); }
@@ -1610,15 +1871,45 @@ $('note').lastElementChild.addEventListener('change', e => { const n = +e.target
 $('pieces').addEventListener('click', e => { const i = lamps.indexOf(e.target.closest('.lamp')); if (i < 0) return; const w = Q.rows[i]; remember(); w.mute = !w.mute; touched(); syncPad(i); sync(); save(); });      // muting is the light in the pad's corner
 $('reset').addEventListener('click', () => {
   remember(); if (!$('plan').hidden) { E.resetRoom(); touched(); letHeld(); sync(); plan(); save(); return; }      // on the room tab it resets the room instead
+  if (mapsOn()) { Q.maps = Q.maps.filter(o => !(o.src.kind === 'macro' && (o.src.id | 0) === macroAt)); stopLearn(); drawMacros(); save(); return; }
   const w = E.row(); E.reset(w); w.vis = null; touched(); letHeld(); draw(); save(); });
-$('tabs').addEventListener('click', e => { const t = e.target.closest('button')?.dataset.tab; if (!t || t === view.tab) return; view.tab = t; letHeld(); draw(); save(); });
+$('tabs').addEventListener('click', e => { const t = e.target.closest('button')?.dataset.tab; if (!t || t === view.tab) return; if (learnAt >= 0) stopLearn(); view.tab = t; letHeld(); draw(); save(); });
+$('macroBar').addEventListener('pointerdown', e => { const i = [...$('macroBar').children].indexOf(e.target.closest('.knob')); if (i >= 0) { macroAt = i; if (mapsOn()) drawMacros(); } });
+$('macroList').addEventListener('change', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.tagName !== 'SELECT') return; remember(); Q.maps[i].src = srcFrom(e.target.value); if (Q.maps[i].src.kind === 'macro') macroAt = Q.maps[i].src.id | 0; drawMacros(); sync(); save(); });
+$('macroList').addEventListener('input', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i] || e.target.type !== 'range') return; remember('amount' + i); Q.maps[i].amount = clamp(+e.target.value / 100, -1, 1); row.querySelector('b').textContent = amtText(Q.maps[i].amount); onLcd = ''; paintLcd(performance.now()); save(); });
+$('macroList').addEventListener('click', e => { const row = e.target.closest('.mapRow'), i = +row?.dataset.i; if (!Q.maps[i]) return; if (e.target.closest('.drop')) { remember(); if (learnAt === i) stopLearn(); else if (learnAt > i) learnAt--; Q.maps.splice(i, 1); drawMacros(); save(); return; } if (e.target.closest('.learn')) { startLearn(i); return; } });
+$('mapMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.spot) return openMap(100 + Q.sel * 20 + +b.dataset.spot, mapX, mapY); const i = b.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
+$('sourcesBar').addEventListener('click', () => { sourcesOpen = !sourcesOpen; drawSources(); });
+const hearSource = e => {
+  const t = e.target; remember('sources');
+  if (t.dataset.lfoWave !== undefined) { Q.lfos[+t.dataset.lfoWave].shape = t.value; paintSources(); save(); return; }
+  if (t.dataset.lfoSync !== undefined) { const i = +t.dataset.lfoSync; Q.lfos[i].sync = t.checked; Q.lfos[i].rate = t.checked ? 2 : 1; drawSources(true); save(); return; }
+  if (t.dataset.lfoRetrig !== undefined) { Q.lfos[+t.dataset.lfoRetrig].retrig = t.checked; save(); }
+};
+$('sourcesBody').addEventListener('input', hearSource);
+$('sourcesBody').addEventListener('change', hearSource);
+$('sourcesBody').addEventListener('pointerdown', e => {
+  const cv = e.target.closest('canvas[data-adsr]'); if (!cv || e.button) return; e.preventDefault();
+  const i = +cv.dataset.adsr, box = cv.getBoundingClientRect(), env = bodyAdsr(E.row().id), b = adsrBox(env.env[i], box.width, box.height), x = e.clientX - box.left, y = e.clientY - box.top;
+  const near = p => Math.hypot(x - p[0], y - p[1]), hit = [['a', b.a], ['d', b.d], ['r', b.r]].sort((p, q) => near(p[1]) - near(q[1]))[0]; if (near(hit[1]) > 14 * u) return;
+  try { cv.setPointerCapture(e.pointerId); } catch {} remember('env' + i); envDrag = { i, which: hit[0], cv };
+});
+$('sourcesBody').addEventListener('pointermove', e => {
+  if (!envDrag) return; const { i, which, cv } = envDrag, box = cv.getBoundingClientRect(), env = bodyAdsr(E.row().id), one = env.env[i], b)AN~",
+R"AN~( = adsrBox(one, box.width, box.height), x = e.clientX - box.left, y = e.clientY - box.top, t = clamp((x - b.pad) / Math.max(1, box.width - 2 * b.pad), 0, 1) * b.total;
+  if (which === 'a') one.a = clamp(t, .001, 8); else if (which === 'd') { one.d = clamp(t - one.a, .001, 8); one.s = clamp(1 - (y - b.pad) / Math.max(1, box.height - 2 * b.pad), 0, 1); } else one.r = clamp(t - one.a - one.d - b.hold, .001, 8);
+  Q.adsrs = E.adsrsNow(); paintSources(); for (const k of sourceKnobs) { k.looks = ''; syncKnob(k); } save();
+});
+const endEnv = () => { envDrag = null; }; $('sourcesBody').addEventListener('pointerup', endEnv); $('sourcesBody').addEventListener('pointercancel', endEnv);
+$('size').addEventListener('contextmenu', e => { e.preventDefault(); openMap(view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, e.clientX, e.clientY); });
+addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu')) hideMap(); }, true);
 $('sizer').addEventListener('input', e => { const z = sizer(); remember('size' + sizing); z.set(z.map.to(e.target.value / 1000)); touched(); showHeld(z, true); sync(); save(); }); let sizing = 0;
 $('sizer').addEventListener('change', () => { sizing++; showHeld(sizer()); });
 $('sizer').addEventListener('dblclick', () => { remember(); const w = E.row(); if (view.tab === 'room') E.setKit('space', E.home().space); else E.set(w, 'size', w.from.sound.size); touched(); sync(); plan(); save(); });
 $('look').addEventListener('click', () => { view.look = view.look === 'pale' ? 'black' : 'pale'; dress(); save(); });
 $('fold').addEventListener('click', () => { view.fold = !view.fold; layout(); draw(); save(); });
 $('way').lastChild.addEventListener('change', e => { const on = e.target.value === 'apart'; if (on === !!S.apart) return; remember(); S.apart = on; outsOn(); keysOn(); save(); });
-function dress() { root.dataset.look = view.look; T = INKS[view.look]; $('look').setAttribute('aria-label', 'Switch to ' + other()); for (const w of Q.rows) visOf(w).dirty = true; if (masters.length) { sync(); plan(); } }
+function dress() { root.dataset.look = view.look; T = INKS[view.look]; $('look').setAttribute('aria-label', 'Switch to ' + other()); for (const w of Q.rows) visOf(w).dirty = true; if (masters.length) { sync(); plan(); } if (sourcesOpen) { for (const k of sourceKnobs) { k.looks = ''; syncKnob(k); } paintSources(); } }
 /* Pointing at a key, or a mic, makes the display say what it does. */
 const other = () => view.look === 'pale' ? 'black' : 'pale', steps = n => n ? n + (n > 1 ? ' steps' : ' step') : 'no more', count = () => Q.rows.length + (Q.rows.length > 1 ? ' pieces' : ' piece');
 const SAYS = {
@@ -1642,8 +1933,7 @@ const mine = () => Q.own && L.get(Q.own.id), typedName = () => L.clean(field.val
 const namesake = s => { const r = mine(); return r && L.same(r.name, s) ? r : L.named(s); };      // two files can hold kits of the same name, and then the one that is open comes first
 const NAMING = { get name() { const s = typedName(); return !s ? 'name your kit' : [...s.normalize('NFD').toUpperCase()].some(c => G57[c]) ? s : 'your kit'; }, text() { const s = typedName(), twin = namesake(s); return naming.sure ? 'delete it?' : !s ? 'then save' : !twin ? 'new kit' : twin !== mine() ? 'name is taken' : Q.edited ? 'save changes' : 'saved'; } };
 const say = (name, text, stay) => { showHeld({ name, text: () => text }, stay); $('said').textContent = `${name}, ${text}`; };
-const freeName = s => { let name = L.clean(s); for (let i = 2; L.named(name); i++) name = [...L.clean(s)].slice(0, L.LONGEST - 1 - String(i).length).join('').trimEnd() + ' ' + i; retu)AN~",
-R"AN~(rn name; };
+const freeName = s => { let name = L.clean(s); for (let i = 2; L.named(name); i++) name = [...L.clean(s)].slice(0, L.LONGEST - 1 - String(i).length).join('').trimEnd() + ' ' + i; return name; };
 function nameKeys() {
   const s = typedName(), r = mine(), twin = namesake(s); $('naming').classList.toggle('mine', !!r);
   $('keep').textContent = twin && twin !== r ? 'replace' : r && s && !twin ? 'save new' : 'save'; $('keep').disabled = !s; $('rename').disabled = !s || (twin && twin !== r) || s === r?.name;
@@ -1688,7 +1978,8 @@ function plan() {
 }
 let floorShown = null;
 function paintFloor(now) {                                       // returns whether it had to be drawn
-  if ($('plan').hidden) return false; const H = E.house, s = scale(), x0 = left(), x1 = FW - x0, y0 = FH - EDGE - H.d * s, y1 = FH - EDGE, step = 9, cols = Math.max(0, Math.ceil((x1 - 4 - x0) / step - 1)), lines = Math.max(0, Math.ceil((y1 - y0 - 4) / step - 1)), field = new Float32Array(cols * lines), lit = ink(T.lit), z = u * sharp(), plain = [H.w, H.d, FW, FH, gap, S.walls, view.look, lettered].join();
+  if ($('plan').hidden) return false; const H = E.house, s = scale(), x0 = left(), x1 = FW - x0, y0 = FH - EDGE - H.d * s, y1 = FH - EDGE, step = 9, cols = Math.max(0, Math.ceil((x1 - 4 - x0) / step - 1)), lines = Math.max)AN~",
+R"AN~((0, Math.ceil((y1 - y0 - 4) / step - 1)), field = new Float32Array(cols * lines), lit = ink(T.lit), z = u * sharp(), plain = [H.w, H.d, FW, FH, gap, S.walls, view.look, lettered].join();
   for (let i = waves.length - 1; i >= 0; i--) if ((now - waves[i].t) / 1000 * 343 / SLOW > Math.hypot(H.w, H.d) * 1.3) waves.splice(i, 1);
   const fronts = waves.flatMap(v => { const r = Math.max(0, now - v.t) / 1000 * 343 / SLOW, [x, y] = v.at, fade = Math.min(1, 1.5 / (.6 + r)) * (.4 + .6 * v.f); return [[x, y, 1], [2 * H.x0 - x, y, H.bounce], [2 * H.x1 - x, y, H.bounce], [x, 2 * H.y0 - y, H.bounce], [x, 2 * H.y1 - y, H.bounce]].map(([a, b, k]) => [...toPlan(a, b), r * s, fade * k * k]); });
   /* Each front only reaches the dots in a thin ring round where it started, so only those are looked at. */
@@ -1722,8 +2013,7 @@ let micMoves = 0; mics.forEach((el, i) => {
 });
 
 /* ---------- Size of the window ---------- */
-/* Steps and gaps are rounded to whole screen pixels, so that no gap comes out a pixel wid)AN~",
-R"AN~(er than the next at sizes in between. */
+/* Steps and gaps are rounded to whole screen pixels, so that no gap comes out a pixel wider than the next at sizes in between. */
 const FULL = 20 * STEP + 4, HALF = 12 * STEP + 4, TALL = 11 * STEP + 40;
 function layout() {
   const W = innerWidth, stack = false; root.toggleAttribute('data-stack', stack); root.toggleAttribute('data-fold', view.fold && !stack);
@@ -1763,10 +2053,11 @@ function frame(now) {
 E.onsound = () => { if (!raf && Q.rows.some(w => visOf(w).hum !== humOf(w))) wake(); };      // the engine reports many times a second, even in silence
 
 /* ---------- Start ---------- */
-const take = d => { if (!d) return false; const v = d.view || {}; if (INKS[v.look]) view.look = v.look; if (['sound', 'patterns', 'room'].includes(v.tab)) view.tab = v.tab; if (typeof v.fold === 'boolean') view.fold = v.fold; if (typeof v.zoom === 'number' && isFinite(v.zoom)) view.zoom = clamp(v.zoom, .6, 2); return E.restore(d); };
+const take = d => { if (!d) return false; const v = d.view || {}; if (INKS[v.look]) view.look = v.look; if (['sound', 'patterns', 'room', 'maps', 'macros'].includes(v.tab)) view.tab = v.tab === 'macros' ? 'maps' : v.tab; if (typeof v.fold === 'boolean') view.fold = v.fold; if (typeof v.zoom === 'number' && isFinite(v.zoom)) view.zoom = clamp(v.zoom, .6, 2); return E.restore(d); };
 let kept = null; try { kept = JSON.parse(antinode.store.getItem(KEY) || 'null'); } catch {}
 if (!take(kept)) E.loadKit('rock'); mend();
-layout(); dress(); draw(); showHeld({ name: 'antinode', text: nameNow });
+layout(); dress(); draw(); showHeld({ name: ')AN~",
+R"AN~(antinode', text: nameNow });
 /* The picture first, then the sound, so that something is there to look at as soon as can be. */
 requestAnimationFrame(() => setTimeout(() => E.start().catch(() => { notice = { bad: true, stay: true, text: 'This browser cannot play sound from a page. Open the window in a current version of Chrome, Safari, Firefox or Edge.' }; tips(); })));
 { const link = $('font'), on = () => { link.media = 'all'; document.fonts?.ready.then(() => { lettered++; plan(); }); }; link.sheet ? on() : link.addEventListener('load', on); }      // the typeface may come late, or not at all, and nothing waits for it
@@ -1802,13 +2093,15 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ ...all(), naming: namin
     });
     let room = false; for (const k of ['volume', 'ring', 'room', 'close', 'over', 'away', 'space', 'walls', 'ceiling']) if (s[k] !== was[k]) { E.setKit(k, s[k]); room = true; turnedByHost.set(k, { n: ++hostTurns, put: o => { o[k] = s[k]; } }); } for (const [k, i] of [['overAt', 1], ['roomAt', 3]]) if (!same(s[k], was[k])) { E.moveMic(i, E.RM.MIDDLE + s[k][0], s[k][1]); room = true; for (const h of [0, 1]) if (s[k][h] !== was[k][h]) turnedByHost.set(k + h, { n: ++hostTurns, put: o => { o[k][h] = s[k][h]; } }); }
     if (s.apart !== was.apart) { S.apart = !!s.apart; outsOn(); }
+    if (s.macros) { Q.macros = copyOf(s.macros); Q.maps = copyOf(s.maps || []); if (s.lfos) Q.lfos = copyOf(s.lfos); if (s.adsrs) Q.adsrs = copyOf(s.adsrs); drawMacroBar(); if (mapsOn()) drawMacros(); }
     Q.edited = s.edited; if (JSON.stringify(E.spots) && room) plan(); sync(); wake();
   }
   P.onnews = m => {
     if (m.state) { flush(); if (m.heard === posts) { letter = m.letter; adopt(m.state); } }      // written before what this side last said was read: it is out of date, and another is on its way
-    if (m.hits && !document.hidden) for (const [ch, r, a, f] of)AN~",
-R"AN~( m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
+    if (m.hits && !document.hidden) for (const [ch, r, a, f] of m.hits) { const w = Q.rows.find(q => q.id === ch); if (!w) continue; const spot = w.spot, h = picture(w, r, a, { hold: true, force: f }); w.spot = spot; if (h) { excite(w, r, a, f, h.hit); if (view.tab === 'room') ring(w, f); wake(); } }
     if (m.glow) { glow.clear(); for (const [ch, v] of m.glow) glow.set(ch, v); E.onsound?.(); }
+    if (m.macros) { liveMacros = m.macros; sync(); for (const w of Q.rows) visOf(w).dirty = true; wake(); if (mapsOn()) { onLcd = ''; paintLcd(performance.now()); if (sourcesOpen) drawSources(); } }
+    if (m.learned && (m.learned.kind === 'cc' || m.learned.kind === 'at' || m.learned.kind === 'bend')) { const inn = m.learned, o = Q.maps[learnAt]; learnAt = -1; if (!o) return; remember(); o.src = { kind: inn.kind, id: inn.id | 0 }; if (mapsOn()) drawMacros(); save(); showHeld({ name: 'learn', text: () => srcName(o.src) }); }
   };
   /* The plugin's window is as big as this one, and changes with it. A web view that thinks it cannot be seen may keep the observer waiting, so P.state looks too. */
   fitted = () => { const w = $('win'), key = Math.ceil(w.offsetWidth - .01) + 'x' + Math.ceil(w.offsetHeight - .01); if (key === size) return; size = key; const [a, b] = key.split('x').map(Number); P.post({ t: 'size', w: a, h: b }); };

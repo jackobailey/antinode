@@ -23,6 +23,7 @@ const Shot *Player::wear(const Shot *s) {
       if (w.drum) bank->tune(v->slot, w.main()); else if (v->main != w.main()) bank->tune(v->slot, w.main()); else if (v->plate) sendPlate(*v, w, v->step); v->model = w.model; v->main = w.main();
     }
     if (v->step >= 0 && same && look(w, v->step).model != v->plate) sendPlate(*v, w, v->step);      /* the hi-hat is as it was, but what its pedal does is not */
+    loud((int)(&w - s->rows.data()), w.level, true);
   }
   if (!s->pads) forget(); else if (s->pads == 1 && pedal >= 0 && (!old || old->pads != 1)) moved = true;
   if (s->pads && old) for (size_t i = 0; i < s->rows.size(); i++) for (const Seen &q : old->rows) if (q.ch == s->rows[i].ch && (q.r != s->rows[i].r || q.a != s->rows[i].a)) aims[i].seen = said;
@@ -34,19 +35,26 @@ void Player::build() {
   if (!walls) { if (!coming || bank->fading() || done) return; walls = coming; coming = nullptr; const int n = (int)walls->l.size(); int i = 0; while (i < n - 1 && !walls->l[i] && !walls->r[i]) i++; wallB = bank->room(n, i); wallAt = 0; }
   const int at = wallAt += wallB, n = (int)walls->l.size(); float *to = (float *)bank->box; std::memset(to, 0, 2 * wallB * sizeof(float)); const int k = std::max(0, std::min(wallB, n - at)); if (k) { std::memcpy(to, walls->l.data() + at, k * 4); std::memcpy(to + wallB, walls->r.data() + at, k * 4); } if (!bank->wall()) { done = walls; walls = nullptr; }
 }
+void Player::onceHit(int row, double force, double level, double decay, double release, double r, double a, double snares, double muffle, double glide, bool place, bool way) { if (row < 0 || row >= MOST) return; once[row] = { true, place, way, force, level, decay, release, r, a, snares, muffle, glide }; }
+void Player::loud(int row, double level, bool jump) {
+  if (!now || row < 0 || row >= (int)now->rows.size()) return; const Seen &w = now->rows[row]; Live *v = find(w.ch); if (!v) return;
+  double heard = level; if (!w.drum && w.steps && pedal >= 0) { const double was = w.level > 1e-12 ? w.level : 1; heard = look(w, pedal).level * level / was; }
+  bank->loud(v->slot, heard, jump); v->heard = heard;
+}
+void Player::clearOnce() { for (auto &q : once) q.on = false; }
 int Player::hit(int i, double r, double a, double force, const Sitting *at, bool tell, int step, int foot) {
-  if (!now || i < 0 || i >= (int)now->rows.size()) return 0; const Seen &w = now->rows[i]; force = clamp(force * (.96 + .08 * luck()), .02, std::max(1., force)); if (w.mute) return 0; Live *v = find(w.ch); if (!v) return 0; const int id = next++; quiet = 0; if (!at || (w.drum ? at->drum.by.empty() : at->cymbal.h.size() != w.cm->modes.size())) at = w.at.get();      /* a place worked out for the cymbal as it was a moment ago is no use */
+  if (!now || i < 0 || i >= (int)now->rows.size()) return 0; const Seen &w = now->rows[i]; const Once &o = once[i]; const double decay = o.on ? o.decay : w.decay, release = o.on ? o.release : w.release, level = o.on ? o.level : w.level; if (o.on) { force = o.force; if (o.place) r = o.r; if (o.way) a = o.a; } force = clamp(force * (.96 + .08 * luck()), .02, std::max(1., force)); if (w.mute) return 0; Live *v = find(w.ch); if (!v) return 0; const int id = next++; quiet = 0; if (!at || (w.drum ? at->drum.by.empty() : at->cymbal.h.size() != w.cm->modes.size())) at = w.at.get();      /* a place worked out for the cymbal as it was a moment ago is no use */
   if (w.drum) {
-    const Struck h = strike(*w.dm, { r, a, force, (uint32_t)(luck() * 1e9) }, at->drum, parts); const double root = std::sqrt(w.decay); for (Part &q : parts) q.alpha /= q.kind <= 1 ? w.decay : root;
+    const Struck h = strike(*w.dm, { r, a, force, (uint32_t)(luck() * 1e9) }, at->drum, parts, o.on ? o.snares : -1, o.on ? o.muffle : -1, o.on ? o.glide : -1); const double root = std::sqrt(decay); for (Part &q : parts) q.alpha /= q.kind <= 1 ? decay : root;
     int own = v->slot, stirred[MOST], many[MOST], n = 0;
     if (now->ring > 0) {                                             /* what this hit adds to every other drum's hum */
-      const double how = std::min(1., w.level / .9); for (size_t k = 0; k < now->keys.size(); k++) { const Seen &q = now->rows[now->keys[k]]; Live *u = find(q.ch); if (!u) continue; if ((int)k == w.key) { own = u->slot; continue; } if (q.mute || !(q.level > 0)) continue;
+      const double how = std::min(1., level / .9); for (size_t k = 0; k < now->keys.size(); k++) { const Seen &q = now->rows[now->keys[k]]; Live *u = find(q.ch); if (!u) continue; if ((int)k == w.key) { own = u->slot; continue; } if (q.mute || !(q.level > 0)) continue;
         const uint32_t mark = q.hum->id; if (u->hum != mark) { sendHum(*u, q); u->hum = mark; } const int c = std::min(256, (int)q.hum->list.size()); double *to = stirs.data() + n * 256; answer(*w.dm, parts, *q.dm, q.hum->list, to); for (int y = 0; y < c; y++) to[y] = (float)(to[y] * how); stirred[n] = u->slot; many[n++] = c; }
     }
     bank->hush(own); for (int k = 0; k < n; k++) { put(stirs.data() + k * 256, many[k]); bank->stir(stirred[k], many[k]); } bank->hold(v->slot, h.hold);
-    const int c = pack(parts, w.level, bank->box); bank->hit(v->slot, v->slot, c, id, 0, w.release, h.glide, w.main());
+    const int c = pack(parts, 1, bank->box); bank->hit(v->slot, v->slot, c, id, 0, release, h.glide, w.main()); loud(i, level, true);
   } else {
-    if (!w.steps) step = -1; const Look k = look(w, step); if (v->plate != k.model) sendPlate(*v, w, step); Crash h; strike(*k.cm, std::min(r, 1.), a, force, 1 + (uint64_t)(luck() * 2e9), at->cymbal, amps.data(), h, foot > 0);
+    if (!w.steps) step = -1; Look k = look(w, step); if (o.on) k.level = level; if (v->plate != k.model) sendPlate(*v, w, step); loud(i, level, false); Crash h; strike(*k.cm, std::min(r, 1.), a, force, 1 + (uint64_t)(luck() * 2e9), at->cymbal, amps.data(), h, foot > 0);
     if (w.type == HAT && !(step >= 0 && pedal >= 0)) for (const Seen &q : now->rows) if (&q != &w && !q.drum && q.type == HAT && (now->pads != 1 || !q.steps == !w.steps)) if (Live *u = find(q.ch)) if (u->plate) bank->damp(u->slot, 45 * std::pow(1 - k.open, 3));      /* all the hi-hats are one pair of cymbals, so a closed stroke stops an open one. Under a pedal it is the pedal that does */
     const int c = (int)w.cm->modes.size(); put(h.E, NB); put(amps.data(), c, NB); bank->strike(v->slot, c, id, 0, h.keep, k.level); v->firm = foot && step >= 0 && step < 3 ? 5 : 0; v->wait = foot && step == 0 && pedal > 2 ? pedal : -1; if (v->held > 0 || v->firm > 0) hold(*v);      /* a cymbal struck while it is held is cut short too, and a foot holds the pair tighter than it is under a stick */
     if (foot < 2) { double *o = bank->box; for (const Tick &q : h.tap) { *o++ = (float)q.f; *o++ = (float)q.alpha; *o++ = (float)(q.L * k.level); *o++ = (float)(q.R * k.level); *o++ = 0; *o++ = 0; *o++ = 3; } bank->tap(v->slot, TICKS); }
@@ -55,7 +63,7 @@ int Player::hit(int i, double r, double a, double force, const Sitting *at, bool
 }
 int Player::glow(uint64_t *ch, float *how) {
   if (!now) return 0; const bool any = bank->levels(); int n = 0;
-  for (const Seen &w : now->rows) { const Live *v = find(w.ch); ch[n] = w.ch; double q = 0; if (any && v && bank->what[v->slot]) { const float *l = bank->heard + v->slot * NB; if (w.drum) q = (20 * std::log10(l[0] / (w.level > 0 ? w.level : 1) + 1e-6) + 64) / 58; else { double s = 0; for (int b = 0; b < NB; b++) s += l[b] * l[b]; q = (10 * std::log10(s + 1e-12) + 62) / 50; } } how[n++] = (float)clamp(q, 0, 1); }
+  for (const Seen &w : now->rows) { const Live *v = find(w.ch); ch[n] = w.ch; double q = 0; if (any && v && bank->what[v->slot]) { const float *l = bank->heard + v->slot * NB; if (w.drum) q = (20 * std::log10(l[0] / (v->heard > 0 ? v->heard : 1) + 1e-6) + 64) / 58; else { double s = 0; for (int b = 0; b < NB; b++) s += l[b] * l[b]; q = (10 * std::log10(s + 1e-12) + 62) / 50; } } how[n++] = (float)clamp(q, 0, 1); }
   return n;
 }
 void Player::letGo(int id) { if (id) bank->release(id, false); }

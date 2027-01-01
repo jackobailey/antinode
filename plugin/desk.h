@@ -6,6 +6,7 @@
      the window's    calls everything else (on a Mac this is the program's main thread) */
 #pragma once
 #include "../engine/player.h"
+#include "../engine/macro.h"
 #include "bell.h"
 #include "store.h"
 #include "upsample.h"
@@ -36,7 +37,7 @@ struct Outs { unsigned asked = 0, loud = 0; float *to[OUTS][2] = {}; };
 
 class Desk {
  public:
-  struct Host { virtual ~Host() {} virtual void begin(int knob) = 0; virtual void perform(int knob, double x) = 0; virtual void end(int knob) = 0; virtual void renamed() = 0; virtual void dirty() = 0; };      /* what the plugin tells the host, from the window's thread */
+  struct Host { virtual ~Host() {} virtual void begin(int knob) = 0; virtual void perform(int knob, double x) = 0; virtual void end(int knob) = 0; virtual void renamed() = 0; virtual void dirty() = 0; virtual void midiMapped() {} };      /* what the plugin tells the host, from the window's thread */
   Desk(); ~Desk(); Host *host = nullptr;
 
   /* ---- the sound ---- */
@@ -44,6 +45,11 @@ class Desk {
   static int lateAt(double rate);                                     /* how many samples late everything is, at this rate */
   int latency() const { return up[0].late(); } double soundRate() const { return rate; } double tail();      /* tail: seconds until the longest sound in the kit has died away */
   bool turn(int knob, double x);                                      /* automation. x: how far round, 0 to 1. Changes of where a note lands are better given to play(). Returns false if the window has only just turned it */
+  void midi(int ctrl, double x);                                      /* a controller, aftertouch (128) or bend (129), 0 to 1. The sound's thread, or a host that has no other way in */
+  void poly(int note, double x);                                      /* a hand on the note, 0 to 1 */
+  void clock(double bpm, double ppq, bool playing);                   /* host tempo and song place, for synced LFOs. 120 and free-running if the host says nothing */
+  double midiHeard(int ctrl) const;                                  /* the last value of that controller, 0 to 1. Safe from the window's thread */
+  bool midiUsed(int ctrl) const;                                     /* whether a macro is listening. Safe from the window's thread */
   bool play(float *left, float *right, int n, const Note *, int notes, Outs *outs = nullptr);      /* returns false if there was nothing but silence. Whatever the host does not listen to elsewhere is in left and right, which may be nullptr if it does not want those */
   void silence() { hushed = true; } void offline(bool on) { bouncing = on; bell.ring(); }      /* the bell: what changed meanwhile was left for play() to see to, and there may have been no play() since */
 
@@ -65,15 +71,21 @@ class Desk {
  private:
   struct Hand { uint64_t ch; int token; float r, a, force; const Sitting *at; };      /* a hit from the window, or, with no ch, letting go */
   std::mutex stage;                                                   /* held while the player is made or taken away, and by the window while it uses it: a host may do both at once. Never by the sound, and never while the host is told something */
-  std::mutex lock; Kit kit; uint64_t version = 1; bool stale = true, shifted = false, dirtied = false; struct Known { double knobs[KNOBS]; std::string shape; int letter = -1; } known[32], base; int letter = 0, heard = 0;      /* The plugin and the window write to each other at the same time, so letters pass on the way. Each says which one its writer had last read. base: what the window's letters are measured against, kept for as long as it goes by the same letter. known: the kit as the window knew it after each of the last letters it was sent. heard: the last one that came from it */
+  mutable std::mutex lock; Kit kit, cache; uint64_t version = 1; bool stale = true, shifted = false, dirtied = false;      /* cache: the kit as the sound last heard it, with macros applied and models kept from one shot to the next */ struct Known { double knobs[KNOBS]; std::string shape; int letter = -1; } known[32], base; int letter = 0, heard = 0;      /* The plugin and the window write to each other at the same time, so letters pass on the way. Each says which one its writer had last read. base: what the window's letters are measured against, kept for as long as it goes by the same letter. known: the kit as the window knew it after each of the last letters it was sent. heard: the last one that came from it */
   std::unique_ptr<Player> player; Filters filters; double rate = 48000; int times = 1; Upsampler up[2]; float ready[2][512]; int have = 0, at = 0; bool lastQuiet = true;
   std::unique_ptr<Upsampler[]> more; float apart[OUTS][2][512]; unsigned listening = 0, full = 0; int wet[OUTS] = {};      /* the same for the other outputs. more: only at rates that need it. full: which have anything in them. wet: for how many more blocks something is on its way through the upsampler */
   std::thread worker; Bell bell; std::atomic<bool> quitting{ false }, bouncing{ false }, hushed{ false }, watched{ false }, stepped{ false };      /* stepped: a hi-hat pedal has gone down, so an electronic drum kit is playing */
-  std::atomic<const Shot *> nextShot{ nullptr }; std::atomic<const Echo *> nextEcho{ nullptr }; Chute<const Shot *, 32> oldShots; Chute<const Echo *, 8> oldEchoes; Chute<const Sitting *, 128> oldSeats; Chute<Hand, 64> hands; Hand late{}; int lateFor = 0; struct Holding { int token, id; } holding[32]; int held = 0;
+  std::atomic<const Shot *> nextShot{ nullptr }; std::atomic<const Echo *> nextEcho{ nullptr }; Chute<const Shot *, 32> oldShots; Chute<const Echo *, 8> oldEchoes; Chute<const MacroBook *, 8> oldBooks; Chute<const Sitting *, 128> oldSeats; Chute<Hand, 64> hands; Hand late{}; int lateFor = 0; struct Holding { int token, id, row; } holding[32]; int held = 0;
   std::atomic<float> wanted[KNOBS]; std::atomic<uint32_t> changed[(KNOBS + 31) / 32]; std::atomic<uint32_t> byWindow[KNOBS], bySound[KNOBS];
+  std::atomic<float> wantMacro[MACROS]; std::atomic<uint32_t> changedMacro{ 0 }; std::atomic<uint32_t> byWindowM[MACROS], bySoundM[MACROS];
+  std::atomic<float> midiCC[128], midiAT{ 0 }, midiBend{ .5 }, midiVel[MOST], midiPoly[MOST]; std::atomic<uint32_t> midiGen{ 0 }; uint32_t midiSeen = 0;
+  std::atomic<const MacroBook *> nextBook{ nullptr }; const MacroBook *book = nullptr; MacroLive live{};
+  ModRun mods; LfoSet heardLfo[LFOS]; AdsrSet heardEnv[MOST][ADSRS]; std::atomic<float> srcLfo[LFOS], srcPhase[LFOS], srcHold[LFOS], srcNext[LFOS], srcPrev[LFOS], srcOlder[LFOS], srcAdsr[MOST][ADSRS], srcRand[MOST]; std::atomic<int> srcStage[MOST][ADSRS]; std::atomic<double> bpm{ 120 }, songPpq{ -1 }; std::atomic<int> rolling{ 0 }; int followWait = 0;
+  std::atomic<int> learn{ 0 }; std::atomic<int> learnedCtrl{ -1 }; std::atomic<float> learnedX{ 0 }; std::atomic<uint64_t> learnedBody{ 0 }; std::atomic<int> learnedKind{ 0 }; uint32_t midiTold = 0;
   std::atomic<uint64_t> moves[MOST][SPOTS]; uint64_t moved[MOST][SPOTS] = {};      /* how often the host has changed where each piece is hit, and how many of those are in the kit */
   uint64_t built = 0; std::string echoKey; std::mutex echoLock, broom; std::atomic<bool> cancel{ false }; std::atomic<float> glow[MOST]; std::atomic<uint64_t> glowCh[MOST]; int sinceGlow = 0; bool glowed = false; uint32_t glowAt = 0;
   Wish want; uint32_t toldAt = 0; int kitsSeen = 0; Json saved = Json::array(); std::vector<int> touching; uint32_t touchedAt = 0; bool gripped = false;      /* gripped: a hand is on something in the window, moving or not */
   void work(); void takeTurns(); void apply(int knob, double x); void buildShot(); std::string roomKey() const; void buildEcho(); void sweep(); static void values(const Kit &, double *); static std::string shapeOf(const Kit &); void written(); void pickUp(); void takeHand(const Hand &); void step(bool &loud); void tellKnobs(const std::vector<int> &); void endTouches(); void merge(const Json &, int read);
+  void fillLive(); void publishBook(); void hearNote(int note, double velocity); void hearOff(int note); int bodyOf(int note) const; void applyHit(int row, double velocity); bool anyMacros() const; void tickMods(); void hearSources(); void followLevel(); void soundLive(MacroLive &); void hearHeard(const uint64_t *ch, int rows);
 };
 }

@@ -15,6 +15,7 @@ struct Bank {
   virtual void mics(double close, double over, double room, double tail, double straight) = 0;
   virtual void ring(double x) = 0;
   virtual void level(double x) = 0;
+  virtual void loud(int i, double x, bool jump) = 0;                 /* how loud one piece is, from now on. jump: a drum starts there at once */
   virtual void hum(int i, int n) = 0;
   virtual void stir(int i, int n) = 0;
   virtual void tap(int i, int n) = 0;

@@ -4,6 +4,7 @@
 #include "cymbal-model.h"
 #include "drum-model.h"
 #include "json.h"
+#include "macro.h"
 #include "room-model.h"
 #include <memory>
 #include <string>
@@ -25,7 +26,7 @@ struct Pair { double open = 0, level = 0, force = 0; int row = -1; };      /* ho
 enum Way { PLAIN, RIMSHOT, RIM, EDGE, BELL, HATS, HATS_EDGE, HATS_HALF, FOOT_DOWN, FOOT_SPLASH }; struct Lead { signed char row = -1; unsigned char way = PLAIN; };
 struct Humming { std::vector<Answer> list; std::vector<double> box; uint32_t id = 0; };      /* id: no two are ever the same */
 struct Seen {                                                        /* one piece, as the sound sees it */
-  uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1, out = 0; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, open = 0;
+  uint64_t ch = 0; uint32_t model = 0; bool drum = true, mute = false; int type = 0, note = 0, key = -1, out = 0; double r = 0, a = 0, force = 0, decay = 1, release = 6, level = 0, baseLevel = 0, open = 0;
   std::shared_ptr<const Drum> dm; std::shared_ptr<const Cymbal> cm; std::shared_ptr<const Sitting> at; std::shared_ptr<const std::vector<double>> plate; std::shared_ptr<const Humming> hum; std::shared_ptr<const std::vector<Step>> steps;
   float paths[PATHS * 4]; double left = 1, right = 1, near = 1, carry = 1, air = 1, blend = 0; uint64_t moves[2] = { 0, 0 };      /* moves: how many of the host's changes of where it is hit are in r and a already. See Player::aim */
   double main() const { return drum ? dm->mainF() : cm->main; }
@@ -60,7 +61,7 @@ const std::vector<Preset> &presets();
 class Kit {
  public:
   Kit();
-  Settings S; std::vector<Row> rows; std::string kit = "rock"; Json own, view; bool edited = false; int sel = 0;
+  Settings S; std::vector<Row> rows; std::string kit = "rock"; Json own, view; bool edited = false; int sel = 0; MacroBook macros;      /* song-level mappings. Kept when the kit changes */
   bool load(int preset);                                             /* one of the built-in ones, in its own room. Volume, spill and the outputs are left alone */
   bool restore(const Json &, bool keep);                             /* keep: this is the same kit a little changed, so what has not changed rings on */
   Json state() const;
@@ -74,6 +75,8 @@ class Kit {
   std::vector<int> outs() const;                                     /* which output each row has when they are apart, from 1 */
   int standIn(int note) const;                                       /* for a note no drum has: the row that plays it, or -1 */
   std::shared_ptr<Shot> shot(const Filters &);                       /* rebuilds what has changed */
+  void reuseBuilt(const Kit &from);                                  /* keep models already worked out for the same pieces */
+  bool sameHeard(int row, const Kit &other) const;                   /* the same sound, but for how hard it is hit */
   void refit() { for (Row &w : rows) { w.plateModel = 0; w.stepsFor.clear(); } }            /* after the sample rate has changed */
  private:
   uint64_t next = 1; uint32_t models = 0; Row make(bool drum, int type); int freeNote(const Row &, const std::vector<Row> &) const; void notes(std::vector<Row> &) const; void pads(const Filters &, Shot &);

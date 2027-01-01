@@ -33,7 +33,7 @@ struct DrumPlace { double r = -1; std::vector<double> by; };
 void placeOn(double r, DrumPlace &);
 /* Adds the hit's sines to parts. Asks for no memory if parts has room for MOST_PARTS. */
 constexpr int MOST_PARTS = 700;
-Struck strike(const Drum &, const Hit &, const DrumPlace &, std::vector<Part> &parts);
+Struck strike(const Drum &, const Hit &, const DrumPlace &, std::vector<Part> &parts, double snares = -1, double muffle = -1, double glide = -1);      /* below 0: as the drum is set. A hit may take other wires, damp or drop without a new model */
 int pack(const std::vector<Part> &, double level, double *out);      /* into the form the synthesizer takes. Returns how many */
 /* How far one hit sets another drum's patterns swinging: one number for each of that drum's answers, into out. */
 void answer(const Drum &from, const std::vector<Part> &parts, const Drum &to, const std::vector<Answer> &list, double *out);

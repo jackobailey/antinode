@@ -50,6 +50,7 @@ struct Made final : Bank {
   void mics(double a, double b, double c, double d, double e) override { s.mics(a, b, c, d, e); }
   void ring(double x) override { s.set_ring(x); }
   void level(double x) override { s.set_level(x); }
+  void loud(int i, double x, bool jump) override { s.set_loud(i, x, jump); }
   void hum(int i, int n) override { s.set_hum(i, n); }
   void stir(int i, int n) override { s.stir(i, n); }
   void tap(int i, int n) override { s.add_tap(i, n); }

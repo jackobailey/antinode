@@ -17,14 +17,21 @@
       <div class="cell screen" id="floor"><canvas aria-hidden="true"></canvas><b id="roomout"></b><div id="mics"><button class="mic" aria-label="Left overhead mic. Arrow keys move it."></button><button class="mic" aria-label="Right overhead mic. Arrow keys move it."></button><button class="mic far" aria-label="Left room mic. Arrow keys move it."></button><button class="mic far" aria-label="Right room mic. Arrow keys move it."></button></div></div>
       <label class="who pick" id="way"><span></span><select aria-label="Outputs"><option value="">one mix</option><option value="apart">separate outputs</option></select></label>
     </div>
+    <div class="cell" id="matrix" hidden>
+      <div id="macroHead"><span>source</span><span></span><span>amount</span><span>destination</span><span></span></div>
+      <div id="macroList"></div>
+      <div id="sources"><button type="button" id="sourcesBar" aria-expanded="false">sources</button><div id="sourcesBody" hidden></div></div>
+    </div>
+    <div id="macroBar" role="group" aria-label="Macros"></div>
   </section>
   <section id="panel" aria-label="Settings">
     <div class="cell screen" id="lcd" role="img"><canvas></canvas></div>
-    <label class="cell" id="size"><span></span><input type="range" min="0" max="1000" id="sizer"><b></b></label>
+    <label class="cell" id="size"><span></span><input type="range" min="0" max="1000" id="sizer"><b></b><i hidden></i></label>
     <div id="knobs"></div>
     <div id="master" role="group" aria-label="Whole kit"></div>
-    <div id="tabs"><button class="cell key" data-tab="sound">sound</button><button class="cell key" data-tab="patterns">nodes</button><button class="cell key" data-tab="room">room</button></div>
+    <div id="tabs"><button class="cell key" data-tab="sound">sound</button><button class="cell key" data-tab="patterns">nodes</button><button class="cell key" data-tab="room">room</button><button class="cell key" data-tab="maps">maps</button></div>
   </section>
+  <div id="mapMenu" hidden></div>
   <!-- Every button is on one row along the bottom: the kit, the chosen piece, then undo. The tabs above and the last two keys finish it. -->
   <div id="keys">
     <label class="cell key pick menu" id="kits"><span></span><select id="kitpick" aria-label="Kit"></select></label>

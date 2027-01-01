@@ -2,8 +2,8 @@
    --s  one step (48 at 100%). Every block starts on a step and is a whole number of steps wide and tall, less one gap.
    --g  one gap (4 at 100%). One between any two blocks and round the edge; two inside a block, between its edge and what is in it; two above and below the name, and between the pads and the keys.
    --u  one pixel at 100%, for type and drawings. */
-:root{--page:#efefed;--body:#c5c7c5;--mod:#e4e5e3;--sel:#fff;--ink:#141414;--screen:#0c0c0d;--rest:#b1b4b2;--red:#e02a18;--strip:#0c0c0d;--key:#343638;--key-ink:#fff;--key-off:#74787a;--key-on:#fff;--key-on-ink:#111;--fader:#fff;--tip:#555857;color-scheme:light}
-:root[data-look=black]{--page:#2e3031;--body:#000;--mod:#1c1d1e;--sel:#343638;--ink:#f2f2f0;--screen:#050505;--rest:#4d5051;--red:#ff3a26;--strip:#c5c7c5;--key:#f4f4f2;--key-ink:#111;--key-off:#a3a6a5;--key-on:#111;--key-on-ink:#fff;--fader:#f2f2f0;--tip:#c3c5c5;color-scheme:dark}
+:root{--page:#efefed;--body:#c5c7c5;--mod:#e4e5e3;--sel:#fff;--ink:#141414;--screen:#0c0c0d;--rest:#b1b4b2;--red:#e02a18;--ghost:#3e84ce;--strip:#0c0c0d;--key:#343638;--key-ink:#fff;--key-off:#74787a;--key-on:#fff;--key-on-ink:#111;--fader:#fff;--tip:#555857;color-scheme:light}
+:root[data-look=black]{--page:#2e3031;--body:#000;--mod:#1c1d1e;--sel:#343638;--ink:#f2f2f0;--screen:#050505;--rest:#4d5051;--red:#ff3a26;--ghost:#7eb6ea;--strip:#c5c7c5;--key:#f4f4f2;--key-ink:#111;--key-off:#a3a6a5;--key-on:#111;--key-on-ink:#fff;--fader:#f2f2f0;--tip:#c3c5c5;color-scheme:dark}
 *{box-sizing:border-box}
 #win{--y:var(--s);--t:calc(9*var(--g))}
 [hidden]{display:none!important}
@@ -28,7 +28,7 @@ button,select,label{cursor:pointer;touch-action:manipulation}
 .menu::after,#note::after,.who::after{content:'';width:calc(5*var(--u));height:calc(5*var(--u));margin-top:calc(-3*var(--u));border:solid;border-width:0 calc(1.6*var(--u)) calc(1.6*var(--u)) 0;transform:rotate(45deg)}
 #keys>*,#tabs>*{--drop:1;--r:10;--w:1;--h:1}
 #kits{--c:0;--w:3}#kits span{min-width:0;overflow:hidden;text-overflow:ellipsis}#save{--c:3}#add{--c:4}#remove{--c:5}#note{--c:6;--w:2;gap:calc(4*var(--u))}#reset{--c:8}#undo{--c:9;--w:1.5}#redo{--c:10.5;--w:1.5}#look{--c:18}#fold{--c:19}
-#tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4}
+#tabs>*{--w:2}#tabs>:nth-child(1){--c:0}#tabs>:nth-child(2){--c:2}#tabs>:nth-child(3){--c:4;--w:1}#tabs>:nth-child(4){--c:5;--w:1}
 #fold .half{fill:currentColor}[data-fold] #fold .half{fill:none}
 .key[aria-pressed=true]{background:var(--key-on);color:var(--key-on-ink)}
 .key:active{transform:translate(0,calc(1*var(--u)))}
@@ -58,7 +58,60 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 .piece.muted canvas{opacity:.3}
 /* Which channels a piece comes out of, when each has its own. */
 .piece b,#roomout{position:absolute;right:calc(2*var(--g));bottom:calc(1*var(--g));font-weight:500;color:var(--tip)}#roomout{color:#c3c5c5}
-#lcd{--c:0;--r:0;--w:8;--h:3}
+#macroBar{position:absolute;left:calc(12*var(--s));top:var(--t);width:calc(8*var(--s) + var(--g));height:var(--y);display:grid;grid-template-columns:repeat(8,1fr);gap:var(--g);padding:0 var(--g) 0 var(--g);z-index:2}
+#macroBar .knob{position:relative;left:auto;top:auto;width:auto;height:calc(var(--y) - var(--g));--d:calc(0.52*var(--s))}
+#macroBar .knob span{font-size:calc(11*var(--u))}
+#macroBar .knob svg{top:calc(50% + 6*var(--u))}
+#lcd{--c:0;--r:1;--w:8;--h:2}#lcd.curve{cursor:crosshair}#lcd.curve canvas{pointer-events:auto}
+#matrix{--c:0;--r:0;--w:12;--h:10;overflow:hidden;padding:calc(2*var(--g));background:var(--screen);color:#c3c5c5;display:flex;flex-direction:column}
+#macroList{flex:1;min-height:0;overflow:auto;scrollbar-width:none;-ms-overflow-style:none}
+#macroList::-webkit-scrollbar{width:0;height:0}
+#sources{flex:none;margin-top:var(--g);background:var(--body);color:var(--ink);border-radius:calc(2*var(--g));overflow:hidden}
+#sourcesBar{display:block;width:100%;border:0;background:var(--mod);color:var(--ink);font:inherit;text-align:left;padding:calc(1.2*var(--g)) calc(2*var(--g))}
+#sources.open #sourcesBody{max-height:calc(6.6*var(--y));overflow:auto;padding:var(--g);scrollbar-width:none;-ms-overflow-style:none}
+#sources.open #sourcesBody::-webkit-scrollbar{width:0;height:0}
+.srcGrid{display:grid;grid-template-columns:1.2fr 1.2fr 1.25fr 1.25fr;gap:var(--g)}
+.srcCard{background:var(--mod);border-radius:calc(2*var(--g));padding:calc(1.2*var(--g));display:flex;flex-direction:column;gap:var(--g);min-width:0}
+.srcCard>b{font-weight:600;padding:0 var(--g)}
+.srcCard canvas{position:relative;top:auto;right:auto;bottom:auto;left:auto;display:block;width:100%;height:calc(1.35*var(--y));border-radius:var(--g);background:var(--screen);touch-action:none;cursor:crosshair;pointer-events:auto}
+.srcCard[data-lfo] canvas{cursor:default;pointer-events:none;height:calc(1.05*var(--y))}
+.srcCard select{width:100%;min-width:0;height:calc(24*var(--u));border:0;border-radius:var(--g);background:var(--sel);color:var(--ink);font:inherit;padding:0 calc(2*var(--g))}
+.srcChecks{display:flex;align-items:center;gap:var(--g);min-width:0}
+.srcChecks label{display:flex;align-items:center;gap:calc(1.2*var(--g));flex:1;min-width:0;font-size:calc(11*var(--u));color:var(--tip);white-space:nowrap}
+.srcChecks input{width:calc(13*var(--u));height:calc(13*var(--u));margin:0;accent-color:var(--ink);flex:none}
+.srcKnobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g);min-width:0}
+.srcKnobs.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.srcKnob.cell.knob{position:relative;left:auto;top:auto;width:100%;height:calc(1.85*var(--y));background:none;--d:calc(.62*var(--s))}
+.srcCard[data-lfo] .srcKnob.cell.knob{height:calc(1.42*var(--y));--d:calc(.5*var(--s))}
+.srcKnob span{left:0;right:0;text-align:center;font-size:calc(11*var(--u))}
+.srcKnob svg{top:calc(50% + 2*var(--u))}
+.srcVal{position:absolute;left:0;right:0;bottom:0;text-align:center;font-weight:600;font-size:calc(11*var(--u));white-space:nowrap}
+#macroHead,#macroList .mapRow{display:grid;grid-template-columns:minmax(8em,1.4fr) auto minmax(12em,1.8fr) minmax(8em,2fr) auto;gap:calc(2*var(--g));align-items:center;width:100%}
+#macroHead{padding:var(--g) calc(2*var(--g));color:#8b8e8f;font-size:calc(12*var(--u))}
+#macroList .mapRow{padding:calc(1.2*var(--g)) calc(2*var(--g));border-radius:var(--g)}
+#macroList .mapRow .learn[aria-pressed=true]{background:var(--red);color:#fff}
+#macroList .mapRow select,#macroList .mapRow button{font:inherit;color:inherit}
+#macroList .mapRow select{min-width:0;width:100%;height:calc(28*var(--u));border:0;border-radius:var(--g);background:#1c1d1e;color:#fff;padding:0 calc(2*var(--g))}
+#macroList .mapRow .learn,#macroList .mapRow .drop{border:0;background:#2a2c2d;color:#fff;border-radius:var(--g);height:calc(28*var(--u));padding:0 calc(2*var(--g))}
+#macroList .mapRow .drop{width:calc(28*var(--u));padding:0;font-size:calc(16*var(--u));line-height:1}
+#macroList .mapAmt{display:flex;align-items:center;gap:calc(2*var(--g));min-width:0}
+#macroList .mapAmt input{appearance:none;flex:1;min-width:0;height:calc(26*var(--u));margin:0;cursor:pointer;background:linear-gradient(#c3c5c5,#c3c5c5) center/100% calc(3*var(--u)) no-repeat}
+#macroList .mapAmt input::-webkit-slider-thumb{-webkit-appearance:none;width:calc(12*var(--u));height:calc(26*var(--u));border-radius:calc(3*var(--u));background:#fff;border:calc(1.4*var(--u)) solid #c3c5c5}
+#macroList .mapAmt input::-moz-range-thumb{box-sizing:border-box;width:calc(12*var(--u));height:calc(26*var(--u));border-radius:calc(3*var(--u));background:#fff;border:calc(1.4*var(--u)) solid #c3c5c5}
+#macroList .mapAmt b{font-weight:600;min-width:calc(52*var(--u));text-align:right;white-space:nowrap}
+#macroList > span{display:block;padding:calc(2*var(--g));color:#8b8e8f}
+[data-macros] #matrix{--c:0;--r:1;--w:20;--h:9;padding-top:calc(2*var(--g));z-index:1}
+[data-macros] #sources{pointer-events:auto}
+[data-macros] #macroBar{left:0;width:calc(20*var(--s) + var(--g));transform:none}
+[data-macros] #lcd,[data-macros] #size,[data-macros] #knobs,[data-macros] #master{display:none}
+[data-macros] #panel{pointer-events:none}[data-macros] #tabs,[data-macros] #mapMenu{pointer-events:auto}
+#mapMenu{position:absolute;z-index:6;min-width:calc(4*var(--s));padding:var(--g);background:var(--mod);border-radius:calc(2*var(--g));box-shadow:0 0 0 1px var(--ink)}
+#mapMenu button{display:block;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:calc(1*var(--g)) calc(2*var(--g));border-radius:var(--g)}
+#mapMenu button:hover,#mapMenu button:focus-visible{background:var(--sel)}
+.knob.mapped::before,#size.mapped::before{content:'';position:absolute;left:calc(2*var(--g));bottom:calc(2*var(--g));width:calc(2*var(--g));height:calc(2*var(--g));border-radius:50%;background:var(--red)}
+.knob .ghost{fill:var(--ghost);stroke:none;opacity:.78}
+.knob:not(.mapped) .ghost{display:none}
+#size i{position:absolute;width:calc(12*var(--u));height:calc(26*var(--u));margin:calc(-13*var(--u)) 0 0 calc(-6*var(--u));border-radius:calc(3*var(--u));border:0;background:var(--ghost);opacity:.72;pointer-events:none;box-sizing:border-box}
 #size{--c:0;--r:3;--w:8;--h:1;display:flex;align-items:center;gap:calc(3*var(--g));padding:0 calc(2*var(--g))}
 #size b{font-weight:600;min-width:calc(62*var(--u));text-align:right;white-space:nowrap}
 #sizer{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:calc(26*var(--u));margin:0;cursor:pointer;background:linear-gradient(var(--ink),var(--ink)) center/100% calc(3*var(--u)) no-repeat}
@@ -79,12 +132,13 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :focus-visible,.pick:has(select:focus-visible){outline:3px solid var(--red);outline-offset:1px}#frame .piece:focus-visible,#frame .knob:focus-visible,#frame .lamp:focus-visible{outline-offset:-3px}
 /* Folded, only the kit is left. The last two keys take the places of undo and redo. */
-[data-fold] #win{width:calc(12*var(--s) + var(--g))}[data-fold] #panel,[data-fold] #undo,[data-fold] #redo{display:none}[data-fold] #look{--c:9;--w:1.5}[data-fold] #fold{--c:10.5;--w:1.5}
+[data-fold] #win{width:calc(12*var(--s) + var(--g))}[data-fold] #panel,[data-fold] #undo,[data-fold] #redo,[data-fold] #macroBar{display:none}[data-fold] #look{--c:9;--w:1.5}[data-fold] #fold{--c:10.5;--w:1.5}
 /* Too narrow for one window: the kit on top, its settings underneath, each filling the width. */
 [data-stack] body{display:block}[data-stack] #frame{margin:0}[data-stack] #grip,[data-stack] #fold,[data-stack] #tips:not(.fail){display:none}
 /* --z is a step in the settings, which are eight steps across the same width that holds twelve for the kit. The gap is the same in both. --kh is the height of the kit with its keys. */
 [data-stack] #win{--kh:calc(11.5*var(--s) + 10*var(--g));width:100%;height:auto;overflow:visible;background:var(--body);font-size:calc(14.5*var(--u))}
 [data-stack] #kit{position:relative;top:auto;right:auto;bottom:auto;left:auto;height:var(--kh)}[data-stack] #win::before{bottom:auto;height:calc(1.5*var(--s) + var(--g))}[data-stack] #panel,[data-stack] #look{--u:var(--v);--s:var(--z);--y:calc(.875*var(--z))}[data-stack] #panel{--t:var(--g);position:relative;left:0;width:100%;height:calc(11*var(--y) + 2*var(--g));font-size:calc(13*var(--u));line-height:calc(16*var(--u))}
+[data-stack] #macroBar{left:0;width:100%}[data-stack][data-macros] #matrix{--w:12}
 [data-stack] #keys>*,[data-stack] #naming>*{--h:1.5}[data-stack] .who{min-width:calc(16*var(--g))}[data-stack] .mic{width:calc(66*var(--u));height:calc(66*var(--u));margin:calc(-33*var(--u))}
 [data-stack] #keys>#look{--c:6;--w:2;--h:1;--t:calc(var(--kh) + var(--g))}
 /* A smaller field makes a phone zoom in on it. */
