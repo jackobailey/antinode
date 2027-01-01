@@ -6,12 +6,19 @@
 #include <vector>
 namespace antinode {
 class Kit;
-constexpr int MACROS = 8, MACRO = 3000, MAPS = 128, LFOS = 2, ADSRS = 2;
+constexpr int MACROS = 8, MACRO = 3000, MAPS = 128, LFOS = 2, ADSRS = 2, SRC = 4000;
 constexpr int MIDI_AT = 128, MIDI_BEND = 129;                         /* after the 128 controllers, as VST counts them */
 constexpr int KIT_CHOICE_MACRO = 90;
 inline int macroKnob(int i) { return MACRO + i; }
 inline bool isMacro(int k) { return k >= MACRO && k < MACRO + MACROS; }
 inline int macroOf(int k) { return isMacro(k) ? k - MACRO : -1; }
+enum { LFO_RATE, LFO_MORPH };                                         /* the knobs of an LFO that a mapping can move */
+enum { ADSR_A, ADSR_D, ADSR_S, ADSR_R };
+inline int lfoKnob(int i, int n) { return SRC + i * 2 + n; }
+inline int adsrKnob(int pad, int env, int n) { return SRC + 10 + pad * 8 + env * 4 + n; }
+inline bool isLfoKnob(int k) { return k >= SRC && k < SRC + LFOS * 2; }
+inline bool isAdsrKnob(int k) { return k >= SRC + 10 && k < SRC + 10 + 12 * 8; }
+inline bool isSrcKnob(int k) { return isLfoKnob(k) || isAdsrKnob(k); }
 
 enum MacroIn { IN_NONE, IN_MACRO, IN_KNOB, IN_CC, IN_AT, IN_POLY, IN_BEND, IN_VEL, IN_LFO, IN_ADSR, IN_RAND };
 enum LfoShape { LFO_SINE, LFO_TRI, LFO_SAW, LFO_DOWN, LFO_SQUARE, LFO_RANDOM, LFO_GLIDER };
@@ -48,14 +55,15 @@ bool macrosNeedVel(const MacroBook &);
 bool macrosNeedFollow(const MacroBook &);                              /* a live source mapped to a knob that is not taken at the hit */
 bool perHit(int knob);                                                /* what a hit can take at once: force, place, decay, release, and a drum's wires, damp and drop */
 double heardLevel(const MacroBook &, const MacroLive &, const uint64_t *ch, int rows, int row, bool drum, double base);      /* the body's level now, with every mapping on it */
+void heardMods(const MacroBook &, const MacroLive &, const uint64_t *ch, int rows, LfoSet *lfos, AdsrSet env[][ADSRS]);      /* the LFOs and envelopes as the mappings leave them */
 int rowOf(const Kit &, uint64_t ch);
 const AdsrSet &adsrOf(const MacroBook &, uint64_t ch, int i);
 void mapsFollow(MacroBook &, const uint64_t *was, int nwas, const uint64_t *now, int nnow);      /* a kit change gives every piece a new number: velocity still belongs to the pad it was on */
 double lfoHz(const LfoSet &, double tempo);
 double lfoOut(const LfoSet &, double phase, float prev, float hold, float next);      /* the LFO as it stands, after its shape has bent the wave */
-void tickLfos(ModRun &, const MacroBook &, double dt, double tempo, double ppq, bool lock);
-void retrigLfos(ModRun &, const MacroBook &, double ppq, bool lock);       /* a hit starts a retriggering LFO again */
-void tickAdsrs(ModRun &, const MacroBook &, const uint64_t *ch, int rows, double dt);
+void tickLfos(ModRun &, const LfoSet *, double dt, double tempo, double ppq, bool lock);
+void retrigLfos(ModRun &, const LfoSet *, double ppq, bool lock);       /* a hit starts a retriggering LFO again */
+void tickAdsrs(ModRun &, const AdsrSet env[][ADSRS], double dt);
 void gateAdsr(ModRun &, int row, bool on);
 void drawRand(ModRun &, int row);
 void fillSources(MacroLive &, const ModRun &);

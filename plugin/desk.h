@@ -80,12 +80,12 @@ class Desk {
   std::atomic<float> wantMacro[MACROS]; std::atomic<uint32_t> changedMacro{ 0 }; std::atomic<uint32_t> byWindowM[MACROS], bySoundM[MACROS];
   std::atomic<float> midiCC[128], midiAT{ 0 }, midiBend{ .5 }, midiVel[MOST], midiPoly[MOST]; std::atomic<uint32_t> midiGen{ 0 }; uint32_t midiSeen = 0;
   std::atomic<const MacroBook *> nextBook{ nullptr }; const MacroBook *book = nullptr; MacroLive live{};
-  ModRun mods; std::atomic<float> srcLfo[LFOS], srcPhase[LFOS], srcHold[LFOS], srcNext[LFOS], srcPrev[LFOS], srcOlder[LFOS], srcAdsr[MOST][ADSRS], srcRand[MOST]; std::atomic<int> srcStage[MOST][ADSRS]; std::atomic<double> bpm{ 120 }, songPpq{ -1 }; std::atomic<int> rolling{ 0 }; int followWait = 0;
+  ModRun mods; LfoSet heardLfo[LFOS]; AdsrSet heardEnv[MOST][ADSRS]; std::atomic<float> srcLfo[LFOS], srcPhase[LFOS], srcHold[LFOS], srcNext[LFOS], srcPrev[LFOS], srcOlder[LFOS], srcAdsr[MOST][ADSRS], srcRand[MOST]; std::atomic<int> srcStage[MOST][ADSRS]; std::atomic<double> bpm{ 120 }, songPpq{ -1 }; std::atomic<int> rolling{ 0 }; int followWait = 0;
   std::atomic<int> learn{ 0 }; std::atomic<int> learnedCtrl{ -1 }; std::atomic<float> learnedX{ 0 }; std::atomic<uint64_t> learnedBody{ 0 }; std::atomic<int> learnedKind{ 0 }; uint32_t midiTold = 0;
   std::atomic<uint64_t> moves[MOST][SPOTS]; uint64_t moved[MOST][SPOTS] = {};      /* how often the host has changed where each piece is hit, and how many of those are in the kit */
   uint64_t built = 0; std::string echoKey; std::mutex echoLock, broom; std::atomic<bool> cancel{ false }; std::atomic<float> glow[MOST]; std::atomic<uint64_t> glowCh[MOST]; int sinceGlow = 0; bool glowed = false; uint32_t glowAt = 0;
   Wish want; uint32_t toldAt = 0; int kitsSeen = 0; Json saved = Json::array(); std::vector<int> touching; uint32_t touchedAt = 0; bool gripped = false;      /* gripped: a hand is on something in the window, moving or not */
   void work(); void takeTurns(); void apply(int knob, double x); void buildShot(); std::string roomKey() const; void buildEcho(); void sweep(); static void values(const Kit &, double *); static std::string shapeOf(const Kit &); void written(); void pickUp(); void takeHand(const Hand &); void step(bool &loud); void tellKnobs(const std::vector<int> &); void endTouches(); void merge(const Json &, int read);
-  void fillLive(); void publishBook(); void hearNote(int note, double velocity); void hearOff(int note); int bodyOf(int note) const; void applyHit(int row, double velocity); bool anyMacros() const; void tickMods(); void hearSources(); void followLevel();
+  void fillLive(); void publishBook(); void hearNote(int note, double velocity); void hearOff(int note); int bodyOf(int note) const; void applyHit(int row, double velocity); bool anyMacros() const; void tickMods(); void hearSources(); void followLevel(); void soundLive(MacroLive &); void hearHeard(const uint64_t *ch, int rows);
 };
 }
