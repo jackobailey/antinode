@@ -14,13 +14,13 @@ inline bool isMacro(int k) { return k >= MACRO && k < MACRO + MACROS; }
 inline int macroOf(int k) { return isMacro(k) ? k - MACRO : -1; }
 
 enum MacroIn { IN_NONE, IN_MACRO, IN_KNOB, IN_CC, IN_AT, IN_POLY, IN_BEND, IN_VEL, IN_LFO, IN_ADSR, IN_RAND };
-enum LfoShape { LFO_SINE, LFO_TRI, LFO_SAW, LFO_SQUARE };
+enum LfoShape { LFO_SINE, LFO_TRI, LFO_SAW, LFO_DOWN, LFO_SQUARE, LFO_RANDOM, LFO_GLIDER };
 struct Macro { std::string name; double value = 0; };                 /* value: how far the host's own knob for this macro is turned, 0 to 1 */
 struct Mod {
   int kind = IN_MACRO, id = 0; uint64_t body = 0;                    /* source: a macro, a MIDI control, an LFO, an envelope or a random. body: the piece a velocity, a hand, an envelope or a random is about. 0: any */
   int knob = -1; double amount = 1;                                  /* destination, and how far the source moves it, -1 to 1 */
 };
-struct LfoSet { bool sync = false; double rate = 1; int shape = LFO_SINE; };      /* rate: hertz when free, a division when synced */
+struct LfoSet { bool sync = false, retrig = false; double rate = 1, morph = 0; int shape = LFO_SINE; };      /* rate: hertz when free, a division when synced. morph: how far the wave is bent, -1 to 1 */
 struct AdsrSet { double a = .001, d = .12, s = .7, r = .25; };       /* seconds, and sustain from 0 to 1 */
 struct BodyAdsr { uint64_t ch = 0; AdsrSet env[ADSRS]; };
 struct MacroBook { Macro macros[MACROS]; std::vector<Mod> mods; LfoSet lfos[LFOS]; std::vector<BodyAdsr> adsrs; };
@@ -31,7 +31,8 @@ struct MacroLive {                                                    /* what th
 enum { ADSR_IDLE, ADSR_ATTACK, ADSR_DECAY, ADSR_SUSTAIN, ADSR_RELEASE };
 struct AdsrRun { int stage = ADSR_IDLE; double level = 0; };
 struct ModRun {                                                       /* what the sound's thread keeps for the LFOs, the envelopes and the randoms */
-  double phase[LFOS] = {}; AdsrRun env[12][ADSRS]; bool gate[12] = {}; float rand[12] = {}; uint32_t luck = 1;
+  double phase[LFOS] = {}, raw[LFOS] = {}, off[LFOS] = {}; int cycle[LFOS] = {}; float older[LFOS] = { .5f, .5f }, prev[LFOS] = { .5f, .5f }, hold[LFOS] = { .5f, .5f }, next[LFOS] = { .5f, .5f };
+  AdsrRun env[12][ADSRS]; bool gate[12] = {}; float rand[12] = {}; uint32_t luck = 1;
 };
 
 void macrosClear(MacroBook &);
@@ -50,8 +51,9 @@ int rowOf(const Kit &, uint64_t ch);
 const AdsrSet &adsrOf(const MacroBook &, uint64_t ch, int i);
 void mapsFollow(MacroBook &, const uint64_t *was, int nwas, const uint64_t *now, int nnow);      /* a kit change gives every piece a new number: velocity still belongs to the pad it was on */
 double lfoHz(const LfoSet &, double tempo);
-double lfoWave(int shape, double phase);
+double lfoOut(const LfoSet &, double phase, float prev, float hold, float next);      /* the LFO as it stands, after its shape has bent the wave */
 void tickLfos(ModRun &, const MacroBook &, double dt, double tempo, double ppq, bool lock);
+void retrigLfos(ModRun &, const MacroBook &, double ppq, bool lock);       /* a hit starts a retriggering LFO again */
 void tickAdsrs(ModRun &, const MacroBook &, const uint64_t *ch, int rows, double dt);
 void gateAdsr(ModRun &, int row, bool on);
 void drawRand(ModRun &, int row);

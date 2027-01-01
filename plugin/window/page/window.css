@@ -64,17 +64,28 @@ canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;
 #macroBar .knob svg{top:calc(50% + 6*var(--u))}
 #lcd{--c:0;--r:1;--w:8;--h:2}#lcd.curve{cursor:crosshair}#lcd.curve canvas{pointer-events:auto}
 #matrix{--c:0;--r:0;--w:12;--h:10;overflow:hidden;padding:calc(2*var(--g));background:var(--screen);color:#c3c5c5;display:flex;flex-direction:column}
-#macroList{flex:1;min-height:0;overflow:auto}
-#sources{flex:none;margin-top:var(--g);border-top:1px solid #2a2c2d}
-#sourcesBar{display:block;width:100%;border:0;background:none;color:#c3c5c5;font:inherit;text-align:left;padding:calc(1.2*var(--g)) calc(2*var(--g))}
-#sources.open #sourcesBody{max-height:calc(4.2*var(--y));overflow:auto;padding:0 calc(2*var(--g)) calc(2*var(--g))}
-.srcGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--g)}
-.srcCard{background:#1c1d1e;border-radius:var(--g);padding:calc(1.2*var(--g));display:flex;flex-direction:column;gap:calc(1*var(--g));min-width:0}
-.srcCard b{font-weight:600}
-.srcCard label{display:flex;align-items:center;gap:var(--g);font-size:calc(12*var(--u));color:#8b8e8f}
-.srcCard select,.srcCard input[type=range]{flex:1;min-width:0}
-.srcCard .meter{display:block;height:calc(6*var(--u));background:#2a2c2d;border-radius:calc(3*var(--u));overflow:hidden}
-.srcCard .meter b{display:block;height:100%;background:var(--red)}
+#macroList{flex:1;min-height:0;overflow:auto;scrollbar-width:none;-ms-overflow-style:none}
+#macroList::-webkit-scrollbar{width:0;height:0}
+#sources{flex:none;margin-top:var(--g);background:var(--body);color:var(--ink);border-radius:calc(2*var(--g));overflow:hidden}
+#sourcesBar{display:block;width:100%;border:0;background:var(--mod);color:var(--ink);font:inherit;text-align:left;padding:calc(1.2*var(--g)) calc(2*var(--g))}
+#sources.open #sourcesBody{max-height:calc(6.6*var(--y));overflow:auto;padding:var(--g);scrollbar-width:none;-ms-overflow-style:none}
+#sources.open #sourcesBody::-webkit-scrollbar{width:0;height:0}
+.srcGrid{display:grid;grid-template-columns:1.2fr 1.2fr 1.25fr 1.25fr;gap:var(--g)}
+.srcCard{background:var(--mod);border-radius:calc(2*var(--g));padding:calc(1.2*var(--g));display:flex;flex-direction:column;gap:var(--g);min-width:0}
+.srcCard>b{font-weight:600;padding:0 var(--g)}
+.srcCard canvas{position:relative;top:auto;right:auto;bottom:auto;left:auto;display:block;width:100%;height:calc(1.35*var(--y));border-radius:var(--g);background:var(--screen);touch-action:none;cursor:crosshair;pointer-events:auto}
+.srcCard[data-lfo] canvas{cursor:default;pointer-events:none;height:calc(1.05*var(--y))}
+.srcCard select{width:100%;min-width:0;height:calc(24*var(--u));border:0;border-radius:var(--g);background:var(--sel);color:var(--ink);font:inherit;padding:0 calc(2*var(--g))}
+.srcChecks{display:flex;align-items:center;gap:var(--g);min-width:0}
+.srcChecks label{display:flex;align-items:center;gap:calc(1.2*var(--g));flex:1;min-width:0;font-size:calc(11*var(--u));color:var(--tip);white-space:nowrap}
+.srcChecks input{width:calc(13*var(--u));height:calc(13*var(--u));margin:0;accent-color:var(--ink);flex:none}
+.srcKnobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g);min-width:0}
+.srcKnobs.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.srcKnob.cell.knob{position:relative;left:auto;top:auto;width:100%;height:calc(1.85*var(--y));background:none;--d:calc(.62*var(--s))}
+.srcCard[data-lfo] .srcKnob.cell.knob{height:calc(1.42*var(--y));--d:calc(.5*var(--s))}
+.srcKnob span{left:0;right:0;text-align:center;font-size:calc(11*var(--u))}
+.srcKnob svg{top:calc(50% + 2*var(--u))}
+.srcVal{position:absolute;left:0;right:0;bottom:0;text-align:center;font-weight:600;font-size:calc(11*var(--u));white-space:nowrap}
 #macroHead,#macroList .mapRow{display:grid;grid-template-columns:minmax(8em,1.4fr) auto minmax(12em,1.8fr) minmax(8em,2fr) auto;gap:calc(2*var(--g));align-items:center;width:100%}
 #macroHead{padding:var(--g) calc(2*var(--g));color:#8b8e8f;font-size:calc(12*var(--u))}
 #macroList .mapRow{padding:calc(1.2*var(--g)) calc(2*var(--g));border-radius:var(--g)}

@@ -33,7 +33,7 @@ function newRow(kind, t, extra = {}) {
   w.from = extra.from ? copy(extra.from) : { sound: copy(w.sound), level: w.level }; w.model = build(kind, w.sound); return w;
 }
 const MACROS = 8, LFOS = 2, ADSRS = 2, emptyMacro = i => ({ name: 'Macro ' + (i + 1), value: 0 });
-const emptyLfo = () => ({ sync: false, rate: 1, shape: 'sine' }), emptyAdsr = () => ({ a: .001, d: .12, s: .7, r: .25 });
+const emptyLfo = () => ({ sync: false, retrig: false, rate: 1, shape: 'sine', morph: 0 }), emptyAdsr = () => ({ a: .001, d: .12, s: .7, r: .25 });
 const Q = { kit: 'rock', own: null, edited: false, sel: 0, rows: [], macros: Array.from({ length: MACROS }, (_, i) => emptyMacro(i)), maps: [], lfos: [emptyLfo(), emptyLfo()], adsrs: [] };      // own: the player's saved kit on the pads, as { id, name, room, spill }, or null for one of the built-in ones. macros, maps and sources belong to the song, not the kit
 const adsrsNow = () => Q.rows.map(w => { const had = Q.adsrs.find(o => o.ch === w.id); return had ? { ch: w.id, env: [0, 1].map(i => ({ ...emptyAdsr(), ...(had.env?.[i] || {}) })) } : { ch: w.id, env: [emptyAdsr(), emptyAdsr()] }; });
 const row = () => Q.rows[Q.sel];
@@ -251,7 +251,7 @@ function restore(d) {
   const srcOf = (inn, i) => { const kind = typeof inn?.kind === 'string' ? inn.kind : '', id = num(inn?.id, 0, 4096, 0) | 0; if (kind === 'cc' || kind === 'at' || kind === 'bend' || kind === 'vel' || kind === 'poly' || kind === 'lfo' || kind === 'adsr' || kind === 'rand') { const s = { kind, id: kind === 'lfo' ? clamp(id, 0, LFOS - 1) | 0 : kind === 'adsr' ? clamp(id, 0, ADSRS - 1) | 0 : kind === 'rand' ? 0 : id }; if (inn.body) s.body = inn.body; return s; } return { kind: 'macro', id: kind === 'macro' ? clamp(id, 0, MACROS - 1) | 0 : i }; };
   const curveAmt = c => Array.isArray(c) && c.length >= 2 ? clamp(num(c[c.length - 1]?.[1], -1, 1, 1) - num(c[0]?.[1], -1, 1, 0), -1, 1) : 1;
   Q.maps = Array.isArray(d.maps) ? d.maps.slice(0, 128).map(x => ({ src: srcOf(x?.src || x?.in, 0), knob: num(x?.knob, -1, 4096, -1) | 0, amount: num(x?.amount, -1, 1, 1) })).filter(x => x.knob >= 0) : (Array.isArray(d.macros) ? d.macros : []).flatMap((m, i) => (Array.isArray(m?.outs) ? m.outs : []).map(x => ({ src: srcOf(m.in, i), knob: num(x?.knob, -1, 4096, -1) | 0, amount: typeof x?.amount === 'number' ? num(x.amount, -1, 1, 1) : curveAmt(x?.curve) }))).filter(x => x.knob >= 0).slice(0, 128);
-  Q.lfos = [0, 1].map(i => { const o = Array.isArray(d.lfos) ? d.lfos[i] : null, z = emptyLfo(); if (!o || typeof o !== 'object') return z; z.sync = !!o.sync; z.shape = ['sine', 'triangle', 'saw', 'square'].includes(o.shape) ? o.shape : 'sine'; z.rate = z.sync ? num(o.rate, 0, 7, 2) : num(o.rate, .05, 20, 1); return z; });
+  Q.lfos = [0, 1].map(i => { const o = Array.isArray(d.lfos) ? d.lfos[i] : null, z = emptyLfo(); if (!o || typeof o !== 'object') return z; z.sync = !!o.sync; z.retrig = !!o.retrig; z.morph = num(o.morph, -1, 1, 0); z.shape = ['sine', 'triangle', 'saw', 'down', 'square', 'random', 'glider'].includes(o.shape) ? o.shape : 'sine'; z.rate = z.sync ? num(o.rate, 0, 7, 2) : num(o.rate, .05, 20, 1); return z; });
   Q.adsrs = Array.isArray(d.adsrs) ? d.adsrs.map(o => ({ ch: num(o?.ch, 0, 1e15, 0), env: [0, 1].map(i => { const e = o?.env?.[i] || {}, z = emptyAdsr(); z.a = num(e.a, .001, 8, z.a); z.d = num(e.d, .001, 8, z.d); z.s = num(e.s, 0, 1, z.s); z.r = num(e.r, .001, 8, z.r); return z; }) })).filter(o => o.ch) : [];
   setMics(); setRing(); setLevels(); setRoom(true); return true;
 }

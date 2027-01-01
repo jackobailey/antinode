@@ -80,7 +80,7 @@ class Desk {
   std::atomic<float> wantMacro[MACROS]; std::atomic<uint32_t> changedMacro{ 0 }; std::atomic<uint32_t> byWindowM[MACROS], bySoundM[MACROS];
   std::atomic<float> midiCC[128], midiAT{ 0 }, midiBend{ .5 }, midiVel[MOST], midiPoly[MOST]; std::atomic<uint32_t> midiGen{ 0 }; uint32_t midiSeen = 0;
   std::atomic<const MacroBook *> nextBook{ nullptr }; const MacroBook *book = nullptr; MacroLive live{};
-  ModRun mods; std::atomic<float> srcLfo[LFOS], srcAdsr[MOST][ADSRS], srcRand[MOST]; std::atomic<double> bpm{ 120 }, songPpq{ -1 }; std::atomic<int> rolling{ 0 }; int followWait = 0;
+  ModRun mods; std::atomic<float> srcLfo[LFOS], srcPhase[LFOS], srcHold[LFOS], srcNext[LFOS], srcPrev[LFOS], srcOlder[LFOS], srcAdsr[MOST][ADSRS], srcRand[MOST]; std::atomic<int> srcStage[MOST][ADSRS]; std::atomic<double> bpm{ 120 }, songPpq{ -1 }; std::atomic<int> rolling{ 0 }; int followWait = 0;
   std::atomic<int> learn{ 0 }; std::atomic<int> learnedCtrl{ -1 }; std::atomic<float> learnedX{ 0 }; std::atomic<uint64_t> learnedBody{ 0 }; std::atomic<int> learnedKind{ 0 }; uint32_t midiTold = 0;
   std::atomic<uint64_t> moves[MOST][SPOTS]; uint64_t moved[MOST][SPOTS] = {};      /* how often the host has changed where each piece is hit, and how many of those are in the kit */
   uint64_t built = 0; std::string echoKey; std::mutex echoLock, broom; std::atomic<bool> cancel{ false }; std::atomic<float> glow[MOST]; std::atomic<uint64_t> glowCh[MOST]; int sinceGlow = 0; bool glowed = false; uint32_t glowAt = 0;

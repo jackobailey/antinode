@@ -11,8 +11,8 @@ static const char *kindName(int k) {
 static int kindOf(const std::string &s) {
   static const char *const N[] = { "", "macro", "knob", "cc", "at", "poly", "bend", "vel", "lfo", "adsr", "rand" }; for (int i = 1; i <= IN_RAND; i++) if (s == N[i]) return i; return IN_NONE;
 }
-static const char *shapeName(int s) { static const char *const N[] = { "sine", "triangle", "saw", "square" }; return s >= 0 && s <= LFO_SQUARE ? N[s] : "sine"; }
-static int shapeOf(const std::string &s) { static const char *const N[] = { "sine", "triangle", "saw", "square" }; for (int i = 0; i <= LFO_SQUARE; i++) if (s == N[i]) return i; return LFO_SINE; }
+static const char *shapeName(int s) { static const char *const N[] = { "sine", "triangle", "saw", "down", "square", "random", "glider" }; return s >= 0 && s <= LFO_GLIDER ? N[s] : "sine"; }
+static int shapeOf(const std::string &s) { static const char *const N[] = { "sine", "triangle", "saw", "down", "square", "random", "glider" }; for (int i = 0; i <= LFO_GLIDER; i++) if (s == N[i]) return i; return LFO_SINE; }
 static double curveEnd(const Json &j) {                               /* an older mapping: how far its curve went from rest */
   if (!j.is(Json::LIST) || (int)j.list.size() < 2) return 1;
   const double y0 = j.list[0].is(Json::LIST) && j.list[0].list.size() > 1 ? j.list[0][1].in(-1, 1, 0) : 0;
@@ -30,7 +30,8 @@ static bool takeMod(MacroBook &b, int kind, int id, uint64_t body, int knob, dou
   Mod m; m.kind = kind; m.id = id; m.body = body; m.knob = knob; m.amount = clamp(amount, -1, 1); b.mods.push_back(m); return true;
 }
 static void readLfo(const Json &j, LfoSet &o) {
-  o.sync = j["sync"].num != 0; o.shape = j["shape"].is(Json::TEXT) ? shapeOf(j["shape"].str) : (int)j["shape"].in(0, LFO_SQUARE, LFO_SINE);
+  o.sync = j["sync"].num != 0; o.retrig = j["retrig"].num != 0; o.morph = j["morph"].in(-1, 1, 0);
+  o.shape = j["shape"].is(Json::TEXT) ? shapeOf(j["shape"].str) : (int)j["shape"].in(0, LFO_GLIDER, LFO_SINE);
   o.rate = o.sync ? j["rate"].in(0, 7, 2) : j["rate"].in(.05, 20, 1);
 }
 static void readAdsr(const Json &j, AdsrSet &o) {
@@ -78,7 +79,7 @@ Json mapsWrite(const MacroBook &b) {
   } return l;
 }
 Json lfosWrite(const MacroBook &b) {
-  Json l = Json::array(); for (int i = 0; i < LFOS; i++) { Json m = Json::thing(); m.put("sync", b.lfos[i].sync).put("rate", b.lfos[i].rate).put("shape", shapeName(b.lfos[i].shape)); l.add(m); } return l;
+  Json l = Json::array(); for (int i = 0; i < LFOS; i++) { Json m = Json::thing(); m.put("sync", b.lfos[i].sync).put("retrig", b.lfos[i].retrig).put("rate", b.lfos[i].rate).put("shape", shapeName(b.lfos[i].shape)).put("morph", b.lfos[i].morph); l.add(m); } return l;
 }
 Json adsrsWrite(const MacroBook &b) {
   Json l = Json::array(); for (const BodyAdsr &w : b.adsrs) {
@@ -110,23 +111,58 @@ void mapsFollow(MacroBook &b, const uint64_t *was, int nwas, const uint64_t *now
   b.adsrs.erase(std::remove_if(b.adsrs.begin(), b.adsrs.end(), [](const BodyAdsr &w) { return !w.ch; }), b.adsrs.end());
 }
 
-static const double DIV[] = { 4, 2, 1, .5, .25, .125, 2. / 3, 1. / 3 };      /* beats in one cycle: whole, half, quarter, and two triplets */
+static const double DIV[] = { 4, 2, 1, 2. / 3, .5, 1. / 3, .25, .125 };      /* beats in one cycle, longest first: whole, half, quarter, quarter triplet, eighth, eighth triplet, sixteenth, thirty-second */
 double lfoHz(const LfoSet &o, double tempo) {
   if (!o.sync) return clamp(o.rate, .05, 20);
   const int i = (int)clamp(std::floor(o.rate + .5), 0, 7); const double bpm = tempo > 1 ? tempo : 120; return (bpm / 60) / DIV[i];
 }
-double lfoWave(int shape, double phase) {
+static float roll(uint32_t &luck) { luck = luck * 1664525u + 1013904223u; return (luck >> 8) / 16777216.f; }
+static double morphOf(double v, double morph) {
+  morph = clamp(morph, -1, 1); v = clamp(v, 0, 1); if (std::fabs(morph) < 1e-4) return v;
+  const double x = v * 2 - 1; if (morph > 0) { const double k = 1 + 6 * morph; return .5 + .5 * std::tanh(x * k) / std::tanh(k); }
+  return .5 + (v - .5) * (1 + morph);
+}
+static double sineTri(double phase) { if (phase < .25) return .5 + 2 * phase; if (phase < .75) return 1.5 - 2 * phase; return 2 * phase - 1.5; }
+static double triSkew(double phase, double morph) {
+  const double p = clamp(.5 + .5 * morph, .02, .98); return phase < p ? phase / p : (1 - phase) / (1 - p);
+}
+static double squareSlew(double phase, double slew) {
+  if (slew < 1e-4) return phase < .5 ? 1 : 0;
+  if (phase < slew) return phase / slew; if (phase < .5) return 1;
+  if (phase < .5 + slew) return 1 - (phase - .5) / slew; return 0;
+}
+double lfoOut(const LfoSet &s, double phase, float prev, float hold, float next) {
   phase -= std::floor(phase); if (phase < 0) phase += 1;
-  if (shape == LFO_TRI) return phase < .5 ? phase * 2 : 2 - phase * 2;
-  if (shape == LFO_SAW) return phase;
-  if (shape == LFO_SQUARE) return phase < .5 ? 1 : 0;
+  const double m = clamp(s.morph, -1, 1), slew = std::fabs(m);
+  if (s.shape == LFO_SINE) { const double sine = .5 + .5 * std::sin(TAU * phase); if (m < 0) return sine + (sineTri(phase) - sine) * (-m); return morphOf(sine, m); }
+  if (s.shape == LFO_TRI) return triSkew(phase, m);
+  if (s.shape == LFO_SAW) return morphOf(phase, m);
+  if (s.shape == LFO_DOWN) return morphOf(1 - phase, m);
+  if (s.shape == LFO_SQUARE) return squareSlew(phase, slew * .49);
+  if (s.shape == LFO_RANDOM) return slew < 1e-4 || phase >= slew ? hold : prev + (hold - prev) * (phase / slew);
+  if (s.shape == LFO_GLIDER) { double t = phase; if (slew > 1e-4) { const double e = t * t * (3 - 2 * t); t += (e - t) * slew; } return hold + (next - hold) * t; }
   return .5 + .5 * std::sin(TAU * phase);
+}
+static void stepHold(ModRun &r, int i, int steps) {
+  if (steps > 8) steps = 8; if (steps < -8) steps = -8;
+  for (; steps > 0; steps--) { r.older[i] = r.prev[i]; r.prev[i] = r.hold[i]; r.hold[i] = r.next[i]; r.next[i] = roll(r.luck); }
+  for (; steps < 0; steps++) { r.next[i] = r.hold[i]; r.hold[i] = r.prev[i]; r.prev[i] = r.older[i]; r.older[i] = roll(r.luck); }
 }
 void tickLfos(ModRun &r, const MacroBook &b, double dt, double tempo, double ppq, bool lock) {
   for (int i = 0; i < LFOS; i++) {
-    const double hz = lfoHz(b.lfos[i], tempo);
-    if (lock && b.lfos[i].sync && ppq >= 0) { const int d = (int)clamp(std::floor(b.lfos[i].rate + .5), 0, 7); r.phase[i] = ppq / DIV[d]; r.phase[i] -= std::floor(r.phase[i]); }
-    else { r.phase[i] += hz * dt; r.phase[i] -= std::floor(r.phase[i]); }
+    const LfoSet &o = b.lfos[i]; const double hz = lfoHz(o, tempo);
+    if (!o.retrig) r.off[i] = 0;
+    if (lock && o.sync && ppq >= 0) { const int d = (int)clamp(std::floor(o.rate + .5), 0, 7); r.raw[i] = ppq / DIV[d] + r.off[i]; }
+    else r.raw[i] += hz * dt;
+    const int c = (int)std::floor(r.raw[i]); stepHold(r, i, c - r.cycle[i]); r.cycle[i] = c;
+    r.phase[i] = r.raw[i] - c; if (r.phase[i] < 0) { r.phase[i] += 1; }
+  }
+}
+void retrigLfos(ModRun &r, const MacroBook &b, double ppq, bool lock) {
+  for (int i = 0; i < LFOS; i++) if (b.lfos[i].retrig) {
+    if (lock && b.lfos[i].sync && ppq >= 0) { const int d = (int)clamp(std::floor(b.lfos[i].rate + .5), 0, 7); r.off[i] = -ppq / DIV[d]; }
+    else r.off[i] = 0;
+    r.raw[i] = r.phase[i] = 0; r.cycle[i] = 0; r.older[i] = r.prev[i]; r.prev[i] = r.hold[i]; r.hold[i] = roll(r.luck); r.next[i] = roll(r.luck);
   }
 }
 static void stepAdsr(AdsrRun &e, const AdsrSet &s, bool gate, double dt) {

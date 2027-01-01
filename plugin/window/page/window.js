@@ -233,11 +233,12 @@ function paintMacroLcd(now, s) {
 const srcValue = inn => inn?.kind === 'vel' ? 'vel:' + (inn.body || '') : inn?.kind === 'rand' ? 'rand:' + (inn.body || '') : inn?.kind === 'adsr' ? 'adsr:' + (inn.body || '') + ':' + (inn.id | 0) : inn?.kind === 'macro' || inn?.kind === 'lfo' ? inn.kind + ':' + (inn.id | 0) : (inn?.kind || 'macro') + ':' + (inn?.id || 0);
 const srcFrom = v => { const [kind, id, more] = v.split(':'); return kind === 'vel' || kind === 'rand' ? { kind, id: 0, body: +id } : kind === 'adsr' ? { kind, id: +more || 0, body: +id } : kind === 'macro' || kind === 'lfo' ? { kind, id: +id } : { kind, id: +id }; };
 function srcOptions() {
-  const opts = []; for (let i = 0; i < 8; i++) opts.push(`<option value="macro:${i}">macro ${i + 1}</option>`);
-  for (let c = 0; c < 128; c++) opts.push(`<option value="cc:${c}">CC ${c}</option>`); opts.push('<option value="at:0">aftertouch</option><option value="bend:0">bend</option>');
-  opts.push('<option value="lfo:0">lfo 1</option><option value="lfo:1">lfo 2</option>');
-  Q.rows.forEach(w => { opts.push(`<option value="vel:${w.id}">velocity ${rowName(w)}</option>`); opts.push(`<option value="adsr:${w.id}:0">adsr 1 ${rowName(w)}</option>`); opts.push(`<option value="adsr:${w.id}:1">adsr 2 ${rowName(w)}</option>`); opts.push(`<option value="rand:${w.id}">random ${rowName(w)}</option>`); });
-  return opts.join('');
+  const group = (label, html) => `<optgroup label="${label}">${html}</optgroup>`;
+  const macros = Array.from({ length: 8 }, (_, i) => `<option value="macro:${i}">macro ${i + 1}</option>`).join('');
+  const cc = Array.from({ length: 128 }, (_, c) => `<option value="cc:${c}">CC ${c}</option>`).join('') + '<option value="at:0">aftertouch</option><option value="bend:0">bend</option>';
+  const lfos = '<option value="lfo:0">lfo 1</option><option value="lfo:1">lfo 2</option>';
+  const bodies = Q.rows.map((w, i) => group(safe((i + 1) + ' ' + rowName(w)), `<option value="adsr:${w.id}:0">adsr 1 ${rowName(w)}</option><option value="adsr:${w.id}:1">adsr 2 ${rowName(w)}</option><option value="vel:${w.id}">velocity ${rowName(w)}</option><option value="rand:${w.id}">random ${rowName(w)}</option>`)).join('');
+  return group('Macros', macros) + group('CC', cc) + group('LFOs', lfos) + bodies;
 }
 const sameSrc = (a, b) => a && b && a.kind === b.kind && (a.id | 0) === (b.id | 0) && (a.body || 0) === (b.body || 0);
 const addMap = (src, knob) => { if (Q.maps.length >= 128 || Q.maps.some(o => o.knob === knob && sameSrc(o.src, src))) return; Q.maps.push({ src, knob, amount: 1 }); };
@@ -253,19 +254,83 @@ function drawMacroBar() {
 }
 function stopLearn() { if (learnAt < 0) return; learnAt = -1; window.antinode?.post?.({ t: 'learn', on: false }); if (mapsOn()) fillMacroOuts(); }
 function startLearn(i) { if (!Q.maps[i]) return; if (learnAt === i) return stopLearn(); learnAt = i; window.antinode?.post?.({ t: 'learn', on: true }); showHeld({ name: 'learn', text: () => 'move a midi control' }, true); fillMacroOuts(); }
-const DIVS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/4T', '1/8T'], SHAPES = ['sine', 'triangle', 'saw', 'square'];
-let sourcesOpen = false;
+const DIVS = ['1/1', '1/2', '1/4', '1/4T', '1/8', '1/8T', '1/16', '1/32'], SHAPES = ['sine', 'triangle', 'saw', 'down', 'square', 'random', 'glider'];
+const divMap = { to: x => Math.round(x * 7), from: v => clamp(v, 0, 7) / 7 };
+let sourcesOpen = false, sourceKnobs = [], envDrag = null;
 function bodyAdsr(ch) { Q.adsrs = E.adsrsNow(); return Q.adsrs.find(o => o.ch === ch) || Q.adsrs[0]; }
+const morphOf = (v, morph) => { morph = clamp(morph || 0, -1, 1); v = clamp(v, 0, 1); if (Math.abs(morph) < 1e-4) return v; const x = v * 2 - 1; if (morph > 0) { const k = 1 + 6 * morph; return .5 + .5 * Math.tanh(x * k) / Math.tanh(k); } return .5 + (v - .5) * (1 + morph); };
+const sineTri = phase => phase < .25 ? .5 + 2 * phase : phase < .75 ? 1.5 - 2 * phase : 2 * phase - 1.5;
+const triSkew = (phase, morph) => { const p = clamp(.5 + .5 * morph, .02, .98); return phase < p ? phase / p : (1 - phase) / (1 - p); };
+const squareSlew = (phase, slew) => slew < 1e-4 ? (phase < .5 ? 1 : 0) : phase < slew ? phase / slew : phase < .5 ? 1 : phase < .5 + slew ? 1 - (phase - .5) / slew : 0;
+function randHold(cycle, live, i) {
+  if (cycle >= 1) return live.next?.[i] ?? .5;
+  if (cycle === 0) return live.hold?.[i] ?? .5;
+  if (cycle === -1) return live.prev?.[i] ?? .5;
+  return live.older?.[i] ?? live.prev?.[i] ?? .5;
+}
+function lfoAt(o, t, live, i) {
+  const cycle = Math.floor(t); let phase = t - cycle; if (phase < 0) phase += 1;
+  const m = clamp(o.morph || 0, -1, 1), slew = Math.abs(m), hold = randHold(cycle, live, i), next = randHold(cycle + 1, live, i), prev = randHold(cycle - 1, live, i);
+  if (o.shape === 'sine') { const sine = .5 + .5 * Math.sin(TAU * phase); return m < 0 ? sine + (sineTri(phase) - sine) * (-m) : morphOf(sine, m); }
+  if (o.shape === 'triangle') return triSkew(phase, m);
+  if (o.shape === 'saw') return morphOf(phase, m);
+  if (o.shape === 'down') return morphOf(1 - phase, m);
+  if (o.shape === 'square') return squareSlew(phase, slew * .49);
+  if (o.shape === 'random') return slew < 1e-4 || phase >= slew ? hold : prev + (hold - prev) * (phase / slew);
+  if (o.shape === 'glider') { let u = phase; if (slew > 1e-4) { const e = u * u * (3 - 2 * u); u += (e - u) * slew; } return hold + (next - hold) * u; }
+  return .5 + .5 * Math.sin(TAU * phase);
+}
+const susDb = v => v < .001 ? '-∞ dB' : tenths(20 * Math.log10(v)) + ' dB';
+const susMap = { to: x => x < .002 ? 0 : Math.pow(10, -3 * (1 - x)), from: v => v < .001 ? 0 : clamp(1 + Math.log10(v) / 3, 0, 1) };      // the knob runs from -60 dB to 0 dB
+function adsrBox(e, w, h) {
+  const pad = 7 * u, hold = Math.max(.12, .28 * (e.a + e.d + e.r)), total = e.a + e.d + hold + e.r, X = t => pad + (w - 2 * pad) * t / total, Y = v => pad + (h - 2 * pad) * (1 - v);
+  return { pad, hold, total, X, Y, a: [X(e.a), Y(1)], d: [X(e.a + e.d), Y(e.s)], r: [X(total), Y(0)] };
+}
+function adsrPlay(e, b, stage, level) {
+  const lv = clamp(level, 0, 1);
+  if (stage === 1) return [b.X(e.a * lv), b.Y(lv)];
+  if (stage === 2) { const t = e.s >= .999 ? 0 : clamp((1 - lv) / Math.max(1e-6, 1 - e.s), 0, 1); return [b.X(e.a + e.d * t), b.Y(lv)]; }
+  if (stage === 3) return [b.X(e.a + e.d), b.Y(e.s)];
+  if (stage === 4) { const t = e.s < .001 ? 1 : clamp(1 - lv / e.s, 0, 1); return [b.X(e.a + e.d + b.hold + e.r * t), b.Y(lv)]; }
+  return [b.X(0), b.Y(0)];
+}
+function paintPlot(cv, draw) { const w = cv.clientWidth, h = cv.clientHeight; if (w < 2 || h < 2) return; const g = fit(cv, w, h, 1); g.fillStyle = T.screen; g.fillRect(0, 0, w, h); draw(g, w, h); }
+function paintSources() {
+  const body = $('sourcesBody'); if (!sourcesOpen || !body || body.hidden) return;
+  const w = E.row(), env = bodyAdsr(w.id), live = liveMacros || {}, row = Q.sel;
+  body.querySelectorAll('canvas[data-lfo]').forEach(cv => { const i = +cv.dataset.lfo, o = Q.lfos[i]; paintPlot(cv, (g, W, H) => {
+    const pad = 6 * u, span = Math.max(8, W - 2 * pad), Y = v => pad + (H - 2 * pad) * (1 - v), phase = live.phase?.[i] ?? 0;
+    g.strokeStyle = T.unlit; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(pad, Y(.5)); g.lineTo(pad + span, Y(.5)); g.stroke();
+    g.strokeStyle = T.lit; g.lineWidth = 1.8 * u; g.beginPath(); for (let x = 0; x <= 96; x++) { const t = phase - 2 * (1 - x / 96), v = lfoAt(o, t, live, i), X = pad + span * x / 96; x ? g.lineTo(X, Y(v)) : g.moveTo(X, Y(v)); } g.stroke();
+    g.strokeStyle = T.red; g.lineWidth = 1.4 * u; g.beginPath(); g.moveTo(pad + span, pad); g.lineTo(pad + span, H - pad); g.stroke();
+  }); });
+  body.querySelectorAll('canvas[data-adsr]').forEach(cv => { const i = +cv.dataset.adsr, e = env.env[i]; paintPlot(cv, (g, W, H) => {
+    const b = adsrBox(e, W, H); g.strokeStyle = T.unlit; g.lineWidth = 1.2 * u; g.beginPath(); g.moveTo(b.pad, b.Y(0)); g.lineTo(W - b.pad, b.Y(0)); g.stroke();
+    g.strokeStyle = T.lit; g.lineWidth = 1.8 * u; g.beginPath(); g.moveTo(b.X(0), b.Y(0)); g.lineTo(...b.a); g.lineTo(...b.d); g.lineTo(b.X(e.a + e.d + b.hold), b.Y(e.s)); g.lineTo(...b.r); g.stroke();
+    g.fillStyle = T.lit; for (const p of [b.a, b.d, b.r]) { g.beginPath(); g.arc(p[0], p[1], 4.2 * u, 0, TAU); g.fill(); }
+    const play = adsrPlay(e, b, live.stage?.[row]?.[i] || 0, live.adsr?.[row]?.[i] || 0); g.fillStyle = T.red; g.beginPath(); g.arc(play[0], play[1], 3.2 * u, 0, TAU); g.fill();
+  }); });
+}
+function addSrcKnob(host, o) { const k = makeKnob(host, { small: true, free: true, knob: -1, cap: 'c', ...o }, ''); k.el.classList.add('srcKnob'); const v = document.createElement('b'); v.className = 'srcVal'; k.el.append(v); sourceKnobs.push(k); return k; }
 function drawSources(force) {
   const bar = $('sourcesBar'), body = $('sourcesBody'); if (!bar || !body) return;
   bar.setAttribute('aria-expanded', sourcesOpen); body.hidden = !sourcesOpen; $('sources').classList.toggle('open', sourcesOpen);
-  if (!sourcesOpen) return;
-  const w = E.row(), env = bodyAdsr(w.id), live = liveMacros || {}, row = Q.sel;
-  if (!force && body.contains(document.activeElement) && body.querySelector('.srcGrid')) { body.querySelectorAll('.meter b').forEach((el, i) => { const v = i < 2 ? live.lfo?.[i] : i < 4 ? live.adsr?.[row]?.[i - 2] : live.rand?.[row]; el.style.width = Math.round(clamp(v || 0, 0, 1) * 100) + '%'; }); return; }
-  const meter = v => `<i class="meter"><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%"></b></i>`;
-  const lfoCard = (o, i) => `<div class="srcCard" data-lfo="${i}"><b>lfo ${i + 1}</b>${meter(live.lfo?.[i] || 0)}<label>sync <input type="checkbox" data-lfo-sync="${i}" ${o.sync ? 'checked' : ''}></label><label>shape <select data-lfo-shape="${i}">${SHAPES.map(s => `<option${s === o.shape ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label>rate ${o.sync ? `<select data-lfo-rate="${i}">${DIVS.map((d, n) => `<option value="${n}"${n === (o.rate | 0) ? ' selected' : ''}>${d}</option>`).join('')}</select>` : `<input type="range" min="5" max="2000" value="${Math.round(o.rate * 100)}" data-lfo-rate="${i}"><span>${o.rate.toFixed(2)} Hz</span>`}</label></div>`;
-  const adsrCard = (e, i) => `<div class="srcCard" data-adsr="${i}"><b>adsr ${i + 1}</b>${meter(live.adsr?.[row]?.[i] || 0)}<label>A <input type="range" min="1" max="800" value="${Math.round(e.a * 1000)}" data-adsr-a="${i}"></label><label>D <input type="range" min="1" max="800" value="${Math.round(e.d * 1000)}" data-adsr-d="${i}"></label><label>S <input type="range" min="0" max="100" value="${Math.round(e.s * 100)}" data-adsr-s="${i}"></label><label>R <input type="range" min="1" max="800" value="${Math.round(e.r * 1000)}" data-adsr-r="${i}"></label></div>`;
-  body.innerHTML = `<div class="srcGrid">${Q.lfos.map(lfoCard).join('')}${env.env.map(adsrCard).join('')}<div class="srcCard"><b>random ${rowName(w)}</b>${meter(live.rand?.[row] || 0)}<span>${Math.round((live.rand?.[row] || 0) * 100)}%</span></div></div>`;
+  if (!sourcesOpen) { sourceKnobs = []; return; }
+  const w = E.row(), env = bodyAdsr(w.id);
+  if (!force && body.dataset.who === String(w.id) && body.querySelector('.srcGrid') && (envDrag || body.contains(document.activeElement))) { paintSources(); for (const k of sourceKnobs) syncKnob(k); return; }
+  sourceKnobs = []; body.dataset.who = w.id;
+  body.innerHTML = `<div class="srcGrid">${Q.lfos.map((o, i) => `<div class="srcCard" data-lfo="${i}"><b>lfo ${i + 1}</b><canvas data-lfo="${i}" aria-hidden="true"></canvas><select data-lfo-wave="${i}" aria-label="lfo ${i + 1} wave">${SHAPES.map(s => `<option${s === o.shape ? ' selected' : ''}>${s}</option>`).join('')}</select><div class="srcKnobs pair" data-lfo-knobs="${i}"></div><div class="srcChecks"><label><input type="checkbox" data-lfo-sync="${i}"${o.sync ? ' checked' : ''}> sync</label><label><input type="checkbox" data-lfo-retrig="${i}"${o.retrig ? ' checked' : ''}> retrig</label></div></div>`).join('')}${env.env.map((e, i) => `<div class="srcCard" data-adsr="${i}"><b>adsr ${i + 1} ${rowName(w)}</b><canvas data-adsr="${i}" aria-label="adsr ${i + 1}"></canvas><div class="srcKnobs" data-env="${i}"></div></div>`).join('')}</div>`;
+  Q.lfos.forEach((o, i) => { const host = body.querySelector(`.srcKnobs[data-lfo-knobs="${i}"]`);
+    addSrcKnob(host, o.sync ? { name: 'rate', say: 'lfo ' + (i + 1) + ' rate', map: divMap, show: v => DIVS[clamp(v, 0, 7) | 0], get: () => Q.lfos[i].rate, set: v => { Q.lfos[i].rate = v; paintSources(); }, base: () => 2 } : { name: 'rate', say: 'lfo ' + (i + 1) + ' rate', map: exp(.05, 20), show: v => tenths(v) + ' Hz', get: () => Q.lfos[i].rate, set: v => { Q.lfos[i].rate = v; paintSources(); }, base: () => 1 });
+    addSrcKnob(host, { name: 'shape', say: 'lfo ' + (i + 1) + ' shape', map: lin(-1, 1), show: v => Math.round(v * 100) + '%', get: () => Q.lfos[i].morph, set: v => { Q.lfos[i].morph = v; paintSources(); }, base: () => 0 });
+  });
+  env.env.forEach((e, i) => { const host = body.querySelector(`.srcKnobs[data-env="${i}"]`), set = (key, v) => { bodyAdsr(E.row().id).env[i][key] = v; Q.adsrs = E.adsrsNow(); paintSources(); };
+    addSrcKnob(host, { name: 'attack', say: 'adsr ' + (i + 1) + ' attack', map: exp(.001, 8), show: secs, get: () => bodyAdsr(E.row().id).env[i].a, set: v => set('a', v), base: () => .001 });
+    addSrcKnob(host, { name: 'decay', say: 'adsr ' + (i + 1) + ' decay', map: exp(.001, 8), show: secs, get: () => bodyAdsr(E.row().id).env[i].d, set: v => set('d', v), base: () => .12 });
+    addSrcKnob(host, { name: 'sustain', say: 'adsr ' + (i + 1) + ' sustain', map: susMap, show: susDb, get: () => bodyAdsr(E.row().id).env[i].s, set: v => set('s', v), base: () => .7 });
+    addSrcKnob(host, { name: 'release', say: 'adsr ' + (i + 1) + ' release', map: exp(.001, 8), show: secs, get: () => bodyAdsr(E.row().id).env[i].r, set: v => set('r', v), base: () => .25 });
+  });
+  paintSources(); for (const k of sourceKnobs) syncKnob(k); requestAnimationFrame(paintSources);
 }
 function drawMacros() {
   if (learnAt >= Q.maps.length) stopLearn(); drawMacroBar(); fillMacroOuts(); drawSources(); onLcd = ''; paintLcd(performance.now());
@@ -322,7 +387,7 @@ function makeKnob(host, o, css) {
 function syncKnob(k) {
   k.el.classList.toggle('mapped', k.knob >= 0 && mappedBy(k.knob) >= 0);      /* the knob number changes with the chosen piece, even when the value does not */
   const x = k.x(), hx = k.knob >= 0 ? heardX(k.knob, x) : x, t = k.text(), lit = x < .004 ? 1 : Math.min(13, 1 + Math.round(x * 12)), w = E.row(), looks = [x.toFixed(4), hx.toFixed(4), t, view.look, k.label?.(), k.pattern >= 0 && [w.kind, w.sound.bell, dial, sharp(), k.pattern, drum(w) || octavePattern(w, k.pattern)]].join('|'); if (looks === k.looks) return; k.looks = looks;      // only what has changed is drawn again
-  k.el.setAttribute('aria-valuenow', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t);
+  k.el.setAttribute('aria-valuenow', Math.round(x * 100)); k.el.setAttribute('aria-valuetext', t); const shown = k.el.querySelector('.srcVal'); if (shown) shown.textContent = t;
   if (k.pattern >= 0) {
     const c = 28, g = fit(k.el.firstChild, 2 * c, 2 * c, dial), s = patternOf(w, k.pattern), R = 19.8;      // the same ring and the same size as the other knobs
     if (k.label) k.el.children[1].textContent = k.label();
@@ -374,7 +439,7 @@ function drawPanel() {
 const sizer = () => view.tab === 'room' ? { name: 'room size', tag: 'size', map: lin(0, 1), get: () => S.space, set: v => { E.setKit('space', v); plan(); }, text: sizeText } : { name: 'size', map: drum(E.row()) ? exp(15, 110) : exp(15, 61), get: () => E.row().sound.size, set: v => { const w = E.row(); E.set(w, 'size', v); visOf(w).dirty = true; }, text: () => tenths(E.row().sound.size) + ' cm' };
 const sizeText = () => `${tenths(E.house.w)} × ${tenths(E.house.d)} m`;
 function sync() {
-  const w = E.row(), z = sizer(); for (const k of [...knobs, ...masters, ...macroBar]) syncKnob(k);
+  const w = E.row(), z = sizer(); for (const k of [...knobs, ...masters, ...macroBar, ...sourceKnobs]) syncKnob(k); if (sourcesOpen) paintSources();
   $('size').firstElementChild.textContent = z.tag || z.name; $('sizer').value = clamp(z.map.from(z.get()), 0, 1) * 1000; $('sizer').setAttribute('aria-valuetext', z.text()); $('size').querySelector('b').textContent = z.text();
   const sk = view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, ghost = $('size').querySelector('i'); $('size').classList.toggle('mapped', mappedBy(sk) >= 0);
   if (mappedBy(sk) >= 0 && !$('size').hidden) { const inp = $('sizer').getBoundingClientRect(), host = $('size').getBoundingClientRect(), x = heardX(sk, clamp(z.map.from(z.get()), 0, 1)); ghost.hidden = false; ghost.style.left = inp.left - host.left + 6 + x * Math.max(0, inp.width - 12) + 'px'; ghost.style.top = inp.top - host.top + inp.height / 2 + 'px'; } else ghost.hidden = true;
@@ -457,18 +522,25 @@ $('macroList').addEventListener('click', e => { const row = e.target.closest('.m
 $('mapMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.spot) return openMap(100 + Q.sel * 20 + +b.dataset.spot, mapX, mapY); const i = b.dataset.macro; if (i === undefined) return; mapTo(i === 'midi' ? 'midi' : +i); });
 $('sourcesBar').addEventListener('click', () => { sourcesOpen = !sourcesOpen; drawSources(); });
 const hearSource = e => {
-  const t = e.target, w = E.row(), env = bodyAdsr(w.id); remember('sources');
+  const t = e.target; remember('sources');
+  if (t.dataset.lfoWave !== undefined) { Q.lfos[+t.dataset.lfoWave].shape = t.value; paintSources(); save(); return; }
   if (t.dataset.lfoSync !== undefined) { const i = +t.dataset.lfoSync; Q.lfos[i].sync = t.checked; Q.lfos[i].rate = t.checked ? 2 : 1; drawSources(true); save(); return; }
-  if (t.dataset.lfoShape !== undefined) { Q.lfos[+t.dataset.lfoShape].shape = t.value; save(); return; }
-  if (t.dataset.lfoRate !== undefined) { const i = +t.dataset.lfoRate; Q.lfos[i].rate = Q.lfos[i].sync ? +t.value : +t.value / 100; if (!Q.lfos[i].sync && t.nextElementSibling) t.nextElementSibling.textContent = Q.lfos[i].rate.toFixed(2) + ' Hz'; save(); return; }
-  if (t.dataset.adsrA !== undefined) env.env[+t.dataset.adsrA].a = +t.value / 1000;
-  else if (t.dataset.adsrD !== undefined) env.env[+t.dataset.adsrD].d = +t.value / 1000;
-  else if (t.dataset.adsrS !== undefined) env.env[+t.dataset.adsrS].s = +t.value / 100;
-  else if (t.dataset.adsrR !== undefined) env.env[+t.dataset.adsrR].r = +t.value / 1000;
-  Q.adsrs = E.adsrsNow(); save();
+  if (t.dataset.lfoRetrig !== undefined) { Q.lfos[+t.dataset.lfoRetrig].retrig = t.checked; save(); }
 };
 $('sourcesBody').addEventListener('input', hearSource);
 $('sourcesBody').addEventListener('change', hearSource);
+$('sourcesBody').addEventListener('pointerdown', e => {
+  const cv = e.target.closest('canvas[data-adsr]'); if (!cv || e.button) return; e.preventDefault();
+  const i = +cv.dataset.adsr, box = cv.getBoundingClientRect(), env = bodyAdsr(E.row().id), b = adsrBox(env.env[i], box.width, box.height), x = e.clientX - box.left, y = e.clientY - box.top;
+  const near = p => Math.hypot(x - p[0], y - p[1]), hit = [['a', b.a], ['d', b.d], ['r', b.r]].sort((p, q) => near(p[1]) - near(q[1]))[0]; if (near(hit[1]) > 14 * u) return;
+  try { cv.setPointerCapture(e.pointerId); } catch {} remember('env' + i); envDrag = { i, which: hit[0], cv };
+});
+$('sourcesBody').addEventListener('pointermove', e => {
+  if (!envDrag) return; const { i, which, cv } = envDrag, box = cv.getBoundingClientRect(), env = bodyAdsr(E.row().id), one = env.env[i], b = adsrBox(one, box.width, box.height), x = e.clientX - box.left, y = e.clientY - box.top, t = clamp((x - b.pad) / Math.max(1, box.width - 2 * b.pad), 0, 1) * b.total;
+  if (which === 'a') one.a = clamp(t, .001, 8); else if (which === 'd') { one.d = clamp(t - one.a, .001, 8); one.s = clamp(1 - (y - b.pad) / Math.max(1, box.height - 2 * b.pad), 0, 1); } else one.r = clamp(t - one.a - one.d - b.hold, .001, 8);
+  Q.adsrs = E.adsrsNow(); paintSources(); for (const k of sourceKnobs) { k.looks = ''; syncKnob(k); } save();
+});
+const endEnv = () => { envDrag = null; }; $('sourcesBody').addEventListener('pointerup', endEnv); $('sourcesBody').addEventListener('pointercancel', endEnv);
 $('size').addEventListener('contextmenu', e => { e.preventDefault(); openMap(view.tab === 'room' ? 6 : 100 + Q.sel * 20 + 1, e.clientX, e.clientY); });
 addEventListener('pointerdown', e => { if (!$('mapMenu').hidden && !e.target.closest('#mapMenu')) hideMap(); }, true);
 $('sizer').addEventListener('input', e => { const z = sizer(); remember('size' + sizing); z.set(z.map.to(e.target.value / 1000)); touched(); showHeld(z, true); sync(); save(); }); let sizing = 0;
@@ -477,7 +549,7 @@ $('sizer').addEventListener('dblclick', () => { remember(); const w = E.row(); i
 $('look').addEventListener('click', () => { view.look = view.look === 'pale' ? 'black' : 'pale'; dress(); save(); });
 $('fold').addEventListener('click', () => { view.fold = !view.fold; layout(); draw(); save(); });
 $('way').lastChild.addEventListener('change', e => { const on = e.target.value === 'apart'; if (on === !!S.apart) return; remember(); S.apart = on; outsOn(); keysOn(); save(); });
-function dress() { root.dataset.look = view.look; T = INKS[view.look]; $('look').setAttribute('aria-label', 'Switch to ' + other()); for (const w of Q.rows) visOf(w).dirty = true; if (masters.length) { sync(); plan(); } }
+function dress() { root.dataset.look = view.look; T = INKS[view.look]; $('look').setAttribute('aria-label', 'Switch to ' + other()); for (const w of Q.rows) visOf(w).dirty = true; if (masters.length) { sync(); plan(); } if (sourcesOpen) { for (const k of sourceKnobs) { k.looks = ''; syncKnob(k); } paintSources(); } }
 /* Pointing at a key, or a mic, makes the display say what it does. */
 const other = () => view.look === 'pale' ? 'black' : 'pale', steps = n => n ? n + (n > 1 ? ' steps' : ' step') : 'no more', count = () => Q.rows.length + (Q.rows.length > 1 ? ' pieces' : ' piece');
 const SAYS = {
